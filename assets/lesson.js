@@ -177,11 +177,39 @@ const bar=$('#bar'),card=$('#card'),host=$('#stageHost');
 mainStage=new Stage(host);
 const segs=SECTIONS.map((s,i)=>{const b=el('button','seg','<i></i>');b.setAttribute('role','tab');b.setAttribute('aria-label',s.title);b.onclick=()=>go(i,0);bar.append(b);return b;});
 const cur=()=>SECTIONS[app.sec].steps[app.step];
-function cancelSpeech(){if(speechOK)speechSynthesis.cancel();}
-function speak(text,done){
-  if(!speechOK)return false;cancelSpeech();
+let activeAudio=null;
+function cancelSpeech(){
+  if(activeAudio){try{activeAudio.pause();activeAudio.currentTime=0;}catch(e){}activeAudio=null;}
+  if(speechOK)speechSynthesis.cancel();
+}
+function speakFallback(text,done){
+  if(!speechOK){if(done)done();return false;}
   const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=Math.min(1.6,app.speed*0.95);
-  if(done)u.onend=done;speechSynthesis.speak(u);return true;}
+  if(done)u.onend=done;speechSynthesis.speak(u);return true;
+}
+function speak(text,done){
+  cancelSpeech();
+  const st=cur();
+  // The original course includes one numbered recording for each narrated lesson step.
+  // The chapter's inline Audio adapter maps this logical path to audio/chNN/NNN.mp3.
+  if(st&&st.type==='stage'&&typeof window.Audio==='function'){
+    const m=location.pathname.match(/(ch\d+)\//);
+    if(m){
+      try{
+        const a=new Audio('../audio/'+m[1]+'/s'+(app.sec+1)+'_t'+(app.step+1)+'.mp3');
+        activeAudio=a;a.preload='auto';a.playbackRate=app.speed;
+        let settled=false;
+        const fallback=()=>{if(settled)return;settled=true;if(activeAudio===a)activeAudio=null;speakFallback(text,done);};
+        a.onended=()=>{if(settled)return;settled=true;if(activeAudio===a)activeAudio=null;if(done)done();};
+        a.onerror=fallback;
+        const result=a.play();
+        if(result&&typeof result.catch==='function')result.catch(fallback);
+        return true;
+      }catch(e){}
+    }
+  }
+  return speakFallback(text,done);
+}
 function updateChrome(){
   const s=SECTIONS[app.sec];
   $('#title').innerHTML=`${s.title}<small>${cfg.label} · step ${app.step+1} of ${s.steps.length}</small>`;
@@ -220,7 +248,7 @@ $('#play').onclick=()=>{if(app.playing){setPlaying(false);cancelSpeech();}else{s
   if(cur().type!=='stage'){next();}else schedule();}};
 $('#next').onclick=()=>{next();};$('#prev').onclick=()=>{prev();};
 const SPEEDS=[0.75,1,1.25,1.5];
-$('#speed').onclick=()=>{app.speed=SPEEDS[(SPEEDS.indexOf(app.speed)+1)%SPEEDS.length];$('#speed').textContent=app.speed+'×';};
+$('#speed').onclick=()=>{app.speed=SPEEDS[(SPEEDS.indexOf(app.speed)+1)%SPEEDS.length];$('#speed').textContent=app.speed+'×';if(activeAudio)activeAudio.playbackRate=app.speed;};
 $('#voice').onclick=()=>{app.narrate=!app.narrate;$('#voice').setAttribute('aria-pressed',app.narrate);
   if(app.narrate)speak(strip(cur().cap||''));else cancelSpeech();};
 $('#menuBtn').onclick=()=>{
