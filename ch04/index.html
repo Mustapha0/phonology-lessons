@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 4 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.chain span{font:600 15px var(--serif);padding:6px 10px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line)}
+.chain b{font:700 15px var(--ui);color:var(--muted)}
+.ipa{font:700 17px var(--serif)}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 4 · Natural Classes of Sounds: Distinctive Features (Roca & Johnson 1999, ch. 4) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c4q1',q:'In the feature system, what does [−sonorant] pick out?',
+ o:['Nasals and liquids','Obstruents','Voiceless sounds only'],a:1,
+ why:'[−sonorant] means non-sonorant, which is exactly what "obstruent" means. One label, no duplicate terms.',
+ no:['Those are [+sonorant] sounds.','','Voicing is a different feature, [voice].']};
+const Q2={id:'c4q2',q:'Why does the book use [coronal] rather than [alveolar]?',
+ o:['Alveolar sounds do not occur in English','The passive articulator is the one that moves','Features rest on the active articulator, the blade of the tongue'],a:2,
+ why:'Only the active articulator is believed to have cognitive substance, so features name it: [coronal], [labial], [dorsal].',
+ no:['Alveolar sounds are common in English: [t], [d], [n], [s].','It is the active articulator that moves; the passive one stays still.','']};
+const P1={id:'c4p1',q:'What does the autosegmental rule do in in- → im- before possible?',
+ o:['Moves the nasal\'s link from [coronal] to the neighbouring [labial]','Deletes the nasal','Changes [+nasal] to [−nasal]'],a:0,
+ why:'Assimilation is a change of association: the link to [coronal] is cut and [+nasal] links to [labial].',
+ no:['','The nasal stays; im- still ends in a nasal.','The result [m] is still nasal; only its place link changes.']};
+const P2={id:'c4p2',q:'What is true of [±distributed] and [±anterior]?',
+ o:['They are independent of [coronal]','They depend on [coronal] and travel with it','They apply only to labial sounds'],a:1,
+ why:'Both are dependents of [coronal]; when [coronal] is re-linked, they are dragged along (tenth, trench).',
+ no:['They are dependents of [coronal], not independent features.','','They are restricted to coronal sounds, not labials.']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c4q3',q:'How is [p] described in the parameter system?',
+ o:['Voiceless bilabial obstruent stop','Voiced bilabial sonorant','Voiceless alveolar fricative'],a:0,
+ why:'One parameter per dimension: voice, place, manner and class. [p] is voiceless, bilabial, a stop, an obstruent.',
+ no:['','[p] is voiceless, and an obstruent rather than a sonorant.','That describes [s].']};
+const Q4={id:'c4q4',q:'What is an advantage of describing sounds by parameters?',
+ o:['It shows at a glance what the significant differences are','It makes the sounds shorter to write','It replaces the IPA'],a:0,
+ why:'Writing voiceless against voiced bilabial obstruent stop shows immediately that voice is what separates [p] from [b].',
+ no:['','Parameters add words rather than remove them.','The IPA is still used for transcription.']};
+const Q5={id:'c4q5',q:'Why replace parameters with distinctive features?',
+ o:['To stop the labels multiplying, and to capture structural patterns','Because parameters are phonetically wrong','To make transcription easier'],a:0,
+ why:'Phonology is concerned with structural patterns rather than phonetic minutiae, so the repertoire is simplified into a small set of features.',
+ no:['','The parameters are phonetically sound; they are simply too many.','Transcription is not the purpose; features are for rules.']};
+const Q6={id:'c4q6',q:'Why are duplicated labels like obstruent and non-sonorant a problem?',
+ o:['They are uneconomical, and it is easy to lose track of the identity','They are unpronounceable','They contradict each other'],a:0,
+ why:'One of each pair is kept as official, its counterpart is expressed as its negation: [−sonorant] rather than a separate label.',
+ no:['','These are technical terms, not words to pronounce.','They are not contradictory; they are identical in meaning.']};
+const Q7={id:'c4q7',q:'What does it mean that the list of features is universal?',
+ o:['It is assumed to be part of Universal Grammar, given innately','Every language uses all of them','It is fixed for all time'],a:0,
+ why:'The list is provided once for all languages, as part of the principles all humans are born with, though its contents vary slightly between proposals.',
+ no:['','Languages differ in which features their sounds use.','The book stresses that the list is hypothetical and may be revised.']};
+const Q8={id:'c4q8',q:'Why are features given two values, + and −?',
+ o:['Because the properties are complementary: one is present or absent','Because there are only two sounds','Because it saves ink'],a:0,
+ why:'A sound is voiced or voiceless, nasal or oral, but never both or neither, so a binary value captures the complementarity.',
+ no:['','There are many more than two sounds.','Economy matters, but complementarity is the reason.']};
+const Q9={id:'c4q9',q:'Why do six phonetic rules become one feature rule?',
+ o:['Because the six contexts form one natural class, [labial]','Because features are shorter to write','Because the six rules were wrong'],a:0,
+ why:'[p], [b], [f] and [v] are all labial, so one rule with [labial] as its context covers them all, and Occam’s razor is satisfied.',
+ no:['','Brevity follows, but the reason is the natural class.','They described real changes; they were simply uneconomical.']};
+const Q10={id:'c4q10',q:'Which nasal is lexical in the negative prefix in-?',
+ o:['/n/','/m/','/ŋ/'],a:0,
+ why:'The prefix surfaces as [n] before vowels and alveolars, and as [m] before labials, so /n/ has the wider distribution.',
+ no:['','[m] occurs only before labials.','[ŋ] never occurs in this prefix.']};
+const Q11={id:'c4q11',q:'How is the lexical form chosen?',
+ o:['The variant with the wider distribution, ideally in a neutral context','The variant that is easiest to say','The variant that is spelled with n'],a:0,
+ why:'The basic form is the one that turns up in most contexts, and especially where no assimilation can be triggered.',
+ no:['','Ease explains the assimilation, not the choice of lexical form.','Spelling is a secondary and unreliable guide.']};
+const Q12={id:'c4q12',q:'What do ten pens and ten tables show?',
+ o:['The nasal is [m] before labials and [n] before alveolars, and [n] in isolation','That ten has two lexical forms','That nasals never assimilate'],a:0,
+ why:'Ten alone is te[n], which fixes /n/ as the lexical form; the [m] of ten pens is produced by assimilation.',
+ no:['','There is one lexical form, /n/.','They show assimilation in action.']};
+const Q13={id:'c4q13',q:'What does the rule [coronal] → [labial] / __ [labial] say?',
+ o:['A coronal nasal becomes labial before a labial consonant','Every coronal becomes labial','A labial becomes coronal before a nasal'],a:0,
+ why:'With [+nasal] on the input, the rule changes the place of a coronal nasal to match a following labial.',
+ no:['','Only nasals are affected: the [+nasal] specification restricts it.','That is the reverse of the change.']};
+const Q14={id:'c4q14',q:'Why is there no feature [alveolar]?',
+ o:['Because features name the active articulator, and the blade is [coronal]','Because alveolar sounds are rare','Because [alveolar] is binary'],a:0,
+ why:'Only the active articulator is thought to have cognitive substance; the passive one is hardware, not software.',
+ no:['','Alveolar sounds are common in every language.','Place features are unary, not binary.']};
+const Q15={id:'c4q15',q:'What does [coronal] refer to?',
+ o:['A gesture of the blade of the tongue','The alveolar ridge as a passive place','Any sound made in the front of the mouth'],a:0,
+ why:'The blade can reach the teeth, the ridge and the palatoalveolar area, and all those sounds are [coronal].',
+ no:['','The ridge is passive; the feature names the active articulator.','Labial sounds are also in the front, and they are not coronal.']};
+const Q16={id:'c4q16',q:'Why are [labial], [coronal] and [dorsal] unary?',
+ o:['Because there are more than two places, so absence does not imply a single opposite','Because they are the oldest features','Because they are always voiced'],a:0,
+ why:'Knowing a sound is not labial does not tell you what it is: it could be coronal or dorsal. So the feature has one value only.',
+ no:['','Age has nothing to do with it.','Voicing is a separate feature.']};
+const Q17={id:'c4q17',q:'Can unary place features co-occur?',
+ o:['Yes: [w] is both labial and dorsal, and Yoruba has [kp]','No: they are mutually exclusive','Only in vowels'],a:0,
+ why:'Each unary feature stands for a gesture, and gestures can be combined, unlike the two values of a binary feature.',
+ no:['','That is true of binary values, not of unary features.','Consonants combine them, as [w] and [kp] show.']};
+const Q18={id:'c4q18',q:'What is wrong with the SPE arrow formalism for assimilation?',
+ o:['It also allows unnatural rules, such as a nasal becoming labial before a dorsal','It cannot express any rule','It uses too many features'],a:0,
+ why:'The arrow can change a feature to any value in any context, so it cannot distinguish assimilation from a process that never occurs.',
+ no:['','It expresses rules perfectly well; that is the problem.','The number of features is not the issue.']};
+const Q19={id:'c4q19',q:'What does the autosegmental approach do?',
+ o:['Breaks the multifeature matrix into single-feature matrices with autonomy','Deletes features from the matrix','Doubles the number of features'],a:0,
+ why:'Each feature becomes its own autosegment, and the association lines between them show what is linked to what.',
+ no:['','Nothing is deleted; the matrix is split.','The set of features is unchanged.']};
+const Q20={id:'c4q20',q:'In the autosegmental rule, what actually changes?',
+ o:['The association of [+nasal]: from [coronal] to [labial]','The value of [+nasal]','The number of segments'],a:0,
+ why:'Assimilation is a simple change in the association of one feature, which is why the rule now says what assimilation is.',
+ no:['','[+nasal] stays nasal throughout.','The two segments remain two.']};
+const Q21={id:'c4q21',q:'What does the subscript p in [labial]p and [ ... ]p do?',
+ o:['It marks place of articulation, so one rule covers every place','It marks the primary articulator','It marks a plural'],a:0,
+ why:'The variable [ ... ]p ranges over [labial], [dorsal] and the rest, so a single rule covers assimilation at any place.',
+ no:['','The p stands for place, not for primary.','Nothing plural is involved.']};
+const Q22={id:'c4q22',q:'Is applying the general rule to a following coronal useless?',
+ o:['No: at the coronal level nothing changes, but the dependents do','Yes: it is entirely vacuous','Yes: it is forbidden'],a:0,
+ why:'Tenth and trench show the dependent features [distributed] and [anterior] changing, so the application has real consequences.',
+ no:['','The dependents make it non-vacuous.','The book argues the opposite: the rule is needed anyway.']};
+const Q23={id:'c4q23',q:'What does [±distributed] describe?',
+ o:['How much of the tongue blade is engaged: laminal against apical','Whether the sound is voiced','Whether the velum is lowered'],a:0,
+ why:'A large portion of the blade gives [+distributed]; just the tip gives [−distributed], the laminal against apical contrast.',
+ no:['','Voice is a separate feature.','Nasality is [±nasal].']};
+const Q24={id:'c4q24',q:'Which feature refers to the passive articulator?',
+ o:['[±anterior]','[±distributed]','[coronal]'],a:0,
+ why:'[anterior] divides the hard palate into a forward and a backward region, so it names a place on the passive side.',
+ no:['','[distributed] refers to the length of the active blade.','[coronal] names the active articulator.']};
+const Q25={id:'c4q25',q:'Why is the nasal of tenth dental rather than alveolar?',
+ o:['[+distributed] travels with [coronal] when it re-links','Because [n] is always dental','Because the vowel changes'],a:0,
+ why:'The rule re-links [coronal], and the dependent [+distributed] is dragged along, giving the dental nasal.',
+ no:['','[n] is alveolar by default.','The vowel plays no part.']};
+const Q26={id:'c4q26',q:'What does the book leave out of table 4.1, and why?',
+ o:['Palatal against velar, which chapter 6 introduces','Nasals, which are sonorants','Voice, which is not a feature'],a:0,
+ why:'Palatals and velars are undifferentiated in the table, and the features that separate them come in chapter 6.',
+ no:['','Nasals are in the table.','Voice is one of its rows.']};
+const P3={id:'c4p3',q:'What does [+continuant] mean?',
+ o:['Continuous airflow through the central area of the mouth','Air flowing through the nose','A long sound'],a:0,
+ why:'Continuance is about the central airstream: stops are [−continuant], fricatives and sonorants are [+continuant].',
+ no:['','Nasal airflow is [nasal], a different feature.','Length is not at issue.']};
+const P4={id:'c4p4',q:'Which set forms a natural class?',
+ o:['[p], [b], [m]','[p], [t], [k]','[p], [s], [m]'],a:0,
+ why:'All three are labial, so one feature picks them out: that is what a natural class is.',
+ no:['','They share manner and voice, but not place: no single feature names them.','[s] is coronal, so the set is mixed.']};
+const P5={id:'c4p5',q:'When are features left out of a rule?',
+ o:['When they are irrelevant or predictable','When they are hard to pronounce','When they are voiced'],a:0,
+ why:'Rules are written as economically as possible: [−voice] does not matter to nasal assimilation, and [+sonorant] follows from [+nasal].',
+ no:['','Rules are written, not pronounced.','Voice is not a criterion for omission.']};
+const P6={id:'c4p6',q:'What follows from [+nasal]?',
+ o:['[+sonorant]','[−voice]','[+continuant]'],a:0,
+ why:'Nasals are sonorants, so [+sonorant] is predictable and can be left out of the rule.',
+ no:['','Nasals are normally voiced.','Nasals are stops, so they are [−continuant].']};
+
+/* Spread the right answers over the three positions. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,1],[Q2,2],[Q3,0],[Q4,1],[Q5,2],[Q6,0],[Q7,1],[Q8,2],[Q9,0],[Q10,1],[Q11,2],[Q12,0],
+ [Q13,1],[Q14,2],[Q15,0],[Q16,1],[Q17,2],[Q18,0],[Q19,1],[Q20,2],[Q21,0],[Q22,1],[Q23,2],
+ [Q24,0],[Q25,1],[Q26,2],[P1,0],[P2,1],[P3,2],[P4,0],[P5,1],[P6,2]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const T41={small:true,head:['Feature','p','b','m','t','d','n','s','z','l','k','g','ŋ'],rows:[
+  ['Sonorant','−','−','+','−','−','+','−','−','+','−','−','+'],
+  ['Continuant','−','−','−','−','−','−','+','+','+','−','−','−'],
+  ['Voice','−','+','+','−','+','+','−','+','+','−','+','+'],
+  ['Nasal','−','−','+','−','−','+','−','−','−','−','−','+'],
+  ['Lateral','−','−','−','−','−','−','−','−','+','−','−','−']]};
+const DEP4=Kit.tree({t:'[coronal]',sub:'blade of the tongue',id:'co',kids:[
+  {id:'di',t:'[±distributed]',sub:'tenth, month'},
+  {id:'an',t:'[±anterior]',sub:'trench, bunch'}]},
+  {W:520,gapY:120,alt:'Tree: the feature coronal has two dependents, distributed and anterior'});
+const AUTO={W:520,H:300,alt:'Autosegmental rule: the nasal feature re-links from coronal to labial',
+  nodes:[{id:'co',x:130,y:60,t:'[coronal]',w:130,h:44},{id:'la',x:390,y:60,t:'[labial]',w:130,h:44},
+         {id:'na',x:130,y:210,t:'[+nasal]',w:140,h:44},
+         {id:'n',x:130,y:290,t:'/n/',k:'plain',w:110,h:34},{id:'p',x:390,y:290,t:'/p/',k:'plain',w:110,h:34}],
+  edges:[{id:'a1',a:'co',b:'na'},{id:'a2',a:'na',b:'la',curve:60,arrow:true,style:'new',dock:'h',label:'re-link',ly:26,lx:30}]};
+const NCLASS={W:520,H:250,alt:'Six rules collapse into one feature rule',
+  nodes:[{id:'six',x:260,y:50,t:'six rules',sub:'p, b, f, v',k:'plain',w:220,h:70},
+         {id:'lab',x:260,y:120,t:'[labial]',k:'mod',w:160,h:52},
+         {id:'one',x:260,y:210,t:'one rule',sub:'before [labial]',k:'cat',w:230,h:70}],
+  edges:[{id:'e1',a:'six',b:'lab',arrow:true},{id:'e2',a:'lab',b:'one',arrow:true}]};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 4 · Natural Classes: Distinctive Features</b> The negative prefix is <i>in-</i> before <i>tolerant</i>…',
+  say:'Chapter four, natural classes and distinctive features. The negative prefix is i n before tolerant.',
+  spec:S(R([tl('p','in','aff',1.2),tl('b','tolerant','stem',3)],'in- + tolerant'))},
+ {type:'stage',cap:'…but <i>im-</i> before <i>possible</i>. One prefix: its nasal takes the lip place of the next sound.',
+  say:'But the same prefix is i m before possible. One prefix, and its nasal takes the lip place of the next sound.',
+  spec:S(R([tl('p','im','mod',1.2),tl('b','possible','stem',3)],'im- + possible'))}
+]},
+{title:'Descriptive phonetic parameters',steps:[
+ {type:'stage',cap:'Chapters 1 and 3 described each consonant along a set of parameters, each a relevant aspect of its articulation.',
+  say:'Chapters one and three described each consonant along a set of parameters, each one a relevant aspect of its articulation.',
+  spec:S(R([tl('a','voice','plain',1.2),tl('b','place','plain',1.2),tl('c','manner','plain',1.4)],'one parameter each'))},
+ {type:'stage',cap:'So [p] is a voiceless bilabial obstruent stop, [z] a voiced alveolar fricative obstruent, [n] a voiced alveolar nasal stop sonorant.',
+  say:'So p is a voiceless bilabial obstruent stop, z is a voiced alveolar fricative obstruent, and n is a voiced alveolar nasal stop sonorant.',
+  spec:S(R([tl('a','voiceless','plain',1.8),tl('b','bilabial','plain',1.4),tl('c','stop','plain',1)],'[p]'))},
+ {type:'stage',cap:'Two distinct segments must differ in at least one parameter. If only one differs, they are minimally contrastive: <i>sip</i> and <i>zip</i> differ in voice alone.',
+  say:'Two distinct segments must differ in at least one parameter. If only one differs, they are minimally contrastive: sip and zip differ in voice alone.',
+  spec:S(R([tl('a','sip','plain',1.2)],'[s]'),R([tl('b','zip','plain',1.2)],'[z]'),R([tl('c','voice','mod',1.2)],'the one parameter'))},
+ {type:'stage',cap:'Often more than one parameter separates two sounds. [n] and [f] differ in all of them, though both are non-lateral.',
+  say:'Often more than one parameter separates two sounds. N and f differ in all of them, though both are non-lateral.',
+  spec:S(R([tl('a','[n]','stem',1)],'nasal, alveolar'),R([tl('b','[f]','mod',1)],'oral, labiodental'))},
+ {type:'stage',cap:'The system has three advantages: it is economical and uniform, it shows the significant differences at a glance, and it is phonetically grounded.',
+  say:'The system has three advantages. It is economical and uniform, it shows the significant differences at a glance, and it is grounded in phonetics.',
+  spec:S(R([tl('a','economy','stem',1.4),tl('b','clarity','stem',1.2),tl('c','grounding','mod',1.6)],'three advantages'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q3,Q4]})
+]},
+{title:'Distinctive features',steps:[
+ {type:'stage',cap:'The disadvantage of phonetic grounding is that labels multiply to keep pace with the facts, and that runs against Occam’s razor.',
+  say:'The disadvantage of phonetic grounding is that labels multiply to keep pace with the facts, and that runs against Occam’s razor.',
+  spec:S(R([tl('a','label','plain',1),tl('b','label','plain',1),tl('c','label','plain',1),tl('d','…','op',.8)],'more and more labels'))},
+ {type:'stage',cap:'Worse, many labels are complementary: oral is the precise opposite of nasal, sonorant of obstruent. Two labels, one distinction.',
+  say:'Worse, many labels are complementary. Oral is the precise opposite of nasal, and sonorant of obstruent. Two labels for one distinction.',
+  spec:S(R([tl('a','oral','plain',1.2),tl('b','⇔','op',.8),tl('c','non-nasal','plain',1.8)],'the same thing twice'))},
+ {type:'stage',cap:'So one of each pair is kept as official, and the other is expressed as its negation. Negation is written with a minus sign: [−sonorant].',
+  say:'So one of each pair is kept as official, and the other is expressed as its negation. Negation is written with a minus sign, as in minus sonorant.',
+  spec:S(R([tl('a','sonorant','stem',1.6),tl('b','−sonorant','mod',1.8)],'one label, two values'))},
+ {type:'stage',cap:'A small set of <b>distinctive features</b>, each with a binary value, is the result: distinctive because they keep sounds distinct, features because they express properties.',
+  say:'A small set of distinctive features, each with a binary value, is the result. Distinctive because they keep sounds distinct, features because they express properties of the sounds.',
+  spec:S(R([tl('a','[+sonorant]','plain',2),tl('b','[+voice]','plain',1.6),tl('c','[+nasal]','plain',1.6)],'binary values'))},
+ {type:'stage',cap:'By convention the labels go in square brackets, with + or − in front. The list is assumed to be part of Universal Grammar, though its contents are hypothetical.',
+  say:'By convention the labels go in square brackets with a plus or minus in front. The list is assumed to be part of Universal Grammar, though its exact contents are hypothetical.',
+  spec:S(R([tl('a','Universal','stem',1.6),tl('b','Grammar','stem',1.4)],'given once, for all languages'))},
+ Kit.vis({cap:'Six rules, one natural class',graph:NCLASS,
+  lines:[
+   {t:'Six phonetic rules: before p, b, f and v.',do:{show:['six']}},
+   {t:'The four contexts are one natural class: [labial].',do:{show:['lab'],edge:['e1'],hl:['lab']}},
+   {t:'One feature rule replaces the six.',do:{show:['one'],edge:['e2'],off:['lab'],hl:['one']}}]}),
+ Kit.quiz({cap:'Quick checks',qs:[Q1,Q5,Q6,Q7,Q8]})
+]},
+{title:'Naturalness and formal economy',steps:[
+ {type:'stage',cap:'Phonetic symbols are useful for a written record, but they are no help when you want to find or explain a pattern.',
+  say:'Phonetic symbols are useful for a written record, but they are no help when you want to find or explain a pattern.',
+  spec:S(R([tl('a','record','stem',1.4)],'symbols'),R([tl('b','pattern','mod',1.4)],'features'))},
+ {type:'stage',cap:'Take the chapter 2 change: /p/ becomes labiodental before [f]. Now add /b/ before [v], and /m/ before [f] and [v].',
+  say:'Take the change from chapter two: p becomes labiodental before f. Now add b before v, and m before f and v.',
+  spec:S(R([tl('a','p → p̪','plain',1.8),tl('b','b → b̪','plain',1.8)],'one rule each'),R([tl('c','m → ɱ','plain',1.6)],'and a third'))},
+ {type:'stage',cap:'With two triggers and three sounds you need six rules. Both common sense and intuition say there is one process underneath.',
+  say:'With two triggers and three sounds you need six rules. Both common sense and intuition say there is one process underneath them all.',
+  spec:S(R([tl('a','1','plain',.6),tl('b','2','plain',.6),tl('c','3','plain',.6),tl('d','4','plain',.6),tl('e','5','plain',.6),tl('f','6','plain',.6)],'six rules'),R([tl('g','one process','ok',2.4)],'what is really happening'))},
+ {type:'stage',cap:'The six contexts are all labial. One feature, [labial], names the class, and one rule does the work of six.',
+  say:'The six contexts are all labial. One feature, labial, names the class, and one rule does the work of six.',
+  spec:S(R([tl('a','[labial]','aff',1.8)],'the natural class'))},
+ {type:'stage',cap:'That is the real gain: features pick out <b>natural classes</b>, the sets of sounds that behave alike in the phonology.',
+  say:'That is the real gain. Features pick out natural classes, the sets of sounds that behave alike in the phonology.',
+  spec:S(R([tl('a','natural class','aff',2.4)],'sounds that behave alike'))},
+ Kit.quiz({cap:'Quick check',qs:[Q9]})
+]},
+{title:'Place assimilation in nasals',steps:[
+ {type:'stage',cap:'Now the data. <i>intolerant</i>, <i>interminable</i>, <i>intractable</i>, <i>indefinite</i>, <i>indistinct</i>, <i>indiscreet</i>: the prefix is <i>in-</i>.',
+  say:'Now the data. Intolerant, interminable, intractable, indefinite, indistinct, indiscreet: the prefix is i n.',
+  spec:S(R([tl('a','intolerant','plain',2),tl('b','indefinite','plain',2)],'the prefix in-'))},
+ {type:'stage',cap:'And <i>impossible</i>, <i>imperfect</i>, <i>impure</i>, <i>imbalance</i>. Is <i>im-</i> a different prefix? Intuition says no: same meaning, same shape but for one segment.',
+  say:'And impossible, imperfect, impure, imbalance. Is i m a different prefix? Intuition says no. It has the same meaning and the same shape but for one segment.',
+  spec:S(R([tl('a','impossible','plain',2),tl('b','imbalance','plain',2)],'the prefix im-'))},
+ {type:'stage',cap:'[m] and [n] are both [+sonorant], [−continuant], [+voice] and [+nasal]. They differ only in place, and the place is copied from the next sound.',
+  say:'M and n are both sonorant, non-continuant, voiced and nasal. They differ only in place, and the place is copied from the next sound.',
+  spec:S(R([tl('a','[m]','stem',1)],'labial'),R([tl('b','[n]','mod',1)],'coronal'))},
+ {type:'stage',cap:'So which one is lexical? The one with the wider distribution, especially in a neutral context where no assimilation can be triggered.',
+  say:'So which one is lexical? The one with the wider distribution, especially in a neutral context where no assimilation can be triggered.',
+  spec:S(R([tl('a','wider','stem',1.4)],'distribution'),R([tl('b','neutral','mod',1.4)],'context'))},
+ {type:'stage',cap:'A prefix can never be word-final, so the best neutral context is a vowel-initial base: <i>inability</i>, <i>inevitable</i>, <i>inoperable</i>, <i>inimitable</i>.',
+  say:'A prefix can never be word-final, so the best neutral context is a base that begins with a vowel: inability, inevitable, inoperable, inimitable.',
+  spec:S(R([tl('a','inability','plain',1.8),tl('b','inevitable','plain',2)],'always [n]'))},
+ {type:'stage',cap:'The nasal is [n] before every vowel. Extend the data set and the same conclusion follows: <i>ten</i> alone is te[n], and <i>some</i> stays [m] in <i>some tables</i>.',
+  say:'The nasal is n before every vowel. Extend the data set and the same conclusion follows: ten on its own is ten with an n, and some keeps its m even in some tables.',
+  spec:S(R([tl('a','te[n]','stem',1.2)],'alone'),R([tl('b','so[m]e tables','plain',2)],'m stays m'))},
+ {type:'stage',cap:'So the lexical form is /n/, and the [m] of <i>impossible</i> is produced by rule. That is a hypothesis, but the evidence points one way.',
+  say:'So the lexical form is n, and the m of impossible is produced by rule. That is a hypothesis, but the evidence points one way.',
+  spec:S(R([tl('a','/n/','lex',1)],'lexical'),R([tl('b','→ [m]','mod',1.6)],'by rule'))},
+ {type:'stage',cap:'Stated with features: a coronal nasal becomes labial before a labial. [coronal] here means alveolar, for the moment.',
+  say:'Stated with features: a coronal nasal becomes labial before a labial. Coronal here means alveolar, for the moment.',
+  spec:S(R([tl('a','[coronal]','plain',1.8),tl('b','→ [labial]','mod',2)],'before [labial]'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q10,Q11,Q12,Q13]})
+]},
+{title:'The feature coronal',steps:[
+ {type:'stage',cap:'[coronal] does not mean alveolar. It refers to a movement of the blade of the tongue, which can reach further than the tooth ridge.',
+  say:'Coronal does not mean alveolar. It refers to a movement of the blade of the tongue, which can reach further than the tooth ridge.',
+  spec:S(R([tl('a','blade','mod',1.4)],'the active articulator'))},
+ {type:'stage',cap:'Forward, the blade makes dental and interdental sounds such as [θ]. Backward, it makes the palatoalveolar [ʃ] and [tʃ]. All are [coronal].',
+  say:'Forward, the blade makes dental and interdental sounds such as the one in thigh. Backward, it makes the palatoalveolar sounds of sherry and cherry. All of them are coronal.',
+  spec:S(R([tl('a','θ','plain',1),tl('b','s','plain',1),tl('c','ʃ','plain',1),tl('d','tʃ','plain',1.2)],'all [coronal]'))},
+ {type:'stage',cap:'The word coronal means pertaining to the blade. A more transparent label would have been bladal, but that word does not exist in English.',
+  say:'The word coronal means pertaining to the blade of the tongue. A more transparent label would have been bladal, but that word does not exist in English.',
+  spec:S(R([tl('a','coronal','aff',1.8)],'of the blade'))},
+ {type:'stage',cap:'Note what there is not: no feature [alveolar], [dental] or [palatoalveolar]. Features name the <b>active</b> articulator, the one that moves.',
+  say:'Note what there is not: no feature alveolar, dental or palatoalveolar. Features name the active articulator, the one that moves.',
+  spec:S(R([tl('a','active','stem',1.4)],'the feature'),R([tl('b','passive','plain',1.4)],'not a feature'))},
+ {type:'stage',cap:'Only the active articulator is thought to have cognitive substance. Phonetics is the hardware; phonology is the software, and the passive articulator does not move.',
+  say:'Only the active articulator is thought to have cognitive substance. Phonetics is the hardware and phonology is the software, and the passive articulator does not move.',
+  spec:S(R([tl('a','hardware','plain',1.6)],'phonetics'),R([tl('b','software','mod',1.6)],'phonology'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q2,Q14,Q15]})
+]},
+{title:'Single-value features',steps:[
+ {type:'stage',cap:'Why do [labial] and [coronal] appear without a plus sign? Because they are not binary like [voice] or [nasal].',
+  say:'Why do labial and coronal appear without a plus sign? Because they are not binary like voice or nasal.',
+  spec:S(R([tl('a','[+voice]','plain',1.6),tl('b','[labial]','mod',1.6)],'binary against unary'))},
+ {type:'stage',cap:'A binary feature captures complementarity: a sound is voiced or voiceless, but not both and not neither. The negation of one value is the other.',
+  say:'A binary feature captures complementarity. A sound is voiced or voiceless, but not both and not neither, and the negation of one value is the other.',
+  spec:S(R([tl('a','[+voice]','plain',1.4),tl('b','⇔','op',.8),tl('c','[−voice]','plain',1.4)],'two complementary values'))},
+ {type:'stage',cap:'Place is different. Knowing that a sound is not labial does not tell you what it is: it might be coronal or dorsal. So [labial] has one value only.',
+  say:'Place is different. Knowing that a sound is not labial does not tell you what it is: it might be coronal, or dorsal. So labial has one value only.',
+  spec:S(R([tl('a','not labial','plain',1.8)],'→ coronal?'),R([tl('b','→ dorsal?','plain',1.6)],'or something else'))},
+ {type:'stage',cap:'[dorsal] is the body of the tongue, from Latin <i>dorsum</i>, back: the active counterpart of the velar place.',
+  say:'Dorsal is the body of the tongue, from the Latin word for back: the active counterpart of the velar place.',
+  spec:S(R([tl('a','dorsal','stem',1.4)],'body of the tongue'),R([tl('b','velar','plain',1.4)],'the passive place'))},
+ {type:'stage',cap:'Unary place features can co-occur, because each names a gesture. [w] is both labial and dorsal; Yoruba has [kp] and [gb], labiodorsal stops.',
+  say:'Unary place features can co-occur, because each one names a gesture. W is both labial and dorsal, and Yoruba has stops that are labial and dorsal at once.',
+  spec:S(R([tl('a','labial','stem',1.2),tl('b','+','op',.8),tl('c','dorsal','mod',1.2)],'both at once'))},
+ {type:'stage',cap:'This unary approach is recent. In the older SPE formalism all features were binary; the book notes that some now go further than place.',
+  say:'This unary approach is recent. In the older formalism of The Sound Pattern of English, every feature was binary, and some current work goes further than place.',
+  spec:S(R([tl('a','SPE','plain',1.2),tl('b','→','op',.8),tl('c','unary place','mod',1.8)],'a recent change'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q16,Q17]})
+]},
+{title:'Autosegmental formalism',steps:[
+ {type:'stage',cap:'The feature rule works, but the arrow formalism has a serious fault. Rules like this one exist in language after language: there is something natural about them.',
+  say:'The feature rule works, but the arrow formalism has a serious fault. Rules like this one exist in language after language: there is something natural about them.',
+  spec:S(R([tl('a','[coronal] → [labial]','plain',3.2)],'the attested rule'))},
+ {type:'stage',cap:'Now write two formally possible rules: a nasal becomes labial before a coronal, or before a dorsal. Both are impossible to find in any language.',
+  say:'Now write two formally possible rules: a nasal becomes labial before a coronal, or before a dorsal. Neither is found in any language.',
+  spec:S(R([tl('a','→ [labial] / __ [coronal]','bad',4)],'unattested'),R([tl('b','→ [labial] / __ [dorsal]','bad',4)],'unattested'))},
+ {type:'stage',cap:'The arrow cannot tell a real assimilation from a fake one. In the real rule the output is identical to the context; in the fake ones it is not.',
+  say:'The arrow cannot tell a real assimilation from a fake one. In the real rule the output is identical to the context, and in the fake ones it is not.',
+  spec:S(R([tl('a','same','stem',1.2)],'natural'),R([tl('b','different','bad',1.6)],'unnatural'))},
+ {type:'stage',cap:'The fix is to break the multifeature matrix into single-feature matrices, each with its own autonomy. This is <b>autosegmental</b> phonology.',
+  say:'The fix is to break the multifeature matrix into single-feature matrices, each with its own autonomy. This is autosegmental phonology.',
+  spec:S(R([tl('a','[coronal]','plain',1.6),tl('b','[+nasal]','plain',1.6)],'two separate autosegments'))},
+ {type:'stage',cap:'An association line links them. The input has [coronal] linked to [+nasal]; the output has the same [+nasal] linked to [labial] instead.',
+  say:'An association line links them. The input has coronal linked to nasal, and the output has the same nasal linked to labial instead.',
+  spec:S(R([tl('a','link','stem',1.2),tl('b','→','op',.8),tl('c','re-link','mod',1.4)],'one change of association'))},
+ Kit.vis({cap:'The autosegmental rule',graph:AUTO,
+  lines:[
+   {t:'The nasal carries [coronal] and [+nasal], linked.',do:{show:['co','na','n'],edge:['a1']}},
+   {t:'The next sound carries [labial].',do:{show:['la','p'],hl:['la']}},
+   {t:'The link to [coronal] is cut.',do:{cut:['a1'],off:['la'],hl:['co']}},
+   {t:'[+nasal] re-links to [labial]: im-possible.',do:{edge:['a2'],off:['co'],hl:['la','na']}}]}),
+ {type:'stage',cap:'Now the fake rules cannot even be written: there is no natural link to move. The formalism itself rules them out.',
+  say:'Now the fake rules cannot even be written, because there is no natural link to move. The formalism itself rules them out.',
+  spec:S(R([tl('a','fake rule','bad',1.8),tl('b','✕','bad',1)],'not expressible'))},
+ Kit.quiz({cap:'Quick checks',qs:[P1,Q18,Q19,Q20]})
+]},
+{title:'Functional groupings',steps:[
+ {type:'stage',cap:'The rule so far is confined to labials. But <i>inconceivable</i>, <i>incorrect</i>, <i>ingratitude</i> show the nasal assimilating to velars too.',
+  say:'The rule so far is confined to labials. But inconceivable, incorrect and ingratitude show the nasal assimilating to velars as well.',
+  spec:S(R([tl('a','iŋk','mod',1.6)],'before [k]'),R([tl('b','iŋg','mod',1.6)],'before [g]'))},
+ {type:'stage',cap:'A rule of nasal labialization and a rule of nasal dorsalization are functionally the same: both assimilate a nasal to the place of what follows.',
+  say:'A rule of nasal labialization and a rule of nasal dorsalization are functionally the same: both assimilate a nasal to the place of what follows it.',
+  spec:S(R([tl('a','labialization','stem',1.8),tl('b','dorsalization','stem',1.8)],'one function'))},
+ {type:'stage',cap:'So mark all place features the same way, with a subscript p for place of articulation: [labial]p, [dorsal]p, and a variable [ ... ]p for any of them.',
+  say:'So mark all place features the same way, with a subscript p for place of articulation: labial with a p, dorsal with a p, and a variable standing for any of them.',
+  spec:S(R([tl('a','[labial]p','plain',1.8),tl('b','[dorsal]p','plain',1.8),tl('c','[…]p','mod',1.4)],'one variable'))},
+ {type:'stage',cap:'One rule now covers every place: a coronal nasal takes the place autosegment of the consonant that follows, whatever it is.',
+  say:'One rule now covers every place: a coronal nasal takes the place autosegment of the consonant that follows, whatever that place may be.',
+  spec:S(R([tl('a','[coronal]','plain',1.6),tl('b','→ […]p','mod',1.6)],'any place at all'))},
+ {type:'stage',cap:'Does the general rule now predict a coronal nasal becoming coronal? Yes, but the application is vacuous: no harm done, and it would cost more to exclude it.',
+  say:'Does the general rule now predict a coronal nasal becoming coronal? Yes, but that application is vacuous: it does no harm, and it would cost more to exclude it.',
+  spec:S(R([tl('a','vacuous','plain',1.8)],'no change, no harm'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q21,Q22]})
+]},
+{title:'Feature dependencies',steps:[
+ {type:'stage',cap:'Now the dependent features. Compare <i>tent</i>, <i>tenth</i> and <i>trench</i>: in all three the nasal is followed by a coronal.',
+  say:'Now the dependent features. Compare tent, tenth and trench: in all three the nasal is followed by a coronal.',
+  spec:S(R([tl('a','tent','plain',1.4),tl('b','tenth','plain',1.4),tl('c','trench','plain',1.6)],'three coronal contexts'))},
+ {type:'stage',cap:'Yet the nasals differ. In <i>tent</i> it is alveolar; in <i>tenth</i> dental; in <i>trench</i> retracted to the palatoalveolar area. All are still [coronal].',
+  say:'Yet the nasals differ. In tent it is alveolar, in tenth dental, and in trench retracted to the palatoalveolar area. All of them are still coronal.',
+  spec:S(R([tl('a','alveolar','plain',1.6)],'tent'),R([tl('b','dental','plain',1.4)],'tenth'),R([tl('c','retracted','plain',1.6)],'trench'))},
+ {type:'stage',cap:'So other features must make the difference. [±distributed] is the amount of blade engaged: [+distributed] for a laminal gesture, [−distributed] for an apical one.',
+  say:'So other features must make the difference. Distributed is the amount of blade engaged: a large portion for a laminal gesture, just the tip for an apical one.',
+  spec:S(R([tl('a','laminal','stem',1.4)],'+distributed'),R([tl('b','apical','mod',1.4)],'−distributed'))},
+ {type:'stage',cap:'[±distributed] is by definition attached to [coronal]: only coronal sounds can be distributed. It is a dependent feature.',
+  say:'Distributed is by definition attached to coronal: only coronal sounds can be distributed. It is a dependent feature.',
+  spec:S(R([tl('a','[coronal]','stem',1.8),tl('b','[distributed]','plain',2.2)],'the dependent'))},
+ Kit.vis({cap:'Dependent features',graph:DEP4,
+  lines:[
+   {t:'[coronal] is the head feature.',do:{show:['co'],hl:['co']}},
+   {t:'[±distributed] depends on it: laminal against apical.',do:{show:['di'],hl:['di']}},
+   {t:'[±anterior] depends on it too: the forward against the backward region.',do:{show:['an'],off:['di'],hl:['an']}},
+   {t:'Re-link [coronal] and its dependents are dragged along.',do:{hl:['co','di','an']}}]}),
+ {type:'stage',cap:'That is why the general rule is not vacuous for coronals. When [coronal] re-links, [+distributed] goes with it, and the nasal comes out dental.',
+  say:'That is why the general rule is not vacuous for coronals. When coronal re-links, distributed goes with it, and the nasal comes out dental.',
+  spec:S(R([tl('a','tenth','plain',1.6),tl('b','[+distributed]','mod',2.2)],'dragged along'))},
+ {type:'stage',cap:'[±anterior] works the same way. It divides the hard palate into a forward and a backward region, and it is the one feature that refers to the passive side.',
+  say:'Anterior works the same way. It divides the hard palate into a forward and a backward region, and it is the one feature that refers to the passive side.',
+  spec:S(R([tl('a','anterior','stem',1.6)],'forward'),R([tl('b','posterior','plain',1.6)],'backward'))},
+ {type:'stage',cap:'In <i>trench</i> the re-linked [coronal] brings [−anterior] with it, and the nasal is retracted. Again the process has a real effect.',
+  say:'In trench the re-linked coronal brings minus anterior with it, and the nasal is retracted. Again the process has a real effect.',
+  spec:S(R([tl('a','trench','plain',1.6),tl('b','[−anterior]','mod',2.2)],'dragged along'))},
+ Kit.quiz({cap:'Quick checks',qs:[P2,Q23,Q24,Q25,Q26]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Features: +/− properties; place features are single-valued.',
+  'Autosegmental rules treat assimilation as moving a link.',
+  '[distributed] and [anterior] depend on [coronal].']),
+ {type:'stage',cap:'The whole set in one table: sonorant, continuant, voice, nasal, lateral, and the place features with their dependents, from labial to velar.',
+  say:'The whole set in one table: sonorant, continuant, voice, nasal and lateral, then the place features with their dependents, from labial to velar.',
+  spec:S(R([tl('a','features','stem',1.8),tl('b','→','op',.8),tl('c','segments','mod',1.6)],'one table'))},
+ Kit.vis({cap:'Distinctive features (table 4.1, extracts)',table:T41,
+  lines:[
+   {t:'Manner features: sonorant, continuant, voice, nasal, lateral.',do:{row:[0,1,2,3,4]}},
+   {t:'Nasals are [+sonorant] and [+nasal], and stops are [−continuant].',do:{hlcell:[[3,2],[0,2],[1,2]]}},
+   {t:'Laterals are [+sonorant] and [+lateral], as [l] shows.',do:{hlcell:[[4,8]]}}]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P3,P4,P5,P6]}),
+ Kit.finish({n:4,title:'Natural Classes: Distinctive Features',
+  ids:['c4q1','c4q2','c4q3','c4q4','c4q5','c4q6','c4q7','c4q8','c4q9','c4q10','c4q11','c4q12','c4q13','c4q14','c4q15','c4q16','c4q17','c4q18','c4q19','c4q20','c4q21','c4q22','c4q23','c4q24','c4q25','c4q26','c4p1','c4p2','c4p3','c4p4','c4p5','c4p6'],next:'../ch05/index.html'})
+]}
+];
+
+Kit.run({n:4,title:'Natural Classes: Distinctive Features',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

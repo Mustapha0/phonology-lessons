@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 3 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.chain span{font:600 15px var(--serif);padding:6px 10px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line)}
+.chain b{font:700 15px var(--ui);color:var(--muted)}
+.ipa{font:700 17px var(--serif)}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 3 · Sonorant Consonants (Roca & Johnson 1999, ch. 3) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c3q1',q:'What is the only difference between [b] and [m]?',
+ o:['[m] is voiceless','[m] has a different place of articulation','The soft palate is lowered for [m], so air also leaves through the nose'],a:2,
+ why:'[m] is identical to [b] except for the position of the soft palate: [b] is oral, [m] is nasal.',
+ no:['Both are voiced; voiceless [m̥] is a different, marginal sound.','Both are bilabial, so place is the same.','']};
+const Q2={id:'c3q2',q:'What does "lateral" mean for [l]?',
+ o:['The tongue tip vibrates against the ridge','The front is closed and air flows out over the lowered sides of the tongue','Air passes through the nose'],a:1,
+ why:'Laterality is the lowering of the sides of the tongue; [l] and [d] are both alveolar and voiced, but only [l] is lateral.',
+ no:['That is a trill, one kind of rhotic.','','That describes nasals, which have a lowered soft palate.']};
+const P1={id:'c3p1',q:'Why are rhotics grouped together?',
+ o:['They behave alike phonologically, though they differ phonetically','They are all made with one articulation','They are all spelled with r'],a:0,
+ why:'The grouping rests on similar phonological behaviour, not shared phonetic substance.',
+ no:['','Rhotics differ a lot: [ɹ] in English, a trill [r], a tap [ɾ].','Spelling is no guide: the French and German r are uvular fricatives, not rhotics as such.']};
+const P2={id:'c3p2',q:'Which pair is an oral stop and its nasal counterpart?',
+ o:['[t] and [n]','[g] and [ŋ]','[b] and [n]'],a:1,
+ why:'[g] and [ŋ] share the velar place; [ŋ] is the nasal counterpart of [g].',
+ no:['[n] pairs with voiced [d]; [t] is voiceless.','','[b] is bilabial and [n] alveolar, so the place differs. The partner of [b] is [m].']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c3q3',q:'What defines a sonorant?',
+ o:['The air passes through a channel wide enough to avoid friction','The vocal folds do not vibrate','The sound is always nasal'],a:0,
+ why:'Sonorants are the most open of consonants: the airstream meets no obstruction, and that is why they carry more sound.',
+ no:['','Sonorants are typically voiced in every language.','Only nasals are nasal; laterals and rhotics are oral.']};
+const Q4={id:'c3q4',q:'What is the order of increasing openness of the channel?',
+ o:['sonorants, fricatives, affricates, stops','stops, affricates, fricatives, sonorants','fricatives, stops, sonorants, affricates'],a:1,
+ why:'Stops block the air completely; then come affricates, fricatives, and finally the sonorants, the most open of all.',
+ no:['That is the order reversed.','','Fricatives are more open than stops, not less.']};
+const Q5={id:'c3q5',q:'Which parameter usually carries the contrast between sonorants?',
+ o:['Voice','Place of articulation','Manner of articulation'],a:1,
+ why:'Sonorants are normally voiced in all languages, so voice rarely contrasts; place is what usually distinguishes them.',
+ no:['Sonorants are voiced as a rule, so voice does not usually contrast.','','Manner divides sonorants into nasals, laterals and rhotics, but the everyday contrasts are of place.']};
+const Q6={id:'c3q6',q:'What is the nasal cavity for a nasal consonant?',
+ o:['A second resonating chamber','The primary articulator','The source of voice'],a:0,
+ why:'A nasal adds the nasal cavity to the oral chamber, so the sound is produced in two spaces at once.',
+ no:['','The primary articulator is the one in the mouth that makes the stricture.','Voice comes from the vocal folds, not from the nasal cavity.']};
+const Q7={id:'c3q7',q:'Why is [m] still called a stop?',
+ o:['Because air is blocked in the mouth, and the mouth stricture is primary','Because no air escapes at all','Because it is voiceless'],a:0,
+ why:'The stricture in the mouth is the primary articulation; the open velum merely adds a second channel.',
+ no:['','Air keeps flowing, but through the nose.','[m] is voiced; voiceless [m̥] is marginal.']};
+const Q8={id:'c3q8',q:'Does English have a voiceless [m̥]?',
+ o:['Yes, as a phoneme','No, not at the lexical level','Only in final position'],a:1,
+ why:'No minimal pair turns on it, so English has no /m̥/; Burmese does, where [m̥a] and [ma] are different words.',
+ no:['English has no such phoneme; Burmese does.','','It is absent from the lexical inventory altogether.']};
+const Q9={id:'c3q9',q:'What is the oral counterpart of [n]?',
+ o:['[d]','[t]','[l]'],a:0,
+ why:'[n] is an alveolar, voiced nasal stop; the matching oral stop is the voiced alveolar [d].',
+ no:['','[t] is voiceless, so it cannot be the partner of voiced [n].','[l] is a lateral, not an oral stop.']};
+const Q10={id:'c3q10',q:'How many sound sources does a nasal have?',
+ o:['One','Two','Three: oral, nasal and glottal'],a:2,
+ why:'The oral source is shared with obstruents, the nasal source defines nasals, and the glottal source supplies voice.',
+ no:['An obstruent can have two sources, but a nasal adds a third.','Two is what an obstruent can have; the nasal cavity adds one more.','']};
+const Q11={id:'c3q11',q:'What is a parameter, in this book?',
+ o:['A criterion for classification','A rule of the language','A minimal pair'],a:0,
+ why:'A parameter is a criterion used to classify sounds, like an instrument in the orchestra of the model.',
+ no:['','Rules map lexical forms onto phonetic ones; a parameter classifies.','A minimal pair is evidence for a contrast, not a criterion.']};
+const Q12={id:'c3q12',q:'Why is English [ŋ] not a lexical segment?',
+ o:['Because it never occurs word-initially and derives from /n/ before /g/','Because it is voiceless','Because it is not a stop'],a:0,
+ why:'[ŋ] arises by assimilation of /n/ to a following /g/, which many accents then delete; there is no lexical /ŋ/.',
+ no:['','[ŋ] is voiced.','It is a nasal stop.']};
+const Q13={id:'c3q13',q:'What is the difference between phonemic and lexical status?',
+ o:['Phonemic status rests on surface contrast; lexical status on contrast at the lexical level','They are the same thing','Lexical status rests on spelling'],a:0,
+ why:'English [ŋ] is phonemic, because wing and win contrast, but not lexical, because it is derived.',
+ no:['','The two are distinct: one is about the surface, the other about the lexicon.','Spelling plays no part in either.']};
+const Q14={id:'c3q14',q:'In which language is [ŋ] word-initial and lexical?',
+ o:['Malay','English','French'],a:0,
+ why:'Malay has [ŋ] in all positions, including word-initially, where it contrasts with [n].',
+ no:['','English [ŋ] never occurs word-initially.','French has no initial [ŋ].']};
+const Q15={id:'c3q15',q:'Where is the palatal nasal [ɲ] made?',
+ o:['On the hard palate','On the soft palate','On the alveolar ridge'],a:0,
+ why:'[ɲ] is made entirely on the hard palate; sounds on the soft palate are velar, not palatal.',
+ no:['','The soft palate is the place of [ŋ].','The alveolar ridge is the place of [n].']};
+const Q16={id:'c3q16',q:'How is [ɲ] spelled in French and Italian?',
+ o:['gn','nh','ñ'],a:0,
+ why:'French agneau and Italian ogni use gn; Spanish uses ñ, Dutch nj, Portuguese nh.',
+ no:['','nh is Portuguese.','ñ is Spanish.']};
+const Q17={id:'c3q17',q:'How does nasality couple to the oral articulation?',
+ o:['In parallel','Sequentially','Not at all'],a:0,
+ why:'The chanter and the drones of a bagpipe sound together: the nasal and oral chambers are activated at the same time, unlike voice, which is sequential.',
+ no:['','That is voice, where one instrument is plugged into the other.','Both chambers are active throughout.']};
+const Q18={id:'c3q18',q:'What distinguishes [l] from [d]?',
+ o:['Laterality: the sides of the tongue are lowered for [l]','Voicing','Place of articulation'],a:0,
+ why:'Both are alveolar and voiced, with a closure at the front; only [l] lets the air out over the sides.',
+ no:['','Both are voiced.','Both are alveolar.']};
+const Q19={id:'c3q19',q:'Which articulation is primary?',
+ o:['The one on the median line of the mouth','The one at the sides of the tongue','The nasal one'],a:0,
+ why:'Primary articulation is related to the median plane; the lateral gesture is subsidiary, which is why [l] counts as alveolar.',
+ no:['','The side gesture is subsidiary.','The nasal gesture is a second channel, not the primary articulation.']};
+const Q20={id:'c3q20',q:'What is the Welsh sound spelled ll?',
+ o:['A voiceless lateral fricative, an obstruent','A voiced lateral sonorant','A lateral click'],a:0,
+ why:'The lateral gap is narrowed enough to make friction, and the sound is voiceless, so it is an obstruent, not a sonorant.',
+ no:['','It has no voice and does have friction.','It is a fricative, not a click.']};
+const Q21={id:'c3q21',q:'What is the difference between [ʟ] and [ɫ]?',
+ o:['[ʟ] is a velar lateral; [ɫ] is a velarized alveolar lateral','They are the same sound','[ʟ] is a rhotic'],a:0,
+ why:'[ʟ] is made with the body of the tongue at the soft palate; [ɫ] keeps the alveolar contact and adds bunching at the back.',
+ no:['','They are made differently: [ʟ] has no alveolar contact at all.','[ʟ] is a lateral, not a rhotic.']};
+const Q22={id:'c3q22',q:'Which English accents have a velarized [ɫ]?',
+ o:['General Scottish, in syllable-final position','General Irish only','None'],a:0,
+ why:'Scottish English has dark l; general Irish has clear l. Most accents of English have [ɫ] in pill, mole and cool.',
+ no:['','Irish is described as having clear l.','It occurs in most accents, word- and syllable-finally.']};
+const Q23={id:'c3q23',q:'How does [ɹ] differ from [l]?',
+ o:['The centre is open and the sides touch, the reverse of [l]','It is voiceless','It is nasal'],a:0,
+ why:'For [ɹ] the sides of the tongue touch the back teeth and a wide central gap lets the air through: the opposite arrangement to [l].',
+ no:['','[ɹ] is voiced.','[ɹ] is oral; the velum is raised.']};
+const Q24={id:'c3q24',q:'What is retroflection?',
+ o:['Curling the tip or blade of the tongue back','Lowering the soft palate','Rounding the lips'],a:0,
+ why:'The tongue is curled back towards the roof of the mouth, as in the American [ɹ] and in the Swedish retroflex d.',
+ no:['','That is nasality.','Rounding is a lip gesture, not a tongue one.']};
+const Q25={id:'c3q25',q:'What is an approximant?',
+ o:['A continuant sound made without friction','A stop with voice','A nasal'],a:0,
+ why:'Approximants are continuant and frictionless; the defective r [ʋ] is a labiodental approximant.',
+ no:['','A stop is not continuant.','A nasal has a lowered velum; approximants are oral.']};
+const Q26={id:'c3q26',q:'How is the alveolar trill [r] produced?',
+ o:['By holding the tongue tip loosely and letting high-pressure air set it vibrating','By pressing the tip hard against the ridge','By vibrating the vocal folds'],a:0,
+ why:'Like a reed, the tip is not moved directly: the airstream makes it vibrate, as the lips do in the shiver gesture.',
+ no:['','Pressing hard would stop the vibration.','The vocal folds give voice, a separate source.']};
+const Q27={id:'c3q27',q:'What is the difference between a tap and a flap?',
+ o:['It is subtle, and the book leaves it as it stands','A tap is voiceless','A flap is nasal'],a:0,
+ why:'The book describes both as a single fleeting contact of the tongue tip, notes the literature on the difference, and declines to settle it.',
+ no:['','Both are voiced sonorants.','Both are oral.']};
+const P3={id:'c3p3',q:'Which sound is a sonorant?',
+ o:['[z]','[l]','[tʃ]'],a:1,
+ why:'[l] is a liquid, and liquids are sonorants. [z] is a fricative and [tʃ] an affricate, both obstruents.',
+ no:['[z] is an obstruent: the air is obstructed enough to hiss.','','[tʃ] is an affricate, an obstruent.']};
+const P4={id:'c3p4',q:'Which nasal is the counterpart of [g]?',
+ o:['[n]','[ŋ]','[m]'],a:1,
+ why:'[ŋ] is made at the velar place, like [g]; the two differ only in the position of the soft palate.',
+ no:['[n] is alveolar and pairs with [d].','','[m] is bilabial and pairs with [b].']};
+const P5={id:'c3p5',q:'Which is a rhotic?',
+ o:['[ɹ]','[l]','[ɲ]'],a:0,
+ why:'[ɹ] is the English r, one of the rhotics: r-like sounds grouped by their phonological behaviour.',
+ no:['','[l] is a lateral.','[ɲ] is a palatal nasal.']};
+const P6={id:'c3p6',q:'Why do all laterals involve the tongue?',
+ o:['Because the lateral gap is made by lowering the sides of the tongue','Because they are all alveolar','Because they are all voiced'],a:0,
+ why:'Labials are made with the lips alone, but a lateral needs the tongue to close the centre and open the sides.',
+ no:['','Palatal and velar laterals exist too.','Voicing is typical of sonorants, but it is not what makes a sound lateral.']};
+
+/* Spread the right answers over the three positions. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,2],[Q2,1],[Q3,0],[Q4,2],[Q5,1],[Q6,0],[Q7,2],[Q8,1],[Q9,0],[Q10,2],[Q11,1],[Q12,0],
+ [Q13,1],[Q14,2],[Q15,0],[Q16,1],[Q17,2],[Q18,0],[Q19,1],[Q20,2],[Q21,0],[Q22,1],[Q23,2],
+ [Q24,0],[Q25,1],[Q26,2],[Q27,0],[P1,0],[P2,2],[P3,1],[P4,0],[P5,2],[P6,1]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const T31={small:true,head:['Category','Opening'],rows:[
+  ['Stops','0'],
+  ['Affricates','a'],
+  ['Fricatives','f'],
+  ['Sonorants','s']]};
+const T32={small:true,head:['','Bilab.','Labio-<br>dental','Alveolar','Post-<br>alveolar','Palatal','Velar'],rows:[
+  ['Nasals','m','–','n','–','ɲ','ŋ'],
+  ['Laterals','–','–','l','–','ʎ','ʟ'],
+  ['Rhotics','–','ʋ','ɾ  r','ɹ','–','–']]};
+const OPEN={W:520,H:250,alt:'The channel gets wider from stops to sonorants',
+  nodes:[{id:'st',x:80,y:80,t:'Stops',sub:'blocked',k:'cat',w:110,h:64},
+         {id:'af',x:200,y:80,t:'Affricates',w:130,h:64},
+         {id:'fr',x:330,y:80,t:'Fricatives',w:140,h:64},
+         {id:'so',x:455,y:80,t:'Sonorants',k:'mod',w:140,h:64},
+         {id:'a',x:80,y:190,t:'closed',k:'plain',w:110,h:34},
+         {id:'b',x:200,y:190,t:'narrow',k:'plain',w:110,h:34},
+         {id:'c',x:330,y:190,t:'wider',k:'plain',w:110,h:34},
+         {id:'d',x:455,y:190,t:'open',k:'plain',w:110,h:34}],
+  edges:[{id:'e1',a:'st',b:'af',straight:true,arrow:true},{id:'e2',a:'af',b:'fr',straight:true,arrow:true},{id:'e3',a:'fr',b:'so',straight:true,arrow:true}]};
+const NAS={W:520,H:280,alt:'Oral and nasal coupling, side by side',
+  nodes:[{id:'air',x:120,y:50,t:'Air',k:'plain',w:100,h:40},
+         {id:'vo',x:120,y:140,t:'Voice',k:'plain',w:120,h:44},
+         {id:'or',x:120,y:230,t:'Oral',k:'plain',w:120,h:44},
+         {id:'air2',x:390,y:50,t:'Air',k:'plain',w:100,h:40},
+         {id:'or2',x:320,y:160,t:'Oral',k:'plain',w:110,h:44},
+         {id:'na',x:460,y:160,t:'Nasal',k:'plain',w:110,h:44}],
+  edges:[{id:'v1',a:'air',b:'vo',straight:true,arrow:true},{id:'v2',a:'vo',b:'or',straight:true,arrow:true},
+         {id:'n1',a:'air2',b:'or2',straight:true,arrow:true},{id:'n2',a:'air2',b:'na',straight:true,arrow:true}]};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 3 · Sonorant Consonants</b> Not all speech sounds obstruct the air. Start with [b]: the soft palate is raised and the air stays in the mouth.',
+  say:'Chapter three, sonorant consonants. Not every speech sound obstructs the air. Start with b: the soft palate is raised, so the air stays in the mouth.',
+  spec:S(R([tl('x','b','stem',1.4)],'[b]: air stays in the mouth'))},
+ {type:'stage',cap:'Lower the soft palate and you get [m]. It is identical to [b] in all respects but one.',
+  say:'Now lower the soft palate, and you get m. It is identical to b in every respect but one.',
+  spec:S(R([tl('x','m','mod',1.4)],'[m]: air also leaves through the nose'))}
+]},
+{title:'General properties of sonorants',steps:[
+ {type:'stage',cap:'The common denominator of obstruents is an obstruction in the mouth. Sonorants have none: the air comes out through a channel wide enough to avoid friction.',
+  say:'The common denominator of obstruents is an obstruction in the mouth. Sonorants have none. The air comes out through a channel wide enough to avoid friction.',
+  spec:S(R([tl('a','obstruent','plain',1.8)],'blocked'),R([tl('b','sonorant','aff',1.8)],'open'))},
+ {type:'stage',cap:'That is why they are called sonorants: from Latin <i>sonus</i>, sound. With a wider channel they carry more sound than their obstruent counterparts.',
+  say:'That is why they are called sonorants, from the Latin word for sound. With a wider channel they carry more sound than obstruents do.',
+  spec:S(R([tl('a','sonus','plain',1.2),tl('b','→','op',.8),tl('c','more sound','mod',2)],'the name'))},
+ {type:'stage',cap:'Sonorancy is really a setting for manner of articulation. The channel opens up along a scale: stops, affricates, fricatives, sonorants.',
+  say:'Sonorancy is really a setting for manner of articulation. The channel opens up along a scale: stops, then affricates, then fricatives, and finally sonorants.',
+  spec:S(R([tl('a','stops','plain',1.2),tl('b','affricates','plain',1.8),tl('c','fricatives','plain',1.8),tl('d','sonorants','mod',1.8)],'increasing openness'))},
+ Kit.vis({cap:'The openness scale',graph:OPEN,
+  lines:[
+   {t:'Stops block the air completely.',do:{show:['st','a'],hl:['st']}},
+   {t:'Affricates release into a narrow channel.',do:{show:['af','b'],edge:['e1'],off:['st','a'],hl:['af']}},
+   {t:'Fricatives are wider, and still hiss.',do:{show:['fr','c'],edge:['e2'],off:['af','b'],hl:['fr']}},
+   {t:'Sonorants are the most open of all.',do:{show:['so','d'],edge:['e3'],off:['fr','c'],hl:['so']}}]}),
+ Kit.vis({cap:'Manner settings (table 3.1)',table:T31,
+  lines:[
+   {t:'Stops are the only category with a closed channel.',do:{row:[0]}},
+   {t:'For the rest, the degree of opening is relative.',do:{row:[1,2,3]}}]}),
+ {type:'stage',cap:'A second property: sonorants are voiced, under normal circumstances, in most languages. So of the three classic parameters, usually only place distinguishes them.',
+  say:'A second property: sonorants are voiced, under normal circumstances, in most languages. So of the three classic parameters, usually only place of articulation distinguishes them.',
+  spec:S(R([tl('a','voice','plain',1.4),tl('b','place','mod',1.4),tl('c','manner','plain',1.6)],'voice is a given'))},
+ {type:'stage',cap:'But sonorants also use channels that obstruents never use, and those channels divide the class: nasals, laterals, rhotics.',
+  say:'But sonorants also use channels that obstruents never use, and those channels divide the class into nasals, laterals and rhotics.',
+  spec:S(R([tl('a','nasals','stem',1.4),tl('b','laterals','mod',1.4),tl('c','rhotics','aff',1.4)],'three subclasses'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q3,Q4,Q5]})
+]},
+{title:'Nasality',steps:[
+ {type:'stage',cap:'In every sound so far, the airflow was blocked at a second place we never mentioned: the soft palate was raised, shutting off the nose.',
+  say:'In every sound so far, the airflow was blocked at a second place we never mentioned. The soft palate was raised, shutting off the nose.',
+  spec:S(R([tl('a','velum up','stem',1.6)],'the nose is closed off'))},
+ {type:'stage',cap:'Lower it while you say [b] and the sound changes. Say <i>stabber</i> with a lowered velum and you hear <i>stammer</i>.',
+  say:'Lower it while you say b, and the sound changes. Say stabber with a lowered soft palate and you hear stammer.',
+  spec:S(R([tl('a','stabber','plain',1.8),tl('b','→','op',.8),tl('c','stammer','mod',1.8)],'one gesture apart'))},
+ {type:'stage',cap:'So [m] is [b] in every respect but the position of the soft palate. [b] is an <b>oral</b> sound; [m] is a <b>nasal</b> sound.',
+  say:'So m is b in every respect but the position of the soft palate. B is an oral sound, and m is a nasal sound.',
+  spec:S(R([tl('a','[b]','stem',1.2)],'oral'),R([tl('b','[m]','mod',1.2)],'nasal'))},
+ {type:'stage',cap:'[m] is still a stop. Of its two gestures, the stricture in the mouth and the lowered velum, the mouth stricture is the more important.',
+  say:'M is still a stop. Of its two gestures, the stricture in the mouth and the lowered velum, the stricture in the mouth is the more important one.',
+  spec:S(R([tl('a','mouth','stem',1.4),tl('b','>','op',1),tl('c','velum','plain',1.4)],'primary and secondary'))},
+ {type:'stage',cap:'That is the <b>primary articulator</b>: sounds are characterised by it. So [m] is defined as a bilabial stop, not as a nasal fricative.',
+  say:'That is the primary articulator, and sounds are characterised by it. So m is defined as a bilabial stop, not as a nasal fricative.',
+  spec:S(R([tl('a','bilabial','stem',1.6),tl('b','stop','mod',1.2)],'the definition of [m]'))},
+ {type:'stage',cap:'Now take the voice away. [b] without voice is [p]; what is [m] without voice? A voiceless nasal, [m̥], with a diacritic under the symbol.',
+  say:'Now take the voice away. B without voice is p. What is m without voice? A voiceless nasal, written m with a small circle underneath.',
+  spec:S(R([tl('a','m̥','aff',1.4)],'[m̥], voiceless'))},
+ {type:'stage',cap:'English has no such sound at the lexical level. It could have a word <i>stapper</i> to pair with <i>stabber</i>, but not one to pair with <i>stammer</i>.',
+  say:'English has no such sound at the lexical level. It could have a word stapper to pair with stabber, but it could not have one to pair with stammer.',
+  spec:S(R([tl('a','stapper','plain',1.6),tl('b','stabber','plain',1.6)],'a minimal pair'),R([tl('c','sta[m̥]er','bad',2.2)],'no such word'))},
+ {type:'stage',cap:'Some languages of South East Asia do. In Burmese, [m̥a] hard and [ma] notice are a minimal pair, so the voiceless nasal is a phoneme there.',
+  say:'Some languages of South East Asia do. In Burmese, the voiceless nasal in one word means hard and the voiced one means notice, so the two make a minimal pair.',
+  spec:S(R([tl('a','[m̥a]','stem',1.4)],'‘hard’'),R([tl('b','[ma]','mod',1.4)],'‘notice’'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q1,Q7,Q8]})
+]},
+{title:'The universal nasal',steps:[
+ {type:'stage',cap:'[m] does not exhaust the nasals. <i>knit</i> and <i>tin</i> give [n], and [n] must have an oral counterpart too.',
+  say:'M does not exhaust the nasals. Knit and tin give the sound n, and n must have an oral counterpart too.',
+  spec:S(R([tl('a','n','stem',1.4)],'[n], in knit and tin'))},
+ {type:'stage',cap:'Work out the place of [n] and the answer follows. It is made on the alveolar ridge, it is voiced, and it is a stop: so its oral partner is [d].',
+  say:'Work out the place of n and the answer follows. It is made on the alveolar ridge, it is voiced, and it is a stop, so its oral partner is d.',
+  spec:S(R([tl('a','[n]','stem',1.2)],'alveolar, voiced'),R([tl('b','[d]','mod',1.2)],'the oral partner'))},
+ {type:'stage',cap:'A nasal adds a second resonating chamber: the nasal cavity, on top of the oral one that obstruents also have.',
+  say:'A nasal adds a second resonating chamber: the nasal cavity, on top of the oral chamber that obstruents also have.',
+  spec:S(R([tl('a','oral','stem',1.2)],'one chamber'),R([tl('b','+','op',.8),tl('c','nasal','mod',1.2)],'two chambers'))},
+ {type:'stage',cap:'Obstruents can have two sources, oral and glottal. Nasals have three: oral, nasal and glottal, because they are voiced as well.',
+  say:'Obstruents can have two sources, oral and glottal. Nasals have three: the oral source, the nasal source, and the glottal source, because they are voiced as well.',
+  spec:S(R([tl('a','oral','plain',1.2),tl('b','nasal','plain',1.2),tl('c','glottal','plain',1.4)],'three sources'))},
+ {type:'stage',cap:'Such sources work as <b>parameters</b>: criteria for classification. A parameter is a building block of the description, like an instrument in the orchestra.',
+  say:'Such sources work as parameters: criteria for classification. A parameter is a building block of the description, like an instrument in the orchestra.',
+  spec:S(R([tl('a','parameter','aff',2)],'a criterion for classification'))},
+ Kit.vis({cap:'Two chambers, three sources',graph:NAS,
+  lines:[
+   {t:'Voice is sequential: air powers one instrument, then the other.',do:{show:['air','vo','or'],edge:['v1','v2'],hl:['vo']}},
+   {t:'Nasality is parallel: both chambers are fed at once.',do:{show:['air2','or2','na'],edge:['n1','n2'],off:['vo'],hl:['na']}},
+   {t:'That is the difference between the recorder and the bagpipe.',do:{off:['na']}}]}),
+ Kit.quiz({cap:'Quick checks',qs:[Q6,Q9,Q10,Q11]})
+]},
+{title:'Other nasal consonants',steps:[
+ {type:'stage',cap:'A third nasal is common in English but never starts a word. It occurs in <i>wing</i>, <i>sung</i> and <i>gong</i>, and contrasts with <i>win</i>, <i>sun</i>, <i>gone</i>.',
+  say:'A third nasal is common in English but never starts a word. It occurs in wing, sung and gong, and it contrasts with win, sun and gone.',
+  spec:S(R([tl('a','wing','plain',1.4),tl('b','win','plain',1.4)],'a minimal pair'),R([tl('c','sung','plain',1.4),tl('d','sun','plain',1.4)],'a minimal pair'))},
+ {type:'stage',cap:'Its place is the place of [g], so this is the velar nasal [ŋ], the nasal counterpart of [g].',
+  say:'Its place is the place of g, so this is the velar nasal, written with an eng. It is the nasal counterpart of g.',
+  spec:S(R([tl('a','ŋ','aff',1.4)],'[ŋ], the velar nasal'))},
+ {type:'stage',cap:'Why does it appear only at the phonetic level? Because English [ŋ] comes from a lexical /n/ assimilating to a following /g/, which many accents then delete.',
+  say:'Why does it appear only at the phonetic level? Because English ng comes from a lexical n assimilating to a following g, which many accents then delete.',
+  spec:S(R([tl('a','/n/','lex',1),tl('b','+ /g/','lex',1.2),tl('c','→ [ŋ]','mod',1.6)],'assimilation, then deletion'))},
+ {type:'stage',cap:'So [ŋ] is phonemic in English, since <i>wing</i> and <i>win</i> contrast, but it is not lexical: phonemic status is surface contrast, lexical status is contrast at the lexical level.',
+  say:'So ng is phonemic in English, since wing and win contrast, but it is not lexical. Phonemic status follows from contrast on the surface, while lexical status requires contrast at the lexical level.',
+  spec:S(R([tl('a','phonemic','stem',1.6)],'surface contrast'),R([tl('b','lexical','mod',1.6)],'lexical contrast'))},
+ {type:'stage',cap:'In Malay, [ŋ] occurs in every position, including word-initially, and contrasts with [n] there. There it is a lexical segment.',
+  say:'In Malay, the velar nasal occurs in every position, including word-initially, and contrasts with n there. In Malay it is a lexical segment.',
+  spec:S(R([tl('a','[ŋ]','stem',1.2)],'initial in Malay'),R([tl('b','[n]','plain',1.2)],'and contrasting'))},
+ {type:'stage',cap:'A fourth nasal is marginal in English but standard in French, Spanish and Italian: the palatal [ɲ], in <i>onion</i> or <i>canyon</i> said casually.',
+  say:'A fourth nasal is marginal in English but standard in French, Spanish and Italian: the palatal nasal, heard in onion or canyon when they are said casually.',
+  spec:S(R([tl('a','ɲ','aff',1.4)],'[ɲ], palatal'))},
+ {type:'stage',cap:'It is made entirely on the hard palate, unlike [dʒ], which is palatoalveolar. Palatal is reserved for the hard palate; the soft palate gives velar.',
+  say:'It is made entirely on the hard palate, unlike the affricate in judge, which is palatoalveolar. Palatal is reserved for the hard palate, while the soft palate gives velar.',
+  spec:S(R([tl('a','palatal','stem',1.4)],'hard palate'),R([tl('b','velar','plain',1.4)],'soft palate'))},
+ {type:'stage',cap:'No European orthography had a letter for it, since Latin lacked the sound: French and Italian write <i>gn</i>, Spanish <i>ñ</i>, Dutch <i>nj</i>, Portuguese <i>nh</i>.',
+  say:'No European orthography had a letter for it, since Latin lacked the sound. French and Italian write g n, Spanish writes n with a tilde, Dutch writes n j, and Portuguese writes n h.',
+  spec:S(R([tl('a','gn','plain',1),tl('b','ñ','plain',1),tl('c','nj','plain',1),tl('d','nh','plain',1)],'four spellings, one sound'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q12,Q13,Q14,Q15,Q16]})
+]},
+{title:'Liquids',steps:[
+ {type:'stage',cap:'Sonorants can also be made entirely in the mouth, with no nasal component. These are the <b>liquids</b>, and they are still not obstruents.',
+  say:'Sonorants can also be made entirely in the mouth, with no nasal component. These are the liquids, and they are still not obstruents.',
+  spec:S(R([tl('a','liquids','aff',1.8)],'oral sonorants'))},
+ {type:'stage',cap:'A liquid has a strange-looking combination: at the same time, one part of the oral channel is blocked and another part is wide open.',
+  say:'A liquid has a strange-looking combination. At the same moment, one part of the oral channel is blocked and another part is wide open.',
+  spec:S(R([tl('a','blocked','stem',1.4),tl('b','+','op',.8),tl('c','open','mod',1.4)],'at the same time'))},
+ {type:'stage',cap:'Nasality runs in parallel with the oral articulation, not after it. The bagpipe is the right image: chanter and drone sound together.',
+  say:'Nasality runs in parallel with the oral articulation, not after it. The bagpipe is the right image: the chanter and the drone sound together.',
+  spec:S(R([tl('a','bagpipe','aff',1.6)],'chanter and drone at once'))},
+ {type:'stage',cap:'Voice, by contrast, is sequential: the air powers the larynx and then the mouth, like a recorder plugged into a trumpet.',
+  say:'Voice, by contrast, is sequential. The air powers the larynx and then the mouth, like a recorder plugged into a trumpet.',
+  spec:S(R([tl('a','voice','stem',1.2)],'one after the other'),R([tl('b','nasality','mod',1.2)],'both at once'))},
+ {type:'stage',cap:'Laterals and nasals can be made at many places, but every lateral must involve the tongue. Labial nasals, by contrast, are made with the lips alone.',
+  say:'Laterals and nasals can be made at many places, but every lateral must involve the tongue. Labial nasals, by contrast, are made with the lips alone.',
+  spec:S(R([tl('a','[m]','stem',1.2)],'lips only'),R([tl('b','[l]','mod',1.2)],'tongue always'))},
+ Kit.quiz({cap:'Quick check',qs:[Q17]})
+]},
+{title:'Laterals',steps:[
+ {type:'stage',cap:'Compare the middle consonants of <i>mellow</i> and <i>meadow</i>. Both are alveolar, both voiced, both have a complete closure at the front.',
+  say:'Compare the middle consonants of mellow and meadow. Both are alveolar, both are voiced, and both have a complete closure at the front.',
+  spec:S(R([tl('a','mellow','plain',1.6)],'[l]'),R([tl('b','meadow','plain',1.6)],'[d]'))},
+ {type:'stage',cap:'For [d] the tongue presses firmly all round, sides included, so no air escapes. For [l] the sides do not touch, and air flows out over them.',
+  say:'For d the tongue presses firmly all round, sides included, so no air escapes. For l the sides do not touch, and the air flows out over them.',
+  spec:S(R([tl('a','sides shut','stem',1.6)],'[d]'),R([tl('b','sides open','mod',1.6)],'[l]'))},
+ {type:'stage',cap:'Air over the sides is <b>laterality</b>, from Latin <i>latus</i>, side. That is the only difference between [l] and [d].',
+  say:'Air flowing over the sides is laterality, from the Latin word for side. That is the only difference between l and d.',
+  spec:S(R([tl('a','lateral','aff',1.6)],'of the side'))},
+ {type:'stage',cap:'[l] is still called alveolar, because the blade gesture is primary: primary articulation is what happens on the median line of the mouth.',
+  say:'L is still called alveolar, because the gesture of the blade is primary. Primary articulation is what happens on the median line of the mouth.',
+  spec:S(R([tl('a','median','stem',1.4)],'primary'),R([tl('b','sides','plain',1.4)],'subsidiary'))},
+ {type:'stage',cap:'Phonologically, nasals always behave as stops. [l] usually does too, but in a few languages it patterns with the continuants, so its classification stays flexible.',
+  say:'Phonologically, nasals always behave as stops. L usually does too, but in a few languages it patterns with the continuants, so its classification stays flexible.',
+  spec:S(R([tl('a','stop','stem',1.4)],'usually'),R([tl('b','continuant','plain',1.6)],'in a few languages'))},
+ {type:'stage',cap:'The palatal lateral [ʎ] stands to [l] as [ɲ] stands to [n]. Italian <i>gli</i>, Spanish <i>ll</i>: the body of the tongue blocks, the sides hang free.',
+  say:'The palatal lateral stands to l as the palatal nasal stands to n. Italian g l i, Spanish l l: the body of the tongue blocks the air and the sides hang free.',
+  spec:S(R([tl('a','ʎ','aff',1.4)],'[ʎ], palatal lateral'))},
+ {type:'stage',cap:'Welsh <i>ll</i>, as in <i>Llandaf</i>, is not a sonorant: the lateral gap is narrowed enough to make friction, and it is voiceless. It is an obstruent.',
+  say:'Welsh l l, as in Llandaf, is not a sonorant. The lateral gap is narrowed enough to make friction, and the sound is voiceless, so it is an obstruent.',
+  spec:S(R([tl('a','ɬ','aff',1.4)],'[ɬ], voiceless lateral fricative'))},
+ {type:'stage',cap:'A velar lateral [ʟ] exists in a handful of languages, as in Mid-Waghi. It is not the same as the velarized [ɫ] of English <i>pill</i>, <i>mole</i>, <i>cool</i>.',
+  say:'A velar lateral exists in a handful of languages, as in Mid-Waghi. It is not the same as the velarized l of English pill, mole and cool.',
+  spec:S(R([tl('a','ʟ','stem',1.2)],'velar'),R([tl('b','ɫ','mod',1.2)],'velarized alveolar'))},
+ {type:'stage',cap:'Some accents have only clear l, as general Irish does; others only dark l, as general Scottish does. In Russian the two contrast, as in <i>mot</i> and <i>mol</i>.',
+  say:'Some accents have only clear l, as general Irish does, and others only dark l, as general Scottish does. In Russian the two contrast, as in mot and mol.',
+  spec:S(R([tl('a','clear','plain',1.4)],'Irish'),R([tl('b','dark','mod',1.4)],'Scottish'),R([tl('c','both','stem',1.4)],'Russian'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q2,Q18,Q19,Q20,Q21,Q22]})
+]},
+{title:'Rhotics',steps:[
+ {type:'stage',cap:'<i>Rho</i> is the Greek name of r, so rhotics are the r-like sounds. Their grouping rests on phonological behaviour, not on shared phonetics.',
+  say:'Rho is the Greek name of the letter r, so rhotics are the r-like sounds. Their grouping rests on phonological behaviour, not on shared phonetics.',
+  spec:S(R([tl('a','rho','plain',1.2),tl('b','→','op',.8),tl('c','r-like','aff',1.6)],'a phonological class'))},
+ {type:'stage',cap:'The English r, [ɹ], is the reverse of [l]: the sides touch the back teeth, and a wide central gap lets the air through without friction.',
+  say:'The English r is the reverse of l. The sides of the tongue touch the back teeth, and a wide gap in the centre lets the air through without friction.',
+  spec:S(R([tl('a','[l]','stem',1.2)],'centre shut'),R([tl('b','[ɹ]','mod',1.2)],'centre open'))},
+ {type:'stage',cap:'The blade can stay flat, as in Britain, or curl back towards the roof of the mouth, as in America. Curling back is <b>retroflection</b>.',
+  say:'The blade can stay flat, as in Britain, or curl back towards the roof of the mouth, as in America. Curling back is called retroflection.',
+  spec:S(R([tl('a','flat','plain',1.4)],'British'),R([tl('b','retroflex','mod',1.6)],'American'))},
+ {type:'stage',cap:'A sound that is continuant and frictionless is an <b>approximant</b>. The defective r [ʋ] is a labiodental approximant, made with the lower lip near the upper teeth.',
+  say:'A sound that is continuant and frictionless is an approximant. The defective r, made with the lower lip near the upper teeth, is a labiodental approximant.',
+  spec:S(R([tl('a','ʋ','aff',1.4)],'[ʋ], labiodental approximant'))},
+ {type:'stage',cap:'The alveolar trill [r], of Spanish, Russian and Greek, vibrates the tip of the tongue against the ridge. Like voice, it is made by the airstream, not by active movement.',
+  say:'The alveolar trill of Spanish, Russian and Greek vibrates the tip of the tongue against the ridge. Like voice, it is made by the airstream, not by active movement.',
+  spec:S(R([tl('a','air','stem',1.2),tl('b','→','op',.8),tl('c','trill','mod',1.4)],'like a reed'))},
+ {type:'stage',cap:'Spanish <i>pero</i> but and <i>perro</i> dog contrast a tap with the trill. The American t of <i>waiting</i> is a flap: one fleeting contact.',
+  say:'Spanish pero, meaning but, and perro, meaning dog, contrast a tap with the trill. The American t of waiting is a flap: a single fleeting contact.',
+  spec:S(R([tl('a','pero','plain',1.2),tl('b','perro','plain',1.2)],'tap against trill'),R([tl('c','waiting','plain',1.6)],'a flap'))},
+ {type:'stage',cap:'The tap and the flap are still sonorants: the contact is so brief that the airflow is essentially unaltered. The same argument covers the trill.',
+  say:'The tap and the flap are still sonorants. The contact is so brief that the airflow is essentially unaltered, and the same argument covers the trill.',
+  spec:S(R([tl('a','ɾ','stem',1.2)],'a single contact'))},
+ {type:'stage',cap:'Not every r is a rhotic. French and German r are uvular fricatives, [ʁ] and [χ], which are obstruents, and the uvular trill [ʀ] is a sonorant again.',
+  say:'Not every r is a rhotic. The French and German r are uvular fricatives, which are obstruents, while the uvular trill is a sonorant again.',
+  spec:S(R([tl('a','ʁ χ','stem',1.4)],'fricatives'),R([tl('b','ʀ','mod',1.2)],'trill'))},
+ {type:'stage',cap:'The uvular trill [ʀ] is a sonorant again, though it sounds like gargling to English ears: older French, Lisbon Portuguese, and recordings of Edith Piaf.',
+  say:'The uvular trill is a sonorant again, though it sounds like gargling to English ears. It turns up in older French, in Lisbon Portuguese, and in recordings of Edith Piaf.',
+  spec:S(R([tl('a','ʀ','aff',1.4)],'[ʀ], uvular trill'))},
+ Kit.quiz({cap:'Quick checks',qs:[P1,Q23,Q24,Q25,Q26,Q27]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Sonorants: open channel, no friction, usually voiced.',
+  'Nasals: lowered soft palate; partners [m]/[b], [n]/[d], [ŋ]/[g].',
+  'Liquids: laterals (sides lowered) and rhotics (r-like sounds).']),
+ Kit.vis({cap:'The sonorants of the chapter (table 3.2)',table:T32,
+  lines:[
+   {t:'Nasals at four places, plus the marginal palatal [ɲ].',do:{row:[0]}},
+   {t:'Laterals are all made with the tongue.',do:{row:[1]}},
+   {t:'Rhotics: approximant, tap, trill and flap, at several places.',do:{row:[2]}}]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P2,P3,P4,P5,P6]}),
+ Kit.finish({n:3,title:'Sonorant Consonants',
+  ids:['c3q1','c3q2','c3q3','c3q4','c3q5','c3q6','c3q7','c3q8','c3q9','c3q10','c3q11','c3q12','c3q13','c3q14','c3q15','c3q16','c3q17','c3q18','c3q19','c3q20','c3q21','c3q22','c3q23','c3q24','c3q25','c3q26','c3q27','c3p1','c3p2','c3p3','c3p4','c3p5','c3p6'],next:'../ch04/index.html'})
+]}
+];
+
+Kit.run({n:3,title:'Sonorant Consonants',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

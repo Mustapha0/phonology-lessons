@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Domains of Application · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.mg{display:block;width:100%;height:auto;overflow:visible}
+.mg .st{font:700 29px var(--serif);fill:var(--ink);text-anchor:middle}
+.mg .sy{font:600 11.5px var(--ui);fill:var(--ink);text-anchor:middle}
+.mg .sy.x{fill:var(--muted)}
+.mg .sy.hl{fill:var(--stem);font-weight:800}
+.mg .ln{font:600 9.5px var(--ui);fill:var(--muted);text-anchor:start}
+.mg .ft{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.mg .wd{fill:none;stroke:var(--stem);stroke-width:2;stroke-linecap:round}
+.mg .xm{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.mg .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.mg .st.hl{fill:var(--aff)}
+.mg .st.gone{fill:none}
+.mg .nt{font:700 12px var(--ui);text-anchor:start}
+.mg .nt.bad{fill:var(--bad)}
+.mg .nt.ok{fill:var(--ok)}
+.mg.cmp .st{font-size:26px}
+.mg.cmp .sy{font-size:11px}
+.mg.cmp .ln{display:none}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.kfig .mgs{margin-bottom:4px}
+.tt{display:block;width:100%;height:auto;overflow:visible}
+.tt .tn{font:700 19px var(--ui);fill:var(--stem)}
+.tt .tn.lo{fill:var(--mod)}
+.tt .sy{font:600 19px var(--serif);fill:var(--ink);text-anchor:middle}
+.tt .sy.hl{fill:var(--stem)}
+.tt .gs{font:500 11px var(--ui);fill:var(--muted);text-anchor:middle}
+.tt .str{font:700 15px var(--ui);fill:var(--mod)}
+.tt .assoc{stroke:var(--ink);stroke-width:1.8}
+.tt .assoc.dash{stroke-dasharray:4 4;stroke:var(--muted)}
+.tt .tlab{font:700 10px var(--ui);fill:var(--muted);text-anchor:start;letter-spacing:.4px}
+.tt .mk{font:700 13px var(--ui);fill:var(--mod)}
+.tt .mk.ok{fill:var(--ok)}
+.tt .nt{font:700 11.5px var(--ui);text-anchor:start}
+.tt .nt.bad{fill:var(--bad)}
+.tt .nt.ok{fill:var(--ok)}
+.pc{display:block;width:100%;height:auto;overflow:visible}
+.pc .pcv{fill:none;stroke:var(--stem);stroke-width:2.6;stroke-linecap:round}
+.pc .pcd{fill:var(--mod)}
+.pc .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.pc .mk{font:700 12px var(--ui);fill:var(--mod);text-anchor:middle}
+.pc .tlab{font:700 10px var(--ui);fill:var(--muted);letter-spacing:.4px}
+table.dv{max-width:100%}
+table.dv td{font:600 14px/1.35 var(--ui)}
+table.dv td:first-child{font:700 12px var(--ui);color:var(--stem)}
+table.dv th{font:700 11px var(--ui)}
+.seg2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.seg2 .chip{min-height:36px;padding:5px 11px;font-size:13px}
+.ctlrow{display:grid;grid-template-columns:94px 1fr;gap:6px;align-items:start;margin:8px 0 0}
+.ctlrow .gl{margin:7px 0 0;font-size:11.5px;line-height:1.2}
+.ctlrow .chips{margin:0}
+.cyc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;font:700 17px var(--serif)}
+.cyc span.b{color:var(--mod)}
+.cyc span.n{color:var(--muted);font:700 12px var(--ui)}
+.bd{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
+.bdrow{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,border-color .4s}
+.bdrow.on{opacity:1;transform:none}
+.bdrow.cur{border-color:var(--stem)}
+.bdtag{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--stem);color:#fff;font:700 14px/30px var(--ui);text-align:center}
+.bdrow.k-mod .bdtag{background:var(--mod)}
+.bdrow.k-bad .bdtag{background:var(--bad)}
+.bdrow.k-ok .bdtag{background:var(--ok)}
+.bdrow.k-plain .bdtag{background:var(--line);color:var(--ink)}
+.bdt{font:600 15.5px/1.35 var(--serif);color:var(--ink)}
+.bdt b{color:var(--stem)}
+.bdn{flex:none;font:600 11.5px var(--ui);color:var(--muted);align-self:center}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script src="../assets/kit.js"></script>
+<script>
+/* ---------- shared figure kit for chapters 13-16 ---------- */
+(function(){
+const el=Lesson.el;
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+/* ---------- metrical grid ---------- */
+function mg(o){
+  const syls=o.syls,n=syls.length,cmp=!!o.compact;
+  const W=cmp?196:380,H=o.H||(o.note?200:(cmp?142:170)),left=cmp?10:50,right=cmp?8:12,inner=W-left-right;
+  const step=n>1?Math.min(cmp?40:58,inner/(n-1)):0;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const baseY=H-52,rowH=32,Y=lv=>baseY-lv*rowH;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'mg'+(cmp?' cmp':''),role:'img','aria-label':o.alt||'Metrical grid'});
+  if(!cmp)['line 2','line 1','baseline'].forEach((t,k)=>{
+    const lv=2-k,y=Y(lv);
+    sv('line',{x1:left-8,y1:y,x2:W-right,y2:y,class:'gl'},svg);
+    const tx=sv('text',{x:2,y:y+3.5,class:'ln'},svg);tx.textContent=t;
+  });
+  const xm=(o.xm==null)?-1:o.xm, l1=o.l1||[], l2=o.l2==null?-1:o.l2, hl=o.hl||[];
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    if(i===xm){
+      const y=Y(0);
+      sv('path',{d:`M${x-6} ${y-11}L${x-14} ${y}L${x-6} ${y+11}`,class:'xm'},svg);
+      sv('path',{d:`M${x+6} ${y-11}L${x+14} ${y}L${x+6} ${y+11}`,class:'xm'},svg);
+      sv('text',{x,y:y+9,class:'st gone'},svg).textContent='*';
+    }else{
+      sv('text',{x,y:Y(0)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    }
+    if(l1.includes(i))sv('text',{x,y:Y(1)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    if(i===l2)sv('text',{x,y:Y(2)+9,class:'st'},svg).textContent='*';
+    const t=sv('text',{x,y:baseY+30,class:'sy'+(i===xm?' x':'')+(hl.includes(i)?' hl':'')},svg);t.textContent=s;
+  });
+  (o.feet||[]).forEach(f=>{
+    const a=f[0],b=f[f.length-1],x1=X(a)-15,x2=X(b)+15,y0=baseY+8;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0+9}Q${x1} ${y0+14} ${x1+6} ${y0+14}L${x2-6} ${y0+14}Q${x2} ${y0+14} ${x2} ${y0+9}L${x2} ${y0}`,class:'ft'},svg);
+  });
+  if(o.word){
+    const a=o.word[0],b=o.word[o.word.length-1],x1=X(a)-15,x2=X(b)+15,y0=Y(1)-13;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0-9}Q${x1} ${y0-14} ${x1+6} ${y0-14}L${x2-6} ${y0-14}Q${x2} ${y0-14} ${x2} ${y0-9}L${x2} ${y0}`,class:'wd'},svg);
+  }
+  if(o.note){const t=sv('text',{x:2,y:16,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- stepped grid / figure widget ---------- */
+function msteps(o){
+  return {type:'widget',cap:`<span class="kt">${o.cap}</span>`,
+    say:o.cap+'. '+o.figs.map(f=>f.t).join(' '),
+    build(box){
+      const fig=el('div','kfig');box.append(fig);
+      const ul=el('ul','klines dot');o.figs.forEach(f=>ul.append(el('li','',f.t)));box.append(ul);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      const lis=[...ul.children];let timers=[];
+      const show=k=>{
+        lis.forEach((li,j)=>{li.classList.toggle('on',j<=k);li.classList.toggle('cur',j===k);});
+        fig.innerHTML='';const f=o.figs[k];
+        if(f.html)fig.innerHTML=f.html;
+        else if(f.gs){const wrap=el('div','mgs');f.gs.forEach((g,i)=>{const c=el('div','mgc');if(f.lab)c.append(el('p','mgl',f.lab[i]));c.append(g.draw?g.draw():mg(Object.assign({compact:true},g)));wrap.append(c);});fig.append(wrap);}
+        else if(f.g)fig.append(mg(f.g));
+        else if(f.tier)fig.append(tier(f.tier));
+        fig.style.opacity=1;
+      };
+      const reset=()=>{timers.forEach(clearTimeout);timers=[];lis.forEach(li=>li.classList.remove('on','cur'));fig.innerHTML='';};
+      const play=()=>{reset();const gap=o.gap||1600;
+        if(RM){show(o.figs.length-1);return;}
+        o.figs.forEach((f,k)=>timers.push(setTimeout(()=>{if(fig.isConnected)show(k);},250+k*gap)));};
+      a.onclick=play;b.onclick=()=>{reset();show(o.figs.length-1);};
+      play();
+    }};
+}
+
+/* ---------- tone tier ---------- */
+function tier(o){
+  const syls=o.syls,n=syls.length,W=o.W||380;
+  const gloss=o.gloss||null;
+  const H=o.H||(gloss?150:124);
+  const left=22,right=14,inner=W-left-right;
+  const step=n>1?Math.min(78,inner/(n-1)):60;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const toneY=34, sylY=90, glossY=118;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'tt',role:'img','aria-label':o.alt||'Tone tier'});
+  sv('line',{x1:left-6,y1:toneY+6,x2:W-right,y2:toneY+6,class:'gl'},svg);
+  const tl=sv('text',{x:2,y:toneY+4,class:'tlab'},svg);tl.textContent=o.tlab||'tone';
+  if(o.slab){const sl=sv('text',{x:2,y:sylY+6,class:'tlab'},svg);sl.textContent=o.slab;}
+  const tones=o.tones||[];
+  tones.forEach((t,k)=>{
+    const x=X(t.x!=null?t.x:k);
+    const g=sv('text',{x,y:toneY,class:'tn'+(t.cls?' '+t.cls:''),'text-anchor':'middle'},svg);
+    g.textContent=t.t;
+    t._x=x;
+  });
+  (o.assoc||[]).forEach(([ti,si])=>{
+    const t=tones[ti];if(!t)return;const x1=t._x,x2=X(si);
+    sv('line',{x1,y1:toneY+8,x2,y2:sylY-16,class:'assoc'+(t.dash?' dash':'')},svg);
+  });
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    const t=sv('text',{x,y:sylY,class:'sy'+(o.hl&&o.hl.includes(i)?' hl':''),'text-anchor':'middle'},svg);
+    t.textContent=s;
+    if(o.stress&&o.stress.includes(i)){sv('text',{x:x-2,y:sylY-16,class:'str','text-anchor':'middle'},svg).textContent='ˈ';}
+    if(gloss){const g=sv('text',{x,y:glossY,class:'gs','text-anchor':'middle'},svg);g.textContent=gloss[i]||'';}
+  });
+  (o.marks||[]).forEach(m=>{const x=X(m.x);const t=sv('text',{x,y:m.y||toneY-16,class:'mk '+(m.cls||''),'text-anchor':'middle'},svg);t.textContent=m.t;});
+  if(o.note){const t=sv('text',{x:2,y:H-6,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- pitch contour ---------- */
+function curve(o){
+  const W=o.W||380,H=o.H||110,pad=18;
+  const pts=o.pts||[[0,.5],[1,.5]];
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'pc',role:'img','aria-label':o.alt||'Pitch contour'});
+  sv('line',{x1:pad,y1:H-24,x2:W-pad,y2:H-24,class:'gl'},svg);
+  const X=t=>pad+t*(W-2*pad), Y=v=>H-28-v*(H-58);
+  let d='M'+X(pts[0][0])+' '+Y(pts[0][1]);
+  for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,e]=pts[i];const mx=(X(a)+X(c))/2;d+=`C${mx} ${Y(b)} ${mx} ${Y(e)} ${X(c)} ${Y(e)}`;}
+  sv('path',{d,class:'pcv'},svg);
+  (o.dots||[]).forEach(([t,v,lab])=>{sv('circle',{cx:X(t),cy:Y(v),r:3.4,class:'pcd'},svg);if(lab){const x=sv('text',{x:X(t),y:Y(v)-9,class:'mk','text-anchor':'middle'},svg);x.textContent=lab;}});
+  if(o.lab){const t=sv('text',{x:pad,y:14,class:'tlab'},svg);t.textContent=o.lab;}
+  return svg;
+}
+
+/* ---------- parameter engine (English stress and typology) ---------- */
+function eng(syls,p){
+  const vis=syls.map((_,i)=>i);
+  let hidden=-1;
+  if(p.xm==='L')hidden=vis.shift();
+  else if(p.xm==='R')hidden=vis.pop();
+  const feet=[];let i;
+  if(p.dir==='RL'){i=vis.length-1;while(i>=0){if(i-1>=0){feet.unshift([vis[i-1],vis[i]]);i-=2;}else{if(!p.noMono)feet.unshift([vis[i]]);i-=1;}}}
+  else{i=0;while(i<vis.length){if(i+1<vis.length){feet.push([vis[i],vis[i+1]]);i+=2;}else{if(!p.noMono)feet.push([vis[i]]);i+=1;}}}
+  const heads=feet.map(f=>p.head==='L'?f[0]:f[f.length-1]);
+  const main=heads.length?(p.end==='L'?Math.min(...heads):Math.max(...heads)):-1;
+  return {hidden,feet,heads,main,sec:heads.filter(h=>h!==main)};
+}
+function gspec(syls,r,o){
+  o=o||{};
+  return Object.assign({syls,l1:r.heads,l2:r.main<0?null:r.main,xm:r.hidden<0?null:r.hidden,feet:r.feet},o);
+}
+function machine(box,opts){
+  opts=opts||{};
+  const P={head:'L',dir:'RL',xm:'R',end:'R',noMono:false};
+  let lang=opts.targets?opts.targets[0]:null;
+  let syls=lang?lang.words[0].syls.slice():((opts.word||['as','pa','ra','gus']).slice());
+  const fig=el('div','kfig'),out=el('p','res'),ctl=el('div');
+  const top=el('div','chips'),words=el('div','chips');
+  if(opts.targets)box.append(top);
+  if(opts.presets){const pr=el('div','chips');opts.presets.forEach(x=>{const b=el('button','chip',x.name);
+    b.onclick=()=>{Object.assign(P,x.p);syls=x.word.slice();[...pr.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+    pr.append(b);});box.append(el('p','gl','Languages'),pr);}
+  if(opts.targets)box.append(el('p','gl','Words, with the stress the book prints'),words);
+  box.append(fig,out,ctl);
+  let segs=[];
+  function seg(label,key,options){
+    const row=el('div','ctlrow');row.append(el('p','gl',label));
+    const chips=el('div','chips seg2');
+    options.forEach(([val,txt])=>{const b=el('button','chip',txt);b.dataset.v=String(val);
+      b.onclick=()=>{P[key]=val;[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw();};
+      chips.append(b);});
+    row.append(chips);ctl.append(row);
+    segs.push(()=>{[...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.v===String(P[key])));});
+  }
+  seg('Foot head','head',[['L','Left-headed'],['R','Right-headed']]);
+  seg('Direction of footing','dir',[['RL','Right to left'],['LR','Left to right']]);
+  seg('Extrametricality','xm',[[null,'None'],['L','Left'],['R','Right']]);
+  seg('End Stress','end',[['L','Left'],['R','Right']]);
+  seg('One-syllable feet','noMono',[[false,'Allowed'],[true,'Not allowed']]);
+  function sync(){segs.forEach(f=>f());draw();}
+  function draw(){
+    const r=eng(syls,P);
+    fig.innerHTML='';
+    fig.append(mg(gspec(syls,r,{alt:'Metrical grid for '+syls.join('')})));
+    const nm=r.main<0?'none':'syllable '+(r.main+1)+' ('+syls[r.main]+')';
+    let t='Main stress: <b>'+nm+'</b>.';
+    if(r.hidden>=0)t+=' Hidden: <b>'+syls[r.hidden]+'</b>.';
+    if(r.sec.length)t+=' Secondary: '+r.sec.map(i=>'<b>'+(i+1)+'</b>').join(', ')+'.';
+    if(opts.targets){
+      const w=lang.words.find(x=>x.syls.join('')===syls.join(''))||lang.words[0];
+      const ok=r.main===w.main;
+      t+='<br>The book prints stress on syllable <b>'+(w.main+1)+'</b>. '+(ok?'Your settings match.':'These settings do not match.');
+      out.className='res '+(ok?'good':'bad');
+    }
+    out.innerHTML=t;
+    if(opts.targets){
+      const good=lang.words.filter(x=>eng(x.syls,P).main===x.main).length;
+      words.innerHTML='';
+      lang.words.forEach(x=>{const b=el('button','chip'+(x.syls.join('')===syls.join('')?' on':'')+(eng(x.syls,P).main===x.main?' done':''),x.label);
+        b.onclick=()=>{syls=x.syls.slice();draw();};words.append(b);});
+      out.innerHTML+='<br><b>'+good+' of '+lang.words.length+'</b> words in '+lang.name+' now match.';
+    }
+  }
+  if(opts.targets){
+    top.insertAdjacentElement('beforebegin',el('p','gl','Language'));
+    opts.targets.forEach((L,i)=>{const b=el('button','chip'+(i===0?' on':''),L.name);
+      b.onclick=()=>{lang=L;syls=L.words[0].syls.slice();[...top.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+      top.append(b);});
+  }
+  sync();
+}
+
+/* ---------- derivation table ---------- */
+function deriv(box,o){
+  const tb=el('table','tb kt-tab sm dv');
+  const head=el('thead'),hr=el('tr');o.head.forEach(h=>hr.append(el('th','',h)));head.append(hr);tb.append(head);
+  const body=el('tbody');
+  o.rows.forEach((r,ri)=>{const tr=el('tr','kr');r.forEach((c,ci)=>tr.append(el('td','',c)));body.append(tr);});
+  tb.append(body);box.append(tb);
+  const items=[...body.children];
+  const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');ctl.append(a,b);box.append(ctl);
+  let timers=[];const all=()=>items.forEach(tr=>tr.classList.add('on'));
+  const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(tr=>tr.classList.remove('on'));
+    if(RM){all();return;}
+    items.forEach((tr,k)=>timers.push(setTimeout(()=>tr.classList.add('on'),300+k*900)));};
+  a.onclick=play;b.onclick=()=>{timers.forEach(clearTimeout);all();};
+  play();
+}
+
+
+/* ---------- labelled board: text rows revealed in sequence ---------- */
+function board(o){
+  return {type:'widget',cap:o.cap?('<span class="kt">'+o.cap+'</span>'):'',
+    say:o.say||((o.cap?o.cap+'. ':'')+o.rows.map(r=>r.t).join(' ')),
+    build(box){
+      const wrap=el('div','bd');
+      const items=o.rows.map(r=>{const d=el('div','bdrow'+(r.k?' k-'+r.k:''));
+        if(r.tag)d.append(el('span','bdtag',r.tag));
+        const c=el('span','bdt');c.innerHTML=r.t;d.append(c);
+        if(r.note)d.append(el('span','bdn',r.note));
+        wrap.append(d);return d;});
+      box.append(wrap);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      let timers=[];
+      const show=k=>{items.forEach((d,j)=>{d.classList.toggle('on',j<=k);d.classList.toggle('cur',j===k);});};
+      const all=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>{d.classList.add('on');d.classList.remove('cur');});};
+      const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>d.classList.remove('on','cur'));
+        if(RM){all();return;}
+        items.forEach((d,k)=>timers.push(setTimeout(()=>{if(wrap.isConnected)show(k);},300+k*(o.gap||1400))));};
+      a.onclick=play;b.onclick=all;play();
+    }};
+}
+
+window.FIG={mg,msteps,tier,curve,machine,eng,gspec,deriv,sv,board};
+})();
+
+/* ---------- reading voice: pick the best English voice, and let the reader change it ---------- */
+(function(){
+  const synth=window.speechSynthesis;
+  if(!synth) return;
+  let all=[],eng=[],chosen=null,manual=false;
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,
+    /microsoft (aria|jenny|natural|libby|sonia|guy)/i,/microsoft/i,/samsung/i];
+  function rank(v){
+    const n=v.name||'';
+    for(let i=0;i<PREF.length;i++) if(PREF[i].test(n)) return 1000-i*10+(v.localService?0:5);
+    if(/^en/i.test(v.lang||'')) return 500+(v.localService?0:20);
+    return 100;
+  }
+  window.__VOICE_RANK=rank;
+  function short(n){return (n||'').replace(/^(Microsoft|Google|Samsung)\s*/,'').slice(0,15);}
+  function apply(){
+    window.__VOICE={name:chosen?chosen.name:null,lang:chosen?chosen.lang:null,count:eng.length};
+    const b=document.getElementById('voicePick');
+    if(b){b.textContent='\uD83D\uDDE3 '+short(chosen?chosen.name:'voice');b.style.display=(eng.length>1?'':'none');}
+  }
+  function pick(){
+    all=synth.getVoices()||[];
+    eng=all.filter(v=>/^en/i.test(v.lang||''));
+    const pool=eng.length?eng:all;
+    if(!pool.length){chosen=null;apply();return;}
+    const sorted=pool.slice().sort((a,b)=>rank(b)-rank(a));
+    if(!manual||!chosen||pool.indexOf(chosen)<0) chosen=sorted[0];
+    apply();
+  }
+  window.__VOICE_POOL=()=>(eng.length?eng:all).map(v=>v.name);
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!chosen) pick();
+    try{
+      if(chosen){u.voice=chosen;u.lang=chosen.lang;}
+      const sp=(window.Lesson&&Lesson.app&&Lesson.app.speed)||1;
+      u.rate=Math.max(0.6,Math.min(1.6,0.98*sp));u.pitch=1;
+    }catch(e){}
+    return orig(u);
+  };
+  function buildBtn(){
+    const f=document.querySelector('footer');
+    if(!f||document.getElementById('voicePick'))return;
+    const b=document.createElement('button');b.id='voicePick';b.className='cb';
+    b.style.cssText='font:600 10.5px var(--ui);max-width:104px;padding:0 7px;line-height:1.15';
+    b.title='Change the reading voice';
+    b.onclick=()=>{
+      const pool=eng.length?eng:all;if(pool.length<2)return;
+      const i=pool.indexOf(chosen);chosen=pool[(i+1)%pool.length];manual=true;apply();
+      if(window.Lesson&&Lesson.app&&Lesson.app.narrate)Lesson.speak('This is '+chosen.name+'.');
+    };
+    f.insertBefore(b,document.getElementById('voice'));
+    apply();
+  }
+  pick();
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',pick);
+  setTimeout(pick,300);setTimeout(pick,1200);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(buildBtn,200));
+  else setTimeout(buildBtn,200);
+  setTimeout(buildBtn,900);
+
+  /* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+     The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+     Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+  let SECS=null;
+  if(window.Lesson&&Lesson.start){
+    const os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    const a=Lesson.app;let n=0;
+    for(let i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){const m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    const RealAudio=window.Audio;
+    window.Audio=function(src){
+      const u=String(src||'');
+      if(/\/audio\//.test(u)){
+        const m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          const k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:()=>Promise.reject(new Error('no clip')),pause(){},addEventListener(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+
+const {S,R,T,tl,chg,el}=Lesson;
+const {mg,msteps,tier,curve,machine,deriv,board}=FIG;
+
+const B=(cap,say,rows,gap)=>board({cap,say,rows,gap});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+
+const Q1=Q('c16q1','Why does deepness keep its long vowel while depth shortens?',
+ ['Because the p of deepness stays licensed by a morphological bracket','Because -ness is stressed','Because deepness is a longer word'],0,
+ 'The bracket of the stem survives under the non-cyclic -ness, so the p is still licensed by a right bracket when Stray Erasure applies. In depth the bracket is erased, so the p has to be licensed by the rime, and the vowel shortens.',
+ ['','-ness carries no stress.','Length is the puzzle, not the explanation.']);
+const Q2=Q('c16q2','What does the Bracket Erasure Convention do?',
+ ['It makes internal morphological brackets invisible at the end of each level','It deletes stray segments','It orders the affixes'],0,
+ 'At the end of the cyclic phase the internal brackets are erased, which is why a word like depth keeps no trace of its morphological structure.',
+ ['','Deleting unlicensed material is Stray Erasure.','Ordering is a separate matter.']);
+const Q3=Q('c16q3','Why does the stress of impetuousness fall outside the three-syllable window?',
+ ['Because the stress algorithm does not reapply after -ness','Because -ness attracts stress','Because the word has five syllables'],0,
+ 'The stress stays where it was in impetuous. The algorithm simply does not reapply in the domain defined by -ness, which is why the heavy penult is stressless too.',
+ ['','-ness is never stressed.','Length alone does not decide the window.']);
+const Q4=Q('c16q4','Which suffix is non-cyclic?',
+ ['-ness','-ity','-ation'],0,
+ 'The list in the chapter is -ness, -ly, -ful, -some, -hood, -less and -ment. -ity and -ation are cyclic.',
+ ['','-ity is cyclic: impetuosity is stressed by the algorithm.','-ation is cyclic.']);
+const Q5=Q('c16q5','What does it mean to say that an affix is non-cyclic?',
+ ['That it is only compatible with non-cyclic rules: it does not define a domain for them','That it never takes part in word formation','That it cannot be stressed'],0,
+ 'Affixes do not apply, so the label can only mean that the domain they define is closed to cyclic rules.',
+ ['','It forms words perfectly well.','Stress is not what the label is about.']);
+const Q6=Q('c16q6','Why can -al attach to arrive but not to deliver?',
+ ['Because -al suffixation needs a finally stressed base, so stress must be assigned before it applies','Because deliver is longer','Because -al is a non-cyclic suffix'],0,
+ 'Arrival and appraisal come from finally stressed bases; deliveral and consideral do not. That shows the phonology and the morphology are interleaved.',
+ ['','Length is irrelevant.','-al is cyclic, not non-cyclic.']);
+const Q7=Q('c16q7','What does the placement of -bloody- in uniBLOODYversity show?',
+ ['That footing must precede infixation, so phonology and morphology are interleaved','That infixes go after the second syllable','That -bloody- is a suffix'],0,
+ 'The infix goes immediately before the strongest foot: (uni)(versi)<ty>. That requires metrical structure to exist before the morphological operation.',
+ ['','The position follows from the feet, not from counting syllables.','It is an infix, by definition.']);
+const Q8=Q('c16q8','What is the Peripherality Condition on extraprosodicity formalized as?',
+ ['*...<X>Y], for Y non-null','X may not be word-initial','Only vowels may be extraprosodic'],0,
+ 'The extraprosodic element must immediately precede a morphological right bracket. The formalization makes the bracket explicit.',
+ ['','The condition concerns the right edge here.','Consonants are the elements at issue.']);
+const Q9=Q('c16q9','What is Stray Erasure?',
+ ['Delete material that is not prosodically licensed','Delete a stray tone','Delete a degenerate foot'],0,
+ 'If the p of depth cannot be licensed, it would be deleted. Shortening the vowel is what allows it to be licensed instead.',
+ ['','Tone deletion is a different matter, in chapter 14.','That is Destressing, in chapter 15.']);
+const Q10=Q('c16q10','Why does Sonorant Nucleus Formation not apply in rhythmic?',
+ ['Because the bracket that licensed it is erased before the non-cyclic phase','Because m cannot be a nucleus','Because the word is too long'],0,
+ 'The rule is non-cyclic and needs a right bracket after the sonorant. In rhythmic the cyclic bracket is gone by then, so the m stays in the onset.',
+ ['','m is a possible nucleus, as rhythm shows.','Length plays no part.']);
+const Q11=Q('c16q11','Why does g delete in signer but not in signature?',
+ ['Because the deletion rule is non-cyclic and looks for a right bracket after n','Because signer is shorter','Because g deletes before nasals everywhere'],0,
+ 'In signer the nasal is followed by a morphological bracket when the non-cyclic rule applies. In signature it is not, so the g survives.',
+ ['','Length is not the factor.','It deletes before a nasal plus a bracket, not everywhere.']);
+const Q12=Q('c16q12','Why is the order in *nation-ist-al impossible?',
+ ['Because cyclic affixes must be closer to the stem than non-cyclic ones','Because -ist is not a suffix','Because the word is too long'],0,
+ 'Cyclic affixation happens first, so cyclic affixes end up nearer the stem: nation-al-ist is the legitimate order.',
+ ['','-ist is a suffix, as in nationalist.','Length is irrelevant.']);
+const Q13=Q('c16q13','Which property belongs to the non-cyclic block?',
+ ['It may refer to internal brackets','It is cyclic','It is structure-preserving'],0,
+ 'Non-cyclic rules may refer to internal brackets, because those brackets have not yet been erased. That is exactly what the deletion rules of this chapter do.',
+ ['','That is the cyclic block.','Structure preservation belongs to the cyclic block.']);
+const Q14=Q('c16q14','What does structure preservation mean?',
+ ['That a rule respects the basic structural properties of the language, such as its segment inventory and core syllables','That a rule preserves the input','That a rule does not change stress'],0,
+ 'Structure-preserving rules keep to the language\u2019s basic segments and syllable shapes; non-structure-preserving rules may violate them.',
+ ['','Rules change their inputs constantly.','Stress is not the issue here.']);
+const Q15=Q('c16q15','Why is unhappier a bracketing paradox?',
+ ['Its meaning needs [[unhappy]er] but -er needs a bisyllabic light base, which unhappy is not','Because un- is a prefix','Because -er is non-cyclic'],0,
+ 'Morphologically the word means \u2018more unhappy\u2019, so unhappy is the base; phonologically -er needs a base of at most two light syllables, which unhappy does not provide.',
+ ['','Being a prefix is not the paradox.','-er is a cyclic suffix.']);
+const Q16=Q('c16q16','How is the unhappier paradox resolved?',
+ ['By treating un- and happier as separate phonological words','By deleting the prefix','By making -er non-cyclic'],0,
+ 'The phonological structure is [un]PW[happier]PW. The second domain is bisyllabic and light, so -er is satisfied, and the morphosemantic bracketing is untouched.',
+ ['','Nothing is deleted.','-er keeps its cyclic status.']);
+const Q17=Q('c16q17','What is the evidence that un- is a phonological word?',
+ ['It carries its own prominence, does not syllabify with the stem, and blocks nasal assimilation','Because it is spelled separately','Because it is a prefix'],0,
+ 'unhappy against inapplicable, un.able against in.active, u[n]common against i[m]competent: three independent signs of word status.',
+ ['','Spelling is not the evidence.','Being a prefix does not make it a word.']);
+const Q18=Q('c16q18','What is a phonological phrase made of?',
+ ['A syntactic head, the words on its non-recursive side, and optionally one word on the complement side','Any syntactic phrase','A whole sentence'],0,
+ 'The definition in the chapter has those three parts. That is why a complement of more than one word cannot be integrated.',
+ ['','Syntactic phrases and phonological phrases do not always coincide.','Sentences are intonational phrases, or larger.']);
+const Q19=Q('c16q19','Why does stress not retract in Japanese railways and motorways?',
+ ['Because the clash falls across a phonological phrase boundary','Because Japanese has no stress','Because the words are too long'],0,
+ 'The Rhythm Rule applies inside the phonological phrase. Across the boundary the clash is only apparent.',
+ ['','The example is English, with English stress.','Length is not the point.']);
+const Q20=Q('c16q20','What is the Strict Layer Hypothesis?',
+ ['Each phonological domain contains one or more domains of the rank immediately below, with nothing left over','Every domain has a head','Every rule applies in every domain'],0,
+ 'The IP is made of PPs, the PU of IPs, with no material left over. Some configurations, such as the appendix of word-final coronals, violate it.',
+ ['','Heads are a separate matter.','Rules are assigned to domains, not to all of them.']);
+const Q21=Q('c16q21','Which process is used to argue for the phonological utterance as a domain?',
+ ['r-insertion and flapping','Vowel shortening','Nasal assimilation'],0,
+ 'Sofa: it\u2019s broken takes an intrusive r, while Sofa! It\u2019s Mary does not, even with no pause: the domain is the utterance, and its construction depends on meaning.',
+ ['','Vowel shortening is word-internal.','Nasal assimilation is used for the intonational phrase.']);
+const Q22=Q('c16q22','Why are English compounds unlike Modern Greek compounds?',
+ ['English keeps a phonological word for each component; Greek compounds are single phonological words','Greek has no stress','English compounds are longer'],0,
+ 'Maternity hospital keeps both prominences; kuklospiti has one idiosyncratic stress pattern of its own, which shows it is a single phonological word.',
+ ['','Greek has stress, and it is what the argument turns on.','Length is not the criterion.']);
+const Q23=Q('c16q23','What are word-final extra coronal obstruents attached to?',
+ ['The phonological word node, as an appendix','The rime','The onset'],0,
+ 'Ropes, raked, text and texts show coronal obstruents beyond the two-mora rime. They attach to the phonological word, which is thereby also a constituent.',
+ ['','The rime holds at most two moras.','They are word-final, not initial.']);
+const Q24=Q('c16q24','What does the loop in Lexical Phonology allow?',
+ ['A form to be fed back into an earlier level, in violation of the affix ordering hypothesis','A rule to apply twice in the same level','A word to have two stresses'],0,
+ 'Developmental needs -al, a cyclic suffix, outside the non-cyclic -ment. The loop feeds the form back so that -al can apply at the cyclic level.',
+ ['','Rules applying twice is not what the loop is for.','Stress is a consequence, not the definition.']);
+
+const P1=Q('c16p1','Why does painting keep its long vowel?',
+ ['Because -ing is non-cyclic, so no shortening environment is created','Because [nt] is not a cluster','Because the vowel is stressed'],0,
+ 'Like deepness and lightly, the long vowel survives: the suffix does not create the derived environment that shortening needs.',
+ ['','The cluster is there, and it is exactly what would otherwise force shortening.','Stress alone does not decide.']);
+const P2=Q('c16p2','What is the difference between depth and deepness in one line?',
+ ['In depth the stem bracket is erased; in deepness it survives','depth is cyclic and deepness is not','depth is a noun'],0,
+ 'That is the whole account: bracket erased means the p must be licensed by the rime, which forces shortening.',
+ ['','The words are not affixes; the affixes differ in cyclicity.','Word class is not the criterion.']);
+const P3=Q('c16p3','Which pair shows that the phonology feeds the morphology?',
+ ['arrive > arrival, against deliver > *deliveral','divine > divinity','sign > signer'],0,
+ '-al attaches only to finally stressed bases, so stress must be assigned before the suffix is added: the two are interleaved.',
+ ['','That is vowel shortening, a phonological rule.','That is a deletion rule sensitive to brackets.']);
+const P4=Q('c16p4','Which domain does the Rhythm Rule apply in?',
+ ['The phonological phrase','The word','The phonological utterance'],0,
+ 'Retraction happens inside the phonological phrase, and not across its boundary, which is why Japanese railways and motorways keeps its clash.',
+ ['','The word is the domain of the other stress rules.','The utterance is too large for this rule.']);
+const P5=Q('c16p5','Why can -ment not simply be a phonological word in developmental?',
+ ['Because then development would also have to show stress on ment','Because -ment is not a suffix','Because -al would delete'],0,
+ 'If ment were a phonological word it would carry its own stress in development too, giving the wrong contour. The analysis founders there.',
+ ['','It is a suffix, which is the difficulty.','Nothing is deleted.']);
+const P6=Q('c16p6','What is the difference between a phonological constituent and a phonological domain?',
+ ['Constituents make up phonological structure; domains give the bounds within which rules apply','They are the same thing','Domains are smaller than constituents'],0,
+ 'The distinction lets word-internal domains be mapped from morphology while the mora, syllable and foot remain the constituents of phonological structure.',
+ ['','The chapter draws the distinction precisely because they are not the same.','Size is not the criterion.']);
+
+/* ================= chapter 16 · Domains of Application ================= */
+
+const SECTIONS=[
+{title:'Two puzzles',steps:[
+ B('Where we are','Chapter sixteen, Domains of Application. Chapter fifteen showed that rules are marked cyclic or non-cyclic. This chapter shows that domains are marked too: some affixes refuse to let cyclic rules apply in the domain they define.',[
+  {t:'Rules are cyclic or non-cyclic.',k:'plain'},
+  {t:'Affixes define domains that are cyclic or non-cyclic.',k:'plain'},
+  {t:'A mismatch between the two is what this chapter is about.',k:'ok'}]),
+ B('The first puzzle, in one line','Deep shortens in depth, but keeps its long vowel in deepness. The two suffixes differ, and the difference has to come from structure, not from the sound.',[
+  {tag:'depth',t:'short vowel',k:'plain'},
+  {tag:'deepness',t:'long vowel',k:'ok'}]),
+ B('The second puzzle, in one line','Impetuous has stress on the second syllable. Impetuosity moves it, as expected. Impetuousness does not move it at all, and ends up outside the three-syllable window.',[
+  {tag:'impetuosity',t:'stress moves right',k:'plain'},
+  {tag:'impetuousness',t:'stress stays where it was',k:'bad'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q4]})
+]},
+{title:'Long vowels that should not be there',steps:[
+ B('The violations','Deepness, divineness, lightly, slothful, painting, attainment, beautiful, leaderless, likelihood. The relevant vowels stay long although the rime looks trimoraic.',[
+  {t:'deepness, divineness, lightly, slothful, painting',k:'plain'},
+  {t:'beautiful, leaderless, likelihood, tidiness',k:'plain'},
+  {t:'The two-mora limit looks violated in every one.',k:'bad'}]),
+ B('The word-internal position is not the answer','One might blame the word-internal position of the offending sequence. But English licenses extra material word-finally, not word-internally, so that reasoning runs the wrong way.',[
+  {t:'Extra material is licensed at the right edge, not inside.',k:'plain'},
+  {t:'So position cannot be the explanation.',k:'bad'}]),
+ B('Shortening does happen word-internally','Before a consonant-initial suffix, vowels do shorten: convene against convention, describe against description, detain against detention.',[
+  {tag:'convene',t:'long',k:'plain'},
+  {tag:'convention',t:'short',k:'ok'},
+  {t:'So the puzzle is not about position at all.',k:'plain'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q1]})
+]},
+{title:'The three-syllable window',steps:[
+ B('Stress three from the right','Impetuous, anonymous, finicky, pernickety, uppity. Last-syllable extrametricality plus right-to-left footing puts the stress three syllables from the right edge.',[
+  {t:'<b>impétuous</b>, <b>anónymous</b>, <b>fínicky</b>.',k:'plain'},
+  {t:'Three syllables from the edge: the window.',k:'ok'}]),
+ B('Add -ity and the stress moves','The suffix -ity defines a cyclic domain, so the algorithm applies again and the stress moves right: impetuosity, anonymity.',[
+  {tag:'impetuosity',t:'within the window',k:'ok'},
+  {tag:'anonymity',t:'within the window',k:'ok'}]),
+ B('Add -ness and it does not','The forms we would expect are wrong: *impetuousness, *anonymousness, *finickiness. The real forms keep the stress of the base, outside the window.',[
+  {t:'*impetuousness, *anonymousness, *finickiness',k:'bad'},
+  {t:'impétuousness, anónymousness, fínickiness',k:'ok'}]),
+ B('What that means','The algorithm simply does not reapply after -ness. That explains both facts at once: the heavy penult is stressless, and the window is violated.',[
+  {t:'No reapplication, no new stress.',k:'ok'},
+  {t:'The base\u2019s stress survives.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q3,Q5]})
+]},
+{title:'Cyclic and non-cyclic affixes',steps:[
+ B('Two classes','Non-cyclic affixes: -ness, -ly, -ful, -some, -hood, -less, -ment. Cyclic affixes: -ity, -al, -ation, -ify, -(u)ous. The labels are marked with subscripts in the book.',[
+  {tag:'nc',t:'-ness, -ly, -ful, -some, -hood, -less, -ment',k:'plain'},
+  {tag:'c',t:'-ity, -al, -ation, -ify, -(u)ous',k:'ok'}]),
+ B('Rules are marked too','Extrametricality, End Stress and Conflation are cyclic; Destressing and the Rhythm Rule are non-cyclic; Accent and Footing apply in both modes.',[
+  {t:'Cyclic: extrametricality, End Stress, conflation.',k:'plain'},
+  {t:'Non-cyclic: Destressing, Rhythm Rule.',k:'plain'},
+  {t:'Both: accenting, footing.',k:'ok'}]),
+ B('The mismatch is the mechanism','Impetuosity is stressed because a cyclic rule meets a cyclic domain. Impetuousness is not stressed because a cyclic rule meets a non-cyclic domain, and nothing happens.',[
+  {t:'Cyclic rule + cyclic domain: applies.',k:'ok'},
+  {t:'Cyclic rule + non-cyclic domain: blocked.',k:'bad'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q4,Q5]})
+]},
+{title:'Morphology and phonology interleaved',steps:[
+ B('The -al argument','Arrival, appraisal, revival, approval, committal, betrayal. All the bases have final stress. Deliver, abandon, edit, develop, consider do not, and *deliveral, *consideral are impossible.',[
+  {tag:'arrive',t:'final stress, and -al attaches',k:'ok'},
+  {tag:'deliver',t:'no final stress, and -al fails',k:'bad'}]),
+ B('Why that settles the order','If -al suffixation is sensitive to stress, the stress must be there before the suffix is added. So the phonology and the morphology are interleaved, not segregated.',[
+  {t:'Stress first, then suffixation.',k:'ok'},
+  {t:'Segregated models cannot do this.',k:'bad'}]),
+ B('A productive case: -bloody-','The infix cannot go just anywhere: *uBLOODYniversity, uniBLOODYversity, *univerBLOODYsity. In Apalachicola the best site is before the strongest foot: ApalachiBLOODYcola.',[
+  {tag:'uni',t:'the only viable site',k:'ok'},
+  {t:'(Apa)(lachi)(co)<la>: before the strongest foot.',k:'plain'}]),
+ B('The moral','Infixation, a morphological process, needs metrical structure, a phonological one. Footing must therefore precede infixation.',[
+  {t:'Phonology feeds morphology.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q6,Q7]})
+]},
+{title:'Peripherality and bracket erasure',steps:[
+ B('deep, depth, deepness','The p of deep is extraprosodic and peripheral. Adding -th makes it non-peripheral, so it must be licensed by the rime, and the vowel shortens. Adding -ness should do the same, but it does not.',[
+  {tag:'deep',t:'[di:<p>], p licensed at the edge',k:'plain'},
+  {tag:'depth',t:'p is no longer peripheral',k:'bad'},
+  {tag:'deepness',t:'the long vowel stays',k:'ok'}]),
+ B('The formalization','The Peripherality Condition says the extraprosodic element must immediately precede a morphological right bracket: *...<X>Y], for Y non-null. In [[dee<p>]ness] the p does precede a bracket.',[
+  {t:'*...&lt;X&gt;Y], for Y non-null.',k:'plain'},
+  {t:'Both depth and deepness seem to qualify.',k:'plain'}]),
+ B('Bracket Erasure','Internal brackets are erased at the end of each level. After the cyclic phase, depth is [di:<p>th] with no internal bracket, so the p is no longer licensed, and the vowel must shorten.',[
+  {t:'[di:<p>] then [[di:<p>]th] then [di:<p>th].',k:'plain'},
+  {t:'The bracket is gone: the p is unlicensed.',k:'bad'}]),
+ B('Stray Erasure waits','Material that is not prosodically licensed is deleted. Shortening the vowel is what saves the p: it can then be licensed inside the rime.',[
+  {t:'Stray Erasure deletes unlicensed material.',k:'plain'},
+  {t:'Shortening is the repair that avoids it.',k:'ok'}]),
+ B('Why deepness escapes','With the non-cyclic -ness, the internal bracket survives to the non-cyclic phase. The p is still next to a right bracket, so nothing needs repairing.',[
+  {t:'[[dee<p>]ness] keeps its bracket.',k:'ok'},
+  {t:'No shortening is called for.',k:'ok'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q2,Q8,Q9]})
+]},
+{title:'Other non-cyclic processes',steps:[
+ B('Sonorant nuclei','cycle, centre, rhythm end in a sonorant that becomes the nucleus. Add a vowel-initial suffix and the sonorant could go to the onset, yet it stays nuclear in cycling, centring, rhythmish.',[
+  {tag:'rhythm',t:'m is the nucleus',k:'plain'},
+  {tag:'rhythmic',t:'m is in the onset: no nucleus rule',k:'plain'},
+  {tag:'rhythmish',t:'m stays nuclear',k:'ok'}]),
+ B('The rule needs a bracket','Sonorant Nucleus Formation is non-cyclic and applies only when the sonorant is followed by a right bracket. In rhythmic that bracket has been erased by the time the non-cyclic phase runs.',[
+  {t:'[+sonorant] \u2192 N / __ ]',k:'plain'},
+  {t:'Non-cyclic, so it sees the bracket only if it survives.',k:'ok'}]),
+ B('Stops after nasals','Word-final g deletes after a nasal (long, strong), and b deletes too (bomb, lamb). Word-internally the stop surfaces in bombard and longest, yet it deletes in bombing and longing.',[
+  {tag:'bombard',t:'b survives',k:'plain'},
+  {tag:'bombing',t:'b deletes',k:'ok'}]),
+ B('Nasal simplification and g drop','n deletes after m: hymn, condemn, autumn against hymnal, condemnation, autumnal. g deletes before a word-final nasal: sign, paradigm against signature, paradigmatic. Both rules are non-cyclic and look for a right bracket.',[
+  {tag:'hymn',t:'n gone; hymnal keeps it',k:'plain'},
+  {tag:'sign',t:'g gone; signature keeps it',k:'plain'},
+  {t:'In signer and hymning the bracket survives, so the deletion applies.',k:'ok'}]),
+ B('Retraction too','Peregrinating retracts stress even though the retracted syllable is not word-final, because the rule looks for a right bracket rather than the end of the word.',[
+  {t:'Final Syllable Stress Retraction: before a right bracket.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q10,Q11]})
+]},
+{title:'Blocks and levels',steps:[
+ B('A model with blocks','Morphology and phonology are organised in interacting blocks, also called levels or strata: the model is Lexical Phonology, or stratal phonology.',[
+  {t:'Block 1: cyclic, lexical, non-productive.',k:'plain'},
+  {t:'Block 2: non-cyclic, productive.',k:'plain'}]),
+ B('The properties','Block 1 rules are cyclic, likely to have exceptions, may not refer to internal brackets, are non-productive, often semantically opaque, and structure-preserving. Block 2 is the mirror image.',[
+  {tag:'1',t:'cyclic, exceptions likely, no access to brackets',k:'plain'},
+  {tag:'2',t:'non-cyclic, exceptions unlikely, may see brackets',k:'plain'}]),
+ B('Structure preservation','A structure-preserving rule respects the language\u2019s basic segments and core syllable shapes. A non-structure-preserving rule may break them.',[
+  {t:'Cyclic block: structure-preserving.',k:'plain'},
+  {t:'Non-cyclic block: not.',k:'plain'}]),
+ B('Affix order follows','Cyclic affixes are concatenated first, so they sit nearer the stem: un-in-capable, nation-al-ist, Wilson-ian-ism. Reverse the order and the word is impossible: *in-un-capable, *nation-ist-al.',[
+  {tag:'ok',t:'nation-al-ist',k:'ok'},
+  {tag:'bad',t:'*nation-ist-al',k:'bad'}]),
+ B('Where the model strains','Of 1,849 possible combinations of the 43 commonest suffixes only 40 to 50 occur, and over 600 that should be possible do not. The model lets too much through.',[
+  {t:'Too permissive on paper.',k:'bad'},
+  {t:'And some predicted-bad orders occur anyway.',k:'bad'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q12,Q13,Q14]})
+]},
+{title:'Bracketing paradoxes',steps:[
+ B('unhappier','The meaning needs [[unhappy]er]: more unhappy. But -er attaches only to adjectives of at most two syllables, the second light, and unhappy is three. The two requirements point opposite ways.',[
+  {tag:'meaning',t:'[[unhappy]er]',k:'plain'},
+  {tag:'-er',t:'needs a short, light base',k:'plain'},
+  {t:'Hence a bracketing paradox.',k:'bad'}]),
+ B('Split the structures','The morphosemantic structure stays [[unhappi]er]. The phonological structure is [un]PW[happier]PW: two phonological words, and the second is bisyllabic and light, so -er is satisfied.',[
+  {t:'Morphology: [[unhappi]er].',k:'plain'},
+  {t:'Phonology: [un]PW [happier]PW.',k:'ok'}]),
+ B('Evidence that un- is a word','unhappy against inapplicable: un- carries prominence of its own. un.able against in.active: the n does not syllabify with the vowel. u[n]common against i[m]competent: nasal assimilation does not apply to un-.',[
+  {tag:'stress',t:'unhappy, not *unhappy',k:'plain'},
+  {tag:'syllable',t:'un.able, not in.active',k:'plain'},
+  {tag:'nasal',t:'u[n]common, not i[m]competent',k:'ok'}]),
+ B('Small phonological words','In Yidin\u2032 a suffix can form a phonological word of its own inside one lexical word. Greek compounds are single phonological words, while English compounds keep one for each component: maternity hospital, defence department.',[
+  {t:'A phonological word can be smaller than a lexical word.',k:'ok'},
+  {t:'English compounds: two words; Greek: one.',k:'plain'}]),
+ B('The loop, and its cost','Developmental needs the cyclic -al outside the non-cyclic -ment. Lexical Phonology adds a loop that feeds the form back a level. Treating -ment as a phonological word instead fails: development would then have to stress ment too.',[
+  {t:'The loop repairs the order.',k:'plain'},
+  {t:'The PW solution founders on development.',k:'bad'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q15,Q16,Q17,Q24]})
+]},
+{title:'Phrasal domains',steps:[
+ B('The clash that does not retract','Japanese railways and motorways, Tennessee\u2019s politics and religion, rabbits reproduce quickly enough. The clashes look identical to those that do retract, and nothing happens.',[
+  {t:'Japanese railways: retraction.',k:'ok'},
+  {t:'Japanese railways and motorways: none.',k:'bad'}]),
+ B('The phonological phrase','A phonological phrase is a syntactic head, plus the words on the non-recursive side of the head, plus optionally one word on the complement side. A complement of two or more words cannot come in.',[
+  {t:'[rabbits]PP [reproduce quickly]PP',k:'ok'},
+  {t:'*[reproduce quickly enough]PP',k:'bad'}]),
+ B('That solves the clash','The Rhythm Rule applies inside the phonological phrase. Across the boundary the clash is only apparent, so there is nothing to resolve.',[
+  {t:'Domain of the Rhythm Rule: the phonological phrase.',k:'ok'}]),
+ B('The intonational phrase','Larger than the phonological phrase, and the domain of the intonational melody. Its criteria are syntactic, semantic, phonological and even performance-based: parenthetic phrases, contrastive prominence, length, rate.',[
+  {t:'Parenthetic phrases make their own IP.',k:'plain'},
+  {t:'Contrast, length and rate all matter.',k:'plain'}]),
+ B('The phonological utterance','Larger again, and the domain of r-insertion and flapping. Sofa: it\u2019s broken takes an intrusive r; Sofa! It\u2019s Mary does not, even with no pause, because the two are not linked in meaning.',[
+  {t:'r-insertion needs a semantic link.',k:'ok'},
+  {t:'The domain is the utterance, built from meaning as well as syntax.',k:'plain'}]),
+ B('The Strict Layer Hypothesis','Each domain contains one or more domains of the rank immediately below, with nothing left over. The appendix of word-final coronal obstruents violates it, which the book accepts.',[
+  {t:'PP inside IP inside PU, with no leftovers.',k:'ok'},
+  {t:'Appendices are a licensed exception.',k:'plain'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q18,Q19,Q20,Q21]})
+]},
+{title:'The phonological word',steps:[
+ B('The largest subphrasal domain','The phonological word is the unit that makes up the phonological phrase, and it normally coincides with the lexical word. Its mark is a prominent foot that survives at every larger size.',[
+  {t:'uniVERsity stays uniVERsity in every domain.',k:'ok'},
+  {t:'Normally the same extension as the lexical word.',k:'plain'}]),
+ B('English against Greek','English compounds keep a phonological word for each component, with both prominences. Modern Greek compounds have one idiosyncratic stress pattern, so they are single phonological words.',[
+  {tag:'English',t:'matérnity hospital: two words',k:'plain'},
+  {tag:'Greek',t:'kuklospiti: one word',k:'plain'}]),
+ B('The appendix','Word-final coronal obstruents go beyond the two-mora rime: depths, ropes, raked, text, texts. They attach to the phonological word as an appendix, which makes the PW a constituent as well as a domain.',[
+  {t:'Coronal obstruents: an appendix to the PW.',k:'ok'},
+  {t:'Extrasyllabic word-initial s attaches there too.',k:'plain'}]),
+ B('Constituents and domains','Phonological constituents (mora, syllable, foot) make up phonological structure. Phonological domains give the bounds within which rules apply. The distinction lets word-internal domains be mapped from morphology.',[
+  {t:'Constituents: structure.',k:'plain'},
+  {t:'Domains: the bounds for rules.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q22,Q23,Q18]})
+]},
+{title:'Practice',steps:[
+ B('The exercises the book leaves','Dutch -isch against -ief; Maltese Arabic vowel deletion across two levels; Polish initial clusters against Sonority Sequencing; Italian Raddoppiamento Sintattico; French liaison; Greek s-voicing. Each comes with data and a question, and no answer.',[
+  {tag:'Dutch',t:'what decides -isch against -ief?',k:'plain'},
+  {tag:'Maltese',t:'trace the two-level derivations',k:'plain'},
+  {tag:'Italian, French, Greek',t:'which domain does the process need?',k:'plain'},
+  {t:'None of them is analysed here, as the book leaves them to you.',k:'plain'}]),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P4,P5,P6]}),
+ Kit.summary([
+  'Cyclic rules can be blocked by the domain an affix defines: -ity lets the stress algorithm run again, -ness does not.',
+  'Morphology and phonology are interleaved: -al needs stress, and -bloody- needs feet, before the morphology can proceed.',
+  'Bracket erasure, Stray Erasure and the Peripherality Condition explain depth against deepness, and the same bracket-sensitive rules handle sonorant nuclei and stop deletion.',
+  'Above the word, phonological phrases, intonational phrases and phonological utterances are mapped from syntax but are not identical with it.']),
+ Kit.finish({n:16,title:'Domains of Application: Lexical and Prosodic Phonology',ids:['c16q1','c16q2','c16q3','c16q4','c16q5','c16q6','c16q7','c16q8','c16q9','c16q10','c16q11','c16q12','c16q13','c16q14','c16q15','c16q16','c16q17','c16q18','c16q19','c16q20','c16q21','c16q22','c16q23','c16q24','c16p1','c16p2','c16p3','c16p4','c16p5','c16p6'],next:'../ch17/index.html'})
+]}
+];
+
+Kit.run({n:16,title:'Domains of Application: Lexical and Prosodic Phonology',sections:SECTIONS});
+
+window.__SECTIONS=SECTIONS;
+
+</script>
+</body>
+</html>

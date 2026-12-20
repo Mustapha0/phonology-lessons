@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Tonal Phonology · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.mg{display:block;width:100%;height:auto;overflow:visible}
+.mg .st{font:700 29px var(--serif);fill:var(--ink);text-anchor:middle}
+.mg .sy{font:600 11.5px var(--ui);fill:var(--ink);text-anchor:middle}
+.mg .sy.x{fill:var(--muted)}
+.mg .sy.hl{fill:var(--stem);font-weight:800}
+.mg .ln{font:600 9.5px var(--ui);fill:var(--muted);text-anchor:start}
+.mg .ft{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.mg .wd{fill:none;stroke:var(--stem);stroke-width:2;stroke-linecap:round}
+.mg .xm{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.mg .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.mg .st.hl{fill:var(--aff)}
+.mg .st.gone{fill:none}
+.mg .nt{font:700 12px var(--ui);text-anchor:start}
+.mg .nt.bad{fill:var(--bad)}
+.mg .nt.ok{fill:var(--ok)}
+.mg.cmp .st{font-size:26px}
+.mg.cmp .sy{font-size:11px}
+.mg.cmp .ln{display:none}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.kfig .mgs{margin-bottom:4px}
+.tt{display:block;width:100%;height:auto;overflow:visible}
+.tt .tn{font:700 19px var(--ui);fill:var(--stem)}
+.tt .tn.lo{fill:var(--mod)}
+.tt .sy{font:600 19px var(--serif);fill:var(--ink);text-anchor:middle}
+.tt .sy.hl{fill:var(--stem)}
+.tt .gs{font:500 11px var(--ui);fill:var(--muted);text-anchor:middle}
+.tt .str{font:700 15px var(--ui);fill:var(--mod)}
+.tt .assoc{stroke:var(--ink);stroke-width:1.8}
+.tt .assoc.dash{stroke-dasharray:4 4;stroke:var(--muted)}
+.tt .tlab{font:700 10px var(--ui);fill:var(--muted);text-anchor:start;letter-spacing:.4px}
+.tt .mk{font:700 13px var(--ui);fill:var(--mod)}
+.tt .mk.ok{fill:var(--ok)}
+.tt .nt{font:700 11.5px var(--ui);text-anchor:start}
+.tt .nt.bad{fill:var(--bad)}
+.tt .nt.ok{fill:var(--ok)}
+.pc{display:block;width:100%;height:auto;overflow:visible}
+.pc .pcv{fill:none;stroke:var(--stem);stroke-width:2.6;stroke-linecap:round}
+.pc .pcd{fill:var(--mod)}
+.pc .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.pc .mk{font:700 12px var(--ui);fill:var(--mod);text-anchor:middle}
+.pc .tlab{font:700 10px var(--ui);fill:var(--muted);letter-spacing:.4px}
+table.dv{max-width:100%}
+table.dv td{font:600 14px/1.35 var(--ui)}
+table.dv td:first-child{font:700 12px var(--ui);color:var(--stem)}
+table.dv th{font:700 11px var(--ui)}
+.seg2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.seg2 .chip{min-height:36px;padding:5px 11px;font-size:13px}
+.ctlrow{display:grid;grid-template-columns:94px 1fr;gap:6px;align-items:start;margin:8px 0 0}
+.ctlrow .gl{margin:7px 0 0;font-size:11.5px;line-height:1.2}
+.ctlrow .chips{margin:0}
+.cyc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;font:700 17px var(--serif)}
+.cyc span.b{color:var(--mod)}
+.cyc span.n{color:var(--muted);font:700 12px var(--ui)}
+.bd{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
+.bdrow{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,border-color .4s}
+.bdrow.on{opacity:1;transform:none}
+.bdrow.cur{border-color:var(--stem)}
+.bdtag{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--stem);color:#fff;font:700 14px/30px var(--ui);text-align:center}
+.bdrow.k-mod .bdtag{background:var(--mod)}
+.bdrow.k-bad .bdtag{background:var(--bad)}
+.bdrow.k-ok .bdtag{background:var(--ok)}
+.bdrow.k-plain .bdtag{background:var(--line);color:var(--ink)}
+.bdt{font:600 15.5px/1.35 var(--serif);color:var(--ink)}
+.bdt b{color:var(--stem)}
+.bdn{flex:none;font:600 11.5px var(--ui);color:var(--muted);align-self:center}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script src="../assets/kit.js"></script>
+<script>
+/* ---------- shared figure kit for chapters 13-16 ---------- */
+(function(){
+const el=Lesson.el;
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+/* ---------- metrical grid ---------- */
+function mg(o){
+  const syls=o.syls,n=syls.length,cmp=!!o.compact;
+  const W=cmp?196:380,H=o.H||(o.note?200:(cmp?142:170)),left=cmp?10:50,right=cmp?8:12,inner=W-left-right;
+  const step=n>1?Math.min(cmp?40:58,inner/(n-1)):0;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const baseY=H-52,rowH=32,Y=lv=>baseY-lv*rowH;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'mg'+(cmp?' cmp':''),role:'img','aria-label':o.alt||'Metrical grid'});
+  if(!cmp)['line 2','line 1','baseline'].forEach((t,k)=>{
+    const lv=2-k,y=Y(lv);
+    sv('line',{x1:left-8,y1:y,x2:W-right,y2:y,class:'gl'},svg);
+    const tx=sv('text',{x:2,y:y+3.5,class:'ln'},svg);tx.textContent=t;
+  });
+  const xm=(o.xm==null)?-1:o.xm, l1=o.l1||[], l2=o.l2==null?-1:o.l2, hl=o.hl||[];
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    if(i===xm){
+      const y=Y(0);
+      sv('path',{d:`M${x-6} ${y-11}L${x-14} ${y}L${x-6} ${y+11}`,class:'xm'},svg);
+      sv('path',{d:`M${x+6} ${y-11}L${x+14} ${y}L${x+6} ${y+11}`,class:'xm'},svg);
+      sv('text',{x,y:y+9,class:'st gone'},svg).textContent='*';
+    }else{
+      sv('text',{x,y:Y(0)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    }
+    if(l1.includes(i))sv('text',{x,y:Y(1)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    if(i===l2)sv('text',{x,y:Y(2)+9,class:'st'},svg).textContent='*';
+    const t=sv('text',{x,y:baseY+30,class:'sy'+(i===xm?' x':'')+(hl.includes(i)?' hl':'')},svg);t.textContent=s;
+  });
+  (o.feet||[]).forEach(f=>{
+    const a=f[0],b=f[f.length-1],x1=X(a)-15,x2=X(b)+15,y0=baseY+8;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0+9}Q${x1} ${y0+14} ${x1+6} ${y0+14}L${x2-6} ${y0+14}Q${x2} ${y0+14} ${x2} ${y0+9}L${x2} ${y0}`,class:'ft'},svg);
+  });
+  if(o.word){
+    const a=o.word[0],b=o.word[o.word.length-1],x1=X(a)-15,x2=X(b)+15,y0=Y(1)-13;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0-9}Q${x1} ${y0-14} ${x1+6} ${y0-14}L${x2-6} ${y0-14}Q${x2} ${y0-14} ${x2} ${y0-9}L${x2} ${y0}`,class:'wd'},svg);
+  }
+  if(o.note){const t=sv('text',{x:2,y:16,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- stepped grid / figure widget ---------- */
+function msteps(o){
+  return {type:'widget',cap:`<span class="kt">${o.cap}</span>`,
+    say:o.cap+'. '+o.figs.map(f=>f.t).join(' '),
+    build(box){
+      const fig=el('div','kfig');box.append(fig);
+      const ul=el('ul','klines dot');o.figs.forEach(f=>ul.append(el('li','',f.t)));box.append(ul);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      const lis=[...ul.children];let timers=[];
+      const show=k=>{
+        lis.forEach((li,j)=>{li.classList.toggle('on',j<=k);li.classList.toggle('cur',j===k);});
+        fig.innerHTML='';const f=o.figs[k];
+        if(f.html)fig.innerHTML=f.html;
+        else if(f.gs){const wrap=el('div','mgs');f.gs.forEach((g,i)=>{const c=el('div','mgc');if(f.lab)c.append(el('p','mgl',f.lab[i]));c.append(g.draw?g.draw():mg(Object.assign({compact:true},g)));wrap.append(c);});fig.append(wrap);}
+        else if(f.g)fig.append(mg(f.g));
+        else if(f.tier)fig.append(tier(f.tier));
+        fig.style.opacity=1;
+      };
+      const reset=()=>{timers.forEach(clearTimeout);timers=[];lis.forEach(li=>li.classList.remove('on','cur'));fig.innerHTML='';};
+      const play=()=>{reset();const gap=o.gap||1600;
+        if(RM){show(o.figs.length-1);return;}
+        o.figs.forEach((f,k)=>timers.push(setTimeout(()=>{if(fig.isConnected)show(k);},250+k*gap)));};
+      a.onclick=play;b.onclick=()=>{reset();show(o.figs.length-1);};
+      play();
+    }};
+}
+
+/* ---------- tone tier ---------- */
+function tier(o){
+  const syls=o.syls,n=syls.length,W=o.W||380;
+  const gloss=o.gloss||null;
+  const H=o.H||(gloss?150:124);
+  const left=22,right=14,inner=W-left-right;
+  const step=n>1?Math.min(78,inner/(n-1)):60;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const toneY=34, sylY=90, glossY=118;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'tt',role:'img','aria-label':o.alt||'Tone tier'});
+  sv('line',{x1:left-6,y1:toneY+6,x2:W-right,y2:toneY+6,class:'gl'},svg);
+  const tl=sv('text',{x:2,y:toneY+4,class:'tlab'},svg);tl.textContent=o.tlab||'tone';
+  if(o.slab){const sl=sv('text',{x:2,y:sylY+6,class:'tlab'},svg);sl.textContent=o.slab;}
+  const tones=o.tones||[];
+  tones.forEach((t,k)=>{
+    const x=X(t.x!=null?t.x:k);
+    const g=sv('text',{x,y:toneY,class:'tn'+(t.cls?' '+t.cls:''),'text-anchor':'middle'},svg);
+    g.textContent=t.t;
+    t._x=x;
+  });
+  (o.assoc||[]).forEach(([ti,si])=>{
+    const t=tones[ti];if(!t)return;const x1=t._x,x2=X(si);
+    sv('line',{x1,y1:toneY+8,x2,y2:sylY-16,class:'assoc'+(t.dash?' dash':'')},svg);
+  });
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    const t=sv('text',{x,y:sylY,class:'sy'+(o.hl&&o.hl.includes(i)?' hl':''),'text-anchor':'middle'},svg);
+    t.textContent=s;
+    if(o.stress&&o.stress.includes(i)){sv('text',{x:x-2,y:sylY-16,class:'str','text-anchor':'middle'},svg).textContent='ˈ';}
+    if(gloss){const g=sv('text',{x,y:glossY,class:'gs','text-anchor':'middle'},svg);g.textContent=gloss[i]||'';}
+  });
+  (o.marks||[]).forEach(m=>{const x=X(m.x);const t=sv('text',{x,y:m.y||toneY-16,class:'mk '+(m.cls||''),'text-anchor':'middle'},svg);t.textContent=m.t;});
+  if(o.note){const t=sv('text',{x:2,y:H-6,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- pitch contour ---------- */
+function curve(o){
+  const W=o.W||380,H=o.H||110,pad=18;
+  const pts=o.pts||[[0,.5],[1,.5]];
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'pc',role:'img','aria-label':o.alt||'Pitch contour'});
+  sv('line',{x1:pad,y1:H-24,x2:W-pad,y2:H-24,class:'gl'},svg);
+  const X=t=>pad+t*(W-2*pad), Y=v=>H-28-v*(H-58);
+  let d='M'+X(pts[0][0])+' '+Y(pts[0][1]);
+  for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,e]=pts[i];const mx=(X(a)+X(c))/2;d+=`C${mx} ${Y(b)} ${mx} ${Y(e)} ${X(c)} ${Y(e)}`;}
+  sv('path',{d,class:'pcv'},svg);
+  (o.dots||[]).forEach(([t,v,lab])=>{sv('circle',{cx:X(t),cy:Y(v),r:3.4,class:'pcd'},svg);if(lab){const x=sv('text',{x:X(t),y:Y(v)-9,class:'mk','text-anchor':'middle'},svg);x.textContent=lab;}});
+  if(o.lab){const t=sv('text',{x:pad,y:14,class:'tlab'},svg);t.textContent=o.lab;}
+  return svg;
+}
+
+/* ---------- parameter engine (English stress and typology) ---------- */
+function eng(syls,p){
+  const vis=syls.map((_,i)=>i);
+  let hidden=-1;
+  if(p.xm==='L')hidden=vis.shift();
+  else if(p.xm==='R')hidden=vis.pop();
+  const feet=[];let i;
+  if(p.dir==='RL'){i=vis.length-1;while(i>=0){if(i-1>=0){feet.unshift([vis[i-1],vis[i]]);i-=2;}else{if(!p.noMono)feet.unshift([vis[i]]);i-=1;}}}
+  else{i=0;while(i<vis.length){if(i+1<vis.length){feet.push([vis[i],vis[i+1]]);i+=2;}else{if(!p.noMono)feet.push([vis[i]]);i+=1;}}}
+  const heads=feet.map(f=>p.head==='L'?f[0]:f[f.length-1]);
+  const main=heads.length?(p.end==='L'?Math.min(...heads):Math.max(...heads)):-1;
+  return {hidden,feet,heads,main,sec:heads.filter(h=>h!==main)};
+}
+function gspec(syls,r,o){
+  o=o||{};
+  return Object.assign({syls,l1:r.heads,l2:r.main<0?null:r.main,xm:r.hidden<0?null:r.hidden,feet:r.feet},o);
+}
+function machine(box,opts){
+  opts=opts||{};
+  const P={head:'L',dir:'RL',xm:'R',end:'R',noMono:false};
+  let lang=opts.targets?opts.targets[0]:null;
+  let syls=lang?lang.words[0].syls.slice():((opts.word||['as','pa','ra','gus']).slice());
+  const fig=el('div','kfig'),out=el('p','res'),ctl=el('div');
+  const top=el('div','chips'),words=el('div','chips');
+  if(opts.targets)box.append(top);
+  if(opts.presets){const pr=el('div','chips');opts.presets.forEach(x=>{const b=el('button','chip',x.name);
+    b.onclick=()=>{Object.assign(P,x.p);syls=x.word.slice();[...pr.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+    pr.append(b);});box.append(el('p','gl','Languages'),pr);}
+  if(opts.targets)box.append(el('p','gl','Words, with the stress the book prints'),words);
+  box.append(fig,out,ctl);
+  let segs=[];
+  function seg(label,key,options){
+    const row=el('div','ctlrow');row.append(el('p','gl',label));
+    const chips=el('div','chips seg2');
+    options.forEach(([val,txt])=>{const b=el('button','chip',txt);b.dataset.v=String(val);
+      b.onclick=()=>{P[key]=val;[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw();};
+      chips.append(b);});
+    row.append(chips);ctl.append(row);
+    segs.push(()=>{[...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.v===String(P[key])));});
+  }
+  seg('Foot head','head',[['L','Left-headed'],['R','Right-headed']]);
+  seg('Direction of footing','dir',[['RL','Right to left'],['LR','Left to right']]);
+  seg('Extrametricality','xm',[[null,'None'],['L','Left'],['R','Right']]);
+  seg('End Stress','end',[['L','Left'],['R','Right']]);
+  seg('One-syllable feet','noMono',[[false,'Allowed'],[true,'Not allowed']]);
+  function sync(){segs.forEach(f=>f());draw();}
+  function draw(){
+    const r=eng(syls,P);
+    fig.innerHTML='';
+    fig.append(mg(gspec(syls,r,{alt:'Metrical grid for '+syls.join('')})));
+    const nm=r.main<0?'none':'syllable '+(r.main+1)+' ('+syls[r.main]+')';
+    let t='Main stress: <b>'+nm+'</b>.';
+    if(r.hidden>=0)t+=' Hidden: <b>'+syls[r.hidden]+'</b>.';
+    if(r.sec.length)t+=' Secondary: '+r.sec.map(i=>'<b>'+(i+1)+'</b>').join(', ')+'.';
+    if(opts.targets){
+      const w=lang.words.find(x=>x.syls.join('')===syls.join(''))||lang.words[0];
+      const ok=r.main===w.main;
+      t+='<br>The book prints stress on syllable <b>'+(w.main+1)+'</b>. '+(ok?'Your settings match.':'These settings do not match.');
+      out.className='res '+(ok?'good':'bad');
+    }
+    out.innerHTML=t;
+    if(opts.targets){
+      const good=lang.words.filter(x=>eng(x.syls,P).main===x.main).length;
+      words.innerHTML='';
+      lang.words.forEach(x=>{const b=el('button','chip'+(x.syls.join('')===syls.join('')?' on':'')+(eng(x.syls,P).main===x.main?' done':''),x.label);
+        b.onclick=()=>{syls=x.syls.slice();draw();};words.append(b);});
+      out.innerHTML+='<br><b>'+good+' of '+lang.words.length+'</b> words in '+lang.name+' now match.';
+    }
+  }
+  if(opts.targets){
+    top.insertAdjacentElement('beforebegin',el('p','gl','Language'));
+    opts.targets.forEach((L,i)=>{const b=el('button','chip'+(i===0?' on':''),L.name);
+      b.onclick=()=>{lang=L;syls=L.words[0].syls.slice();[...top.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+      top.append(b);});
+  }
+  sync();
+}
+
+/* ---------- derivation table ---------- */
+function deriv(box,o){
+  const tb=el('table','tb kt-tab sm dv');
+  const head=el('thead'),hr=el('tr');o.head.forEach(h=>hr.append(el('th','',h)));head.append(hr);tb.append(head);
+  const body=el('tbody');
+  o.rows.forEach((r,ri)=>{const tr=el('tr','kr');r.forEach((c,ci)=>tr.append(el('td','',c)));body.append(tr);});
+  tb.append(body);box.append(tb);
+  const items=[...body.children];
+  const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');ctl.append(a,b);box.append(ctl);
+  let timers=[];const all=()=>items.forEach(tr=>tr.classList.add('on'));
+  const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(tr=>tr.classList.remove('on'));
+    if(RM){all();return;}
+    items.forEach((tr,k)=>timers.push(setTimeout(()=>tr.classList.add('on'),300+k*900)));};
+  a.onclick=play;b.onclick=()=>{timers.forEach(clearTimeout);all();};
+  play();
+}
+
+
+/* ---------- labelled board: text rows revealed in sequence ---------- */
+function board(o){
+  return {type:'widget',cap:o.cap?('<span class="kt">'+o.cap+'</span>'):'',
+    say:o.say||((o.cap?o.cap+'. ':'')+o.rows.map(r=>r.t).join(' ')),
+    build(box){
+      const wrap=el('div','bd');
+      const items=o.rows.map(r=>{const d=el('div','bdrow'+(r.k?' k-'+r.k:''));
+        if(r.tag)d.append(el('span','bdtag',r.tag));
+        const c=el('span','bdt');c.innerHTML=r.t;d.append(c);
+        if(r.note)d.append(el('span','bdn',r.note));
+        wrap.append(d);return d;});
+      box.append(wrap);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      let timers=[];
+      const show=k=>{items.forEach((d,j)=>{d.classList.toggle('on',j<=k);d.classList.toggle('cur',j===k);});};
+      const all=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>{d.classList.add('on');d.classList.remove('cur');});};
+      const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>d.classList.remove('on','cur'));
+        if(RM){all();return;}
+        items.forEach((d,k)=>timers.push(setTimeout(()=>{if(wrap.isConnected)show(k);},300+k*(o.gap||1400))));};
+      a.onclick=play;b.onclick=all;play();
+    }};
+}
+
+window.FIG={mg,msteps,tier,curve,machine,eng,gspec,deriv,sv,board};
+})();
+
+/* ---------- reading voice: pick the best English voice, and let the reader change it ---------- */
+(function(){
+  const synth=window.speechSynthesis;
+  if(!synth) return;
+  let all=[],eng=[],chosen=null,manual=false;
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,
+    /microsoft (aria|jenny|natural|libby|sonia|guy)/i,/microsoft/i,/samsung/i];
+  function rank(v){
+    const n=v.name||'';
+    for(let i=0;i<PREF.length;i++) if(PREF[i].test(n)) return 1000-i*10+(v.localService?0:5);
+    if(/^en/i.test(v.lang||'')) return 500+(v.localService?0:20);
+    return 100;
+  }
+  window.__VOICE_RANK=rank;
+  function short(n){return (n||'').replace(/^(Microsoft|Google|Samsung)\s*/,'').slice(0,15);}
+  function apply(){
+    window.__VOICE={name:chosen?chosen.name:null,lang:chosen?chosen.lang:null,count:eng.length};
+    const b=document.getElementById('voicePick');
+    if(b){b.textContent='\uD83D\uDDE3 '+short(chosen?chosen.name:'voice');b.style.display=(eng.length>1?'':'none');}
+  }
+  function pick(){
+    all=synth.getVoices()||[];
+    eng=all.filter(v=>/^en/i.test(v.lang||''));
+    const pool=eng.length?eng:all;
+    if(!pool.length){chosen=null;apply();return;}
+    const sorted=pool.slice().sort((a,b)=>rank(b)-rank(a));
+    if(!manual||!chosen||pool.indexOf(chosen)<0) chosen=sorted[0];
+    apply();
+  }
+  window.__VOICE_POOL=()=>(eng.length?eng:all).map(v=>v.name);
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!chosen) pick();
+    try{
+      if(chosen){u.voice=chosen;u.lang=chosen.lang;}
+      const sp=(window.Lesson&&Lesson.app&&Lesson.app.speed)||1;
+      u.rate=Math.max(0.6,Math.min(1.6,0.98*sp));u.pitch=1;
+    }catch(e){}
+    return orig(u);
+  };
+  function buildBtn(){
+    const f=document.querySelector('footer');
+    if(!f||document.getElementById('voicePick'))return;
+    const b=document.createElement('button');b.id='voicePick';b.className='cb';
+    b.style.cssText='font:600 10.5px var(--ui);max-width:104px;padding:0 7px;line-height:1.15';
+    b.title='Change the reading voice';
+    b.onclick=()=>{
+      const pool=eng.length?eng:all;if(pool.length<2)return;
+      const i=pool.indexOf(chosen);chosen=pool[(i+1)%pool.length];manual=true;apply();
+      if(window.Lesson&&Lesson.app&&Lesson.app.narrate)Lesson.speak('This is '+chosen.name+'.');
+    };
+    f.insertBefore(b,document.getElementById('voice'));
+    apply();
+  }
+  pick();
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',pick);
+  setTimeout(pick,300);setTimeout(pick,1200);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(buildBtn,200));
+  else setTimeout(buildBtn,200);
+  setTimeout(buildBtn,900);
+
+  /* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+     The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+     Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+  let SECS=null;
+  if(window.Lesson&&Lesson.start){
+    const os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    const a=Lesson.app;let n=0;
+    for(let i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){const m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    const RealAudio=window.Audio;
+    window.Audio=function(src){
+      const u=String(src||'');
+      if(/\/audio\//.test(u)){
+        const m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          const k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:()=>Promise.reject(new Error('no clip')),pause(){},addEventListener(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+
+const {S,R,T,tl,chg,el}=Lesson;
+const {mg,msteps,tier,curve,machine,deriv,board}=FIG;
+
+/* ---------- helpers ---------- */
+const TF=o=>tier(o);
+const figStep=(cap,say,build)=>({type:'widget',cap:`<span class="kt">${cap}</span>`,say,build});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+
+/* ---------- questions ---------- */
+const Q1=Q('c14q1','What is the direct, measurable diagnostic for English stress used in this chapter?',
+ ['Vowel reduction','Intonation, because pitch can be measured','The aspiration of voiceless stops'],1,
+ 'Pitch is measurable, so intonation lets us test syllables for stress instrumentally. The segmental effects are indirect and imperfect.',
+ ['Vowel reduction is evidence, but it is indirect: full vowels can be stressless, as in raccoon in many accents.',
+  '',
+  'Aspiration is indirect too, and it fails: tenacious has an aspirated stop in a stressless syllable.']);
+const Q2=Q('c14q2','What is a tune, in the sense of this chapter?',
+ ['A melody made up of a certain pitch pattern','A single high pitch held on the stressed syllable','A pattern of loud and quiet syllables'],0,
+ 'A tune is a melody of pitch movements, and each tune carries a meaning, often one that is hard to put into ordinary words.',
+ ['','A sustained pitch is only one way of realising a tone; a tune is the whole melody.','Loudness belongs with stress, not with the tunes described here.']);
+const Q3=Q('c14q3','What is the only general requirement on the tones H and L?',
+ ['That H be realised at a higher pitch than L','That H be twice as high as L','That every syllable carry exactly one of them'],0,
+ 'H and L are pitch levels, like two notes of a very small scale. Their phonetic substance is loose: all that matters is that H is higher than L.',
+ ['','No fixed interval is required; the two levels are relative.','That is a later question about association, not a requirement on the tones themselves.']);
+const Q4=Q('c14q4','Why are H and L said to live on their own tier?',
+ ['Because they are units that associate to syllables and segments, as features do','Because they are written above the word','Because they are not part of phonology'],0,
+ 'The tone tier is autonomous, like the feature tiers of earlier chapters: tones associate to the material below by association lines.',
+ ['','Writing them above the word is only the notation; the claim is that they are separate units.','Tone is phonological: it is the tunes that are its phonetic realisation.']);
+const Q5=Q('c14q5','In the statement tune, which syllable carries the first tone?',
+ ['The first syllable of the word','The syllable with main stress','The penultimate syllable'],1,
+ 'Whatever its linear position, the first tone anchors on the main-stressed syllable, and the second tone on the last syllable of the word.',
+ ['Fortunately carries its H on the first syllable only because that syllable happens to be stressed.',
+  '',
+  'Undoubtedly carries its H on the second syllable, and kangaroo on the last: position is not what decides.']);
+const Q6=Q('c14q6','In the words of (4), where does the second tone associate?',
+ ['On the word\u2019s last syllable','On the syllable after the stress','On the first syllable'],0,
+ 'In every case the second tone lands on the last syllable, so in kangaroo the two tones converge on the final stressed syllable.',
+ ['','There is no such rule; the second tone goes to the right edge.','That is true of fortunately alone.']);
+const Q7=Q('c14q7','What is interpolation?',
+ ['The gradual change of pitch across a tonally empty space between two tones','The spreading of a tone onto a neighbouring syllable','The deletion of a tone that cannot associate'],0,
+ 'Tones do not spread in intonation, or hardly ever. Between two toned syllables the pitch glides from the left tone to the right one.',
+ ['','Spreading is the autosegmental device used in tone languages; intonation does not use it here.','Deletion is a different device, used for stray tones in Japanese.']);
+const Q8=Q('c14q8','What pitch do initial toneless syllables get?',
+ ['M, a mid pitch, assigned by default','H, by spreading from the stressed syllable','Nothing: they stay toneless'],0,
+ 'All syllables are intonated, so toneless ones are supplied with M by default. In a handful of languages M splits into a high mid and a mid proper.',
+ ['','Intonational tones do not spread to them.','Every syllable is pronounced with some pitch; the question is where that pitch comes from.']);
+const Q9=Q('c14q9','What does the asterisk in H* mark?',
+ ['The dominant tone of the word tone, which associates to the stressed syllable','That the tone is optional','That the tone is extra high'],0,
+ 'A word tone can be a single tone or a pair, as in H*+L or L+H*. The starred member is the dominant one, and it takes the stressed syllable.',
+ ['','The asterisk marks dominance, not optionality.','H and L are relative levels; the asterisk does not raise one.']);
+const Q10=Q('c14q10','Where does the boundary tone L% associate?',
+ ['To the material at the edge of the domain','To the stressed syllable','To the syllable after the stress'],0,
+ 'The boundary tone marks the edge of the domain over which the tune is spread, which is why it is written with the % mark.',
+ ['','That is the word tone.','That is the phrase tone, which looks for material shortly after the word tone.']);
+const Q11=Q('c14q11','What makes up the nuclear tone?',
+ ['The last word tone, the phrase tone and the boundary tone','Any two tones of the tune','The first word tone and the boundary tone'],0,
+ 'The sequence last word tone + phrase tone + boundary tone carries the main load of the tune, and the book gives it a name of its own.',
+ ['','The nuclear tone is a specific three-tone complex at the right edge.','The first word tone is prenuclear.']);
+const Q12=Q('c14q12','In a tone language, what do tones do?',
+ ['They differentiate lexical entries','They express the speaker\u2019s attitude','They mark word boundaries'],0,
+ 'In Mandarin, one segmental string with four different tones gives four unrelated words.',
+ ['','That is the job of intonation in a stress-and-intonation language like English.','Boundaries are marked by boundary tones, which is a different function.']);
+const Q13=Q('c14q13','In English, what do tones do?',
+ ['They give the functional or emotional meaning of the utterance','They distinguish individual words','They mark the past tense'],0,
+ 'English is a stress-and-intonation language: the tune belongs to the utterance, not to the word.',
+ ['','Word identity is carried by segments and by stress placement, not by tone.','Tense marking by tone happens in languages like Tiv.']);
+const Q14=Q('c14q14','What separates hashi \u2018chopsticks\u2019 from hashi \u2018bridge\u2019 in Tokyo Japanese?',
+ ['Their tonal melodies: HLL against LHL','Their stress: one is stressed, the other is not','Their final consonant'],0,
+ 'The segments are the same. The words are kept apart by a fixed melody, which is what makes Japanese a pitch accent language.',
+ ['','Japanese has no stress of the English kind; the contrast is tonal.','Both words end in the same vowel.']);
+const Q15=Q('c14q15','What happens in Japanese if a word has no accented syllable?',
+ ['H* associates to the word\u2019s last vowel, giving a final rise','The word gets no tone at all','The word is stressed on the first syllable'],0,
+ 'Assumption (ii): with no lexical accent, H* goes to the last vowel. mochi-ga \u2018rice cake\u2019 then surfaces as LHH.',
+ ['','Every syllable is toned; the melody is L"H* with H* placed by rule.','Accentless words have no accent at all, which is the point of the contrast.']);
+const Q16=Q('c14q16','Why can Japanese not be analysed as a tone system like Chinese?',
+ ['Because only four of the sixteen possible four-syllable contours occur, and accent position explains which','Because Japanese has no tones','Because Japanese words are all monosyllabic'],0,
+ 'With two tones and four syllables a Chinese-type system allows sixteen contours. Japanese shows four: accent on the first, second or third syllable, or none.',
+ ['','It has tones; what it lacks is free combination of them.','Japanese words can have several syllables, as in nezumi-ga.']);
+const Q17=Q('c14q17','In Mende, what happens when there are more syllables than tones?',
+ ['The last tone spreads onto the remaining syllables','The extra syllables are left toneless','The melody is repeated'],0,
+ 'A H melody on hawama \u2018waistline\u2019 surfaces as H on all three syllables: the single tone spreads rightwards.',
+ ['','Every syllable carries a tone in these forms.','Repetition is not the device; the final tone spreads.']);
+const Q18=Q('c14q18','In Mende, what happens when there are more tones than syllables?',
+ ['The excess tones are dumped on the final syllable','The excess tones are deleted','A new syllable is added'],0,
+ 'mba \u2018companion\u2019 carries the melody LHL on one syllable, so the syllable bears a contour.',
+ ['','Nothing is deleted: all the tones of the melody are realised.','The syllable count is fixed by the word.']);
+const Q19=Q('c14q19','Which of the three original principles of association has been abandoned?',
+ ['The Well-Formedness Condition','The Association Convention','No-Crossing of Lines'],0,
+ 'Principles 1 and 3 have held up. The Well-Formedness Condition has not: the total association effects are now language-specific rules.',
+ ['','The one-to-one left-to-right convention has proved resilient, apart from a few right-to-left cases.','Association lines still may not cross.']);
+const Q20=Q('c14q20','What does Meeussen\u2019s law do?',
+ ['It deletes the second of two adjacent H tones','It inserts a default L','It moves an H one syllable to the right'],0,
+ 'H becomes nothing after H. In Shona, ng\u00e1-t\u00e9ng-\u00e9s-\u00e1 loses the second H, and three syllables are left without a tone.',
+ ['','Default L applies afterwards, to the syllables the deletion leaves empty.','Nothing moves; a tone is deleted.']);
+const Q21=Q('c14q21','Why do the syllables left empty by Meeussen\u2019s law get L?',
+ ['Because L is the default tone in a bitonal language','Because the deleted H spreads back onto them','Because they copy the preceding syllable'],0,
+ 'They do not reassociate to the surviving H: that would make the law vacuous. They are supplied with L by default.',
+ ['','Reassociation would undo the effect the law was introduced to produce.','Copying is not the mechanism; the default is.']);
+const Q22=Q('c14q22','What is commonly thought to trigger downstep?',
+ ['A preceding floating L, an L associated with no syllable','A following H','A stressed syllable'],0,
+ 'The floating L lowers the pitch of the following H or Hs without turning them into Ls, so the tonal contrasts survive.',
+ ['','Downstep is a lowering before a following H, not a raising.','Stress and downstep are independent here.']);
+const Q23=Q('c14q23','Tiv has a form y\u00e9v\u00e9s\u00e9e with a final L. What does that show?',
+ ['That the recent-past H does not spread, so the Well-Formedness Condition cannot be universal','That the final syllable is extrametrical','That Tiv has no tones on final syllables'],0,
+ 'If the Well-Formedness Condition held, the H would spread and give *y\u00e9v\u00e9s\u00e9. The language supplies L by default instead.',
+ ['','Extrametricality is a metrical device, not a tonal one.','Tiv final syllables do carry tone; the question is which tone.']);
+
+
+const Q24=Q('c14q24','In a long utterance, what do the small stressless function words carry?',
+ ['No word tone of their own','A word tone on their only syllable','The phrase tone'],0,
+ 'They are clitics. Word tones attach to the stressed syllable of each word, and a clitic has none, so the tune passes over them.',
+ ['','Only the content words in the sample carry word tones.','The phrase tone attaches after the last word tone, not to every clitic.']);
+
+/* practice */
+const P1=Q('c14p1','lampoon has final stress. Where do the two tones of the statement tune go?',
+ ['Both on the final syllable','H on the first syllable, L on the last','H on the stressed syllable, L on the syllable before it'],0,
+ 'The first tone seeks the stressed syllable and the second seeks the last syllable. In lampoon they are the same syllable, so the tones converge.',
+ ['','The first tone follows stress, which is final here.','The second tone goes to the right edge, not to the left.']);
+const P2=Q('c14p2','Which tone type associates to the stressed syllable of a word?',
+ ['The word tone','The phrase tone','The boundary tone'],0,
+ 'The word tone, and specifically its starred, dominant member, anchors on the main-stressed syllable. That is what makes intonation evidence for stress.',
+ ['','The phrase tone goes shortly after the word tone.','The boundary tone goes to the edge of the domain.']);
+const P3=Q('c14p3','atam\u00e1-ga \u2018head\u2019 surfaces as LHHL. Where is the accent?',
+ ['On the third syllable','On the second syllable','Nowhere: the word is accentless'],0,
+ 'H* sits on the accented syllable and spreads leftwards, giving L H H; the final syllable takes the L that follows the accent.',
+ ['','A second-syllable accent gives LHLL, as in kokoro-ga \u2018heart\u2019.','An accentless word gives LHHH, as in nezumi-ga \u2018mouse\u2019.']);
+const P4=Q('c14p4','Why does the book leave the Shona suffixes toneless in the lexicon?',
+ ['Because they have no fixed tone, and one entry plus association is more economical','Because they never carry a tone','Because their tone is predictable from the stem\u2019s meaning'],0,
+ 'Setting up a separate entry for each tonal variant would duplicate the suffix and hide the fact that its tone depends on its neighbour.',
+ ['','They surface with H after a H stem and with L after a L stem.','Meaning plays no part; the neighbouring tone does.']);
+const P5=Q('c14p5','In Tiv, which tense is marked by a floating L prefix?',
+ ['The general past','The recent past','Neither: both are marked by suffixes'],0,
+ 'The recent past is a purely tonal H in second position; the general past is a floating L prefix, whose effect is the downstep written with !.',
+ ['','The recent past is marked by an H, not by a floating tone.','The book argues specifically that the general past marker is a prefix.']);
+const P6=Q('c14p6','A language where a change of tone marks past versus present is using tone',
+ ['morphologically','to mark sentence boundaries','paralinguistically'],0,
+ 'Tone can carry morphology, as in Tiv, where the tense difference is a difference in tonal makeup, much as English uses a suffix.',
+ ['','Boundary marking is the job of boundary tones in intonation.','Paralinguistic uses are outside language proper, such as a wider pitch range when excited.']);
+
+/* ================= chapter 14 · Tonal Phonology ================= */
+
+const B=(cap,say,rows,gap)=>board({cap,say,rows,gap});
+
+const SECTIONS=[
+{title:'What stress is',steps:[
+ B('Where we are','Chapter fourteen, Tonal Phonology. Three chapters of stress, and we still have not said what stress actually is. We have been leaning on words like prominence.',[
+  {t:'Three chapters of stress, and no definition yet.',k:'plain'},
+  {t:'We have been saying <b>prominence</b> or <b>salience</b> and moving on.',k:'plain'}]),
+ B('The segmental clues are indirect','The segmental effects are indirect, and the correlation is not perfect. Raccoon has a full vowel with no stress. Distinguish has a reduced-looking vowel under stress. Tenacious has an aspirated stop where there is no stress.',[
+  {tag:'a',t:'<b>raccoon</b>: a full vowel, and no stress.',k:'bad'},
+  {tag:'b',t:'<b>distinguish</b>: a reduced-looking vowel, and stress.',k:'bad'},
+  {tag:'c',t:'<b>tenacious</b>: an aspirated stop, and no stress.',k:'bad'},
+  {t:'None of these is a reliable test on its own.',k:'plain'}]),
+ B('Pitch can be measured','Pitch is a different matter. It can be measured. So intonation gives a direct test for where stress falls, and by implication for whether it exists at all.',[
+  {t:'Intonation is direct, and it is measurable.',k:'ok'},
+  {t:'That is the diagnostic this chapter uses.',k:'ok'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q1]})
+]},
+{title:'Tunes',steps:[
+ {type:'stage',cap:'Ask someone <i>Are you ready?</i> and they answer <i>yes</i>. The word can fall in pitch: agreement, or disagreement. The tune carries the meaning, not the word.',
+  say:'Ask someone, are you ready, and they answer yes. The word can fall in pitch: agreement, or disagreement. The tune carries the meaning, not the word.',
+  spec:S(R([tl('a','yes','mod',1.6)],'falling: yes, I am coming'))},
+ {type:'widget',cap:'Three common tunes',say:'Three common tunes on the same word. Falling for a statement. Rising for incompleteness: yes, but I am surprised you asked. Falling then rising for yes, but. The word stays the same; the melody changes.',
+  build(box){
+    const row=el('div','mgs');
+    [['falling','statements: agreement or disagreement',[[0,.86],[1,.2]]],
+     ['rising','incompleteness: but I am surprised you asked',[[0,.22],[1,.9]]],
+     ['fall-rise','yes, but...',[[0,.85],[.5,.25],[1,.8]]]].forEach(([n,m,pts])=>{
+      const c=el('div','mgc');c.append(el('p','mgl',n));
+      c.append(curve({pts,lab:'yes',alt:'The word yes with a '+n+' tune'}));
+      c.append(el('p','gl',m));row.append(c);});
+    box.append(row);
+  }},
+ B('What a tune is','So a tune is a melody made of a pitch pattern, and each tune conveys a meaning that is often hard to express in ordinary words. That difficulty is the functional reason intonation exists.',[
+  {t:'A <b>tune</b> is a melody: a pattern of pitch.',k:'plain'},
+  {t:'Each tune carries a meaning, often one words cannot easily give.',k:'plain'},
+  {t:'That gap is why intonation is there at all.',k:'ok'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q2]})
+]},
+{title:'Mechanics',steps:[
+ B('Voice, and pitch','Voice is the vibration of the vocal folds, set going by the air from the lungs. The thickness of the folds sets the pitch. Thick folds give a lower note, like the thick strings of a guitar.',[
+  {tag:'thick',t:'folds give a <b>lower</b> pitch',k:'plain'},
+  {tag:'thin',t:'folds give a <b>higher</b> pitch',k:'plain'},
+  {t:'We cannot drive the folds directly: the airflow does the work.',k:'plain'}]),
+ B('Intonation is modulated pitch','Intonation is simply modulated pitch. Different patterns of modulation are different tunes. English intonation is a complex area, so the chapter keeps to the essentials.',[
+  {t:'<b>Intonation</b> equals modulated pitch.',k:'plain'},
+  {t:'Different modulations are different tunes.',k:'plain'},
+  {t:'English is complex, so we keep to the essentials.',k:'plain'}]),
+ B('Two levels instead of seven','The rising and falling lines are shorthand, like phonetic symbols. The real substance of a tune is pitch levels: H and L. A scale with two notes instead of seven.',[
+  {tag:'H',t:'high',k:'plain'},
+  {tag:'L',t:'low',k:'plain'},
+  {t:'The one general requirement: H is realised above L.',k:'ok'}]),
+ B('What lies outside intonation','Pitch also does paralinguistic work. Excitement widens the range. Boredom compresses it and lowers the high tones. That is expression rather than language, so it lies outside intonation.',[
+  {t:'Excited: a wider pitch range, faster speech.',k:'plain'},
+  {t:'Bored: a narrower range, and the Hs come down.',k:'plain'},
+  {t:'Paralinguistic, so outside language proper.',k:'plain'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q3]})
+]},
+{title:'The tone tier',steps:[
+ B('A tier of its own','H and L are not written inside the word. They sit on a tier of their own, the tone tier, and the elements H and L are called tones.',[
+  {tag:'H',t:'on the <b>tone tier</b>',k:'plain'},
+  {tag:'L',t:'on the <b>tone tier</b>',k:'plain'},
+  {t:'Association lines tie them to the material below.',k:'plain'}]),
+ {type:'widget',cap:'yes, on two tiers',say:'The same falling tune on yes. The tone tier carries H then L, and association lines tie both of them to the vowel. The contour is not a separate object: it is what those two tones sound like when they are realised one after the other.',
+  build(box){box.append(TF({syls:['yes'],tones:[{t:'H',x:-0.24},{t:'L',x:0.24}],assoc:[[0,0],[1,0]],tlab:'tone',slab:'word',alt:'The word yes with H and L associated to its vowel'}));}},
+ B('Strictly, the skeleton','Strictly speaking, tones associate to the skeletal slot of the nuclear vowel, and the skeleton is the spine that distributes every tier. The chapter keeps the simpler picture.',[
+  {t:'The <b>skeleton</b> is the spine: every tier hangs off it.',k:'plain'},
+  {t:'Tones attach to the slot of the nuclear vowel.',k:'plain'}]),
+ B('Why a contour is a by-product','This is why a contour is a phonetic by-product. The targets are the tones. The gliding pitch is what a speaker produces when a high target is followed by a low one inside a single short vowel.',[
+  {t:'The targets are the two tones, not the glide.',k:'plain'},
+  {t:'The glide is what the articulators do in the time available.',k:'plain'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q4]})
+]},
+{title:'Tone and stress',steps:[
+ B('The question polysyllables raise','Polysyllables raise the question. Fortunately, undoubtedly, kangaroo. Do the tones converge on the first syllable, on the last, or spread in order?',[
+  {t:'<b>fortunately</b>: four syllables.',k:'plain'},
+  {t:'<b>undoubtedly</b>: four syllables, stress second.',k:'plain'},
+  {t:'<b>kangaroo</b>: three syllables, stress last.',k:'plain'},
+  {t:'Where do the two tones land?',k:'plain'}]),
+ {type:'widget',cap:'The statement tune, word by word',say:'Look at the statement tune on three words. On fortunately the high tone sits on the stressed first syllable and the low on the last. On undoubtedly the high sits on the stressed second syllable and the low on the last. On kangaroo, whose stress is final, the two tones converge on the final syllable.',
+  build(box){
+    const row=el('div','mgs');
+    [['fortunately',['for','tu','nate','ly'],[0],[3]],
+     ['undoubtedly',['un','doubt','ed','ly'],[1],[3]],
+     ['kangaroo',['kan','ga','roo'],[2],[2]]].forEach(([w,syls,hi,lo])=>{
+      const c=el('div','mgc');c.append(el('p','mgl',w));
+      const tones=[{t:'H',x:hi[0]-0.18},{t:'L',x:lo[0]+0.18}];
+      c.append(TF({syls,tones,assoc:[[0,hi[0]],[1,lo[0]]],stress:hi,tlab:'tone',alt:'Tone association in '+w}));
+      row.append(c);});
+    box.append(row);
+    box.append(el('p','gl','H on the stressed syllable, L on the last syllable'));
+  }},
+ B('The pattern is uniform','The pattern is uniform. The second tone associates to the last syllable of the word, and the first tone to the syllable that carries the main stress, wherever that happens to be.',[
+  {tag:'H',t:'goes to the <b>main-stressed</b> syllable',k:'plain'},
+  {tag:'L',t:'goes to the <b>last</b> syllable',k:'plain'},
+  {t:'Position in the word does not matter.',k:'ok'}]),
+ {type:'widget',cap:'More words, same anchors',say:'The same holds across a longer sample: congratulations, derisory, juvenile, lampoon, presidency, residential. Whatever the position of the stress and whatever the length of the word, the first tone finds the stressed syllable and the second finds the last one.',
+  build(box){deriv(box,{head:['word','stress','first tone','second tone'],rows:[
+    ['congratulations','5th (la)','H on la','L on final'],
+    ['derisory','2nd (ri)','H on ri','L on final'],
+    ['juvenile','1st (ju)','H on ju','L on final'],
+    ['lampoon','final','H on final','L on final'],
+    ['presidency','1st (pre)','H on pre','L on final'],
+    ['residential','3rd (den)','H on den','L on final']]});}},
+ B('This is evidence that stress is real','This is strong evidence that stress is real. Pitch is measurable, so the syllables that anchor the tone can be tested instrumentally rather than judged by ear.',[
+  {t:'The stressed syllable is the anchor, wherever it sits.',k:'ok'},
+  {t:'Pitch can be measured, so the test is instrumental.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q5,Q6]})
+]},
+{title:'The syllables in between',steps:[
+ B('The leftovers','The toneless syllables to the left of the stress need an answer. Nobody speaks like a robot, so every syllable comes out with some pitch.',[
+  {t:'In <b>fortunately</b>, what happens to the syllables before the H?',k:'plain'},
+  {t:'Every syllable is intonated somehow.',k:'plain'}]),
+ B('M by default','Initial syllables with no tone are pronounced at a pitch between the two levels, written M, for mid. M is widely found across languages. In a handful, it splits into a high mid and a mid proper.',[
+  {tag:'H',t:'high',k:'plain'},
+  {tag:'M',t:'mid, supplied by <b>default</b>',k:'ok'},
+  {tag:'L',t:'low',k:'plain'}]),
+ B('Interpolation in the middle','Medial syllables between two tones get neither spreading nor a default. The pitch glides from the left tone to the right one over the empty space. That is interpolation.',[
+  {t:'Intonational tones do not spread, or hardly ever.',k:'plain'},
+  {t:'No default is supplied in the middle either.',k:'plain'},
+  {t:'The pitch slides from the left tone to the right one.',k:'ok'}]),
+ {type:'widget',cap:'Interpolation in a contour',say:'Here is the same fact as a pitch contour. The pitch is high at the first tone, low at the second, and it slides smoothly across the syllables in between, with no separate target for them.',
+  build(box){
+    box.append(curve({pts:[[0,.88],[0.55,.5],[1,.16]],dots:[[0,.88,'H'],[1,.16,'L']],lab:'for.tu.nate.ly',alt:'A pitch contour falling smoothly from H to L across a word'}));
+    box.append(el('p','gl','no separate target for the toneless syllables: the pitch slides'));
+  }},
+ Kit.quiz({cap:'Two quick checks',qs:[Q7,Q8]})
+]},
+{title:'Three kinds of tone',steps:[
+ B('The tune was simplified','The tune has been simplified. A statement is not just H followed by L. It contains three kinds of tone: a word tone, a phrase tone and a boundary tone.',[
+  {tag:'H*L',t:'the simplification',k:'plain'},
+  {tag:'H*L\u0304L%',t:'the full representation',k:'ok'}]),
+ {type:'widget',cap:'undoubtedly, in full',say:'Undoubtedly, in the full statement representation. High star on the stressed syllable, the phrase tone on the next syllable, and the boundary tone on the final one.',
+  build(box){box.append(TF({syls:['un','doubt','ed','ly'],tones:[{t:'H*',x:1},{t:'L\u0304',x:2},{t:'L%',x:3}],assoc:[[0,1],[1,2],[2,3]],stress:[1],tlab:'tone',slab:'word',alt:'Word tone, phrase tone and boundary tone on undoubtedly'}));}},
+ B('Each type has a job','Each type has a job. The boundary tone attaches at the edge of the domain. The word tone attaches to the stressed syllable. The phrase tone attaches shortly after the word tone, or to the same material if there is none.',[
+  {tag:'H*',t:'<b>word tone</b>: on the stressed syllable',k:'plain'},
+  {tag:'L\u0304',t:'<b>phrase tone</b>: just after the word tone',k:'plain'},
+  {tag:'L%',t:'<b>boundary tone</b>: at the edge of the domain',k:'plain'}]),
+ B('Complex word tones','A word tone can be a single tone or a pair: H*, L*, H*+L, H+L*, L*+H, L+H. The asterisk marks the dominant member, and that is the member that takes the stressed syllable.',[
+  {tag:'H*',t:'a simple word tone',k:'plain'},
+  {tag:'H*+L',t:'two tones, the starred one dominant',k:'plain'},
+  {t:'All six are possible word tones in English.',k:'plain'}]),
+ B('The nuclear tone','The last word tone, the phrase tone and the boundary tone together carry the main load of the tune. The sequence has its own name: the nuclear tone.',[
+  {t:'Last word tone, plus phrase tone, plus boundary tone.',k:'ok'},
+  {t:'That complex is the <b>nuclear tone</b>.',k:'ok'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q9,Q10,Q11]})
+]},
+{title:'Sentences',steps:[
+ B('One utterance, one nuclear tone','Real utterances are longer. The dark clouds in the sky threaten imminent rain can carry the same statement tune, and its nuclear tone sits on the last word.',[
+  {t:'The same three tone types, across a whole utterance.',k:'plain'},
+  {t:'The nuclear tone lands at the right edge.',k:'plain'}]),
+ {type:'widget',cap:'Prenuclear tones across an utterance',say:'Here is the full structure. Every word\u2019s stressed syllable takes a word tone. The small function words are clitics and take none. The phrase tone lands on mi, and the boundary tone on the last syllable.',
+  build(box){box.append(TF({W:380,syls:['dark','clouds','sky','threa','ten','rain','im','mi','nence'],tones:[{t:'H*',x:0},{t:'H*',x:1},{t:'H*',x:2},{t:'H*',x:4},{t:'H*',x:5},{t:'H*',x:6},{t:'L\u0304',x:7},{t:'L%',x:8}],assoc:[[0,0],[1,1],[2,2],[3,4],[4,5],[5,6],[6,7],[7,8]],tlab:'tone',alt:'Word tones on each stressed syllable, then phrase and boundary tones'}));}},
+ B('Prenuclear choice, nuclear variety','Prenuclear tones can be swapped for nuance. An L* instead of H* gives a different colouring. But the combinations before the nucleus are limited, compared with the variety available in the nuclear tone itself.',[
+  {t:'Before the nucleus: a few options.',k:'plain'},
+  {t:'In the nucleus: many more.',k:'ok'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q24]})
+]},
+{title:'Tone languages',steps:[
+ B('Stress, in one line','We can now say what stress is. It is rhythmic prominence, formally greater column height in the grid, and it shows up in intonation, in vowel reduction, in aspiration. Tone has other uses besides intonation.',[
+  {t:'Stress equals rhythmic prominence.',k:'plain'},
+  {t:'Formally: greater column height in the grid.',k:'plain'},
+  {t:'Its effects: intonation, vowel reduction, aspiration.',k:'plain'}]),
+ {type:'widget',cap:'One string, four words',say:'Mandarin Chinese. The same segmental string, four different tones, four unrelated words. Nothing in the consonants or the vowels keeps them apart.',
+  build(box){deriv(box,{head:['tone','movement','word'],rows:[
+    ['level','\u2014','sh\u016b \u2018write\u2019'],
+    ['rising','\u2197','sh\u00fa \u2018sorghum\u2019'],
+    ['falling','\u2198','sh\u00f9 \u2018technique\u2019'],
+    ['dipping','\u2198\u2197','sh\u01d4 \u2018category\u2019']]});}},
+ B('Two kinds of language','In a tone language, tones differentiate lexical entries. In a stress-and-intonation language like English, tones give the functional or emotional meaning of the utterance, not of the individual word.',[
+  {tag:'tone',t:'the melody belongs to the <b>word</b>',k:'plain'},
+  {tag:'stress',t:'the melody belongs to the <b>utterance</b>',k:'plain'}]),
+ B('Tone as morphology','Tone can also carry morphology. In Tiv, the general past and the recent past of the verb refuse differ only in their tonal makeup: vende with a high tone on the first syllable, against vende with a high tone on the last.',[
+  {tag:'v\u00e9nde',t:'general past',k:'plain'},
+  {tag:'vend\u00e9',t:'recent past: tone alone marks the tense',k:'ok'},
+  {t:'English would use a suffix here; Tiv uses a tone.',k:'plain'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q12,Q13]})
+]},
+{title:'Pitch accent: Japanese',steps:[
+ B('A third type','Japanese is neither type. It is a pitch accent language. Each word is associated with one fixed tonal melody, which in Tokyo Japanese is low, high, low, with the outer tones present only when the circumstances allow.',[
+  {t:'Not a tone language, not stress-and-intonation.',k:'plain'},
+  {t:'One fixed melody per word.',k:'ok'},
+  {t:'In Tokyo Japanese: (L) H (L).',k:'plain'}]),
+ {type:'widget',cap:'Minimal pairs in Tokyo Japanese',say:'Minimal pairs. Hashi with high-low-low means chopsticks; hashi with low-high-low means bridge. Mochi, ima, mushi, shiro, tsuyu, tabi and ame all work the same way: same segments, different melody, different word.',
+  build(box){deriv(box,{head:['melody','word','meaning'],rows:[
+    ['HL','hashi','chopsticks'],['LH','hashi','bridge'],
+    ['HL','mochi','birdlime'],['LH','mochi','durability'],
+    ['HL','shiro','white'],['LH','shiro','castle'],
+    ['HL','tsuyu','dew'],['LH','tsuyu','rainy season']]});}},
+ B('Why that is not English','This is what separates Japanese from English. In English, the same word would simply have a statement reading and a question reading. In Japanese the melody belongs to the word itself.',[
+  {t:'English: the tune changes, the word does not.',k:'plain'},
+  {t:'Japanese: a different melody is a different word.',k:'ok'}]),
+ {type:'widget',cap:'Three melodies with a particle',say:'Add the particle ga and three melodies appear: high-low-low for chopsticks and birdlime, low-high-low for bridge and durability, low-high-high for edge and rice cake. A fourth, high-low-high, does not occur and cannot.',
+  build(box){const row=el('div','mgs');
+    [['HLL',['H','L','L']],['LHL',['L','H','L']],['LHH',['L','H','H']]].forEach(([n,m])=>{
+      const c=el('div','mgc');c.append(el('p','mgl',n));
+      c.append(TF({syls:['ha','shi','ga'],tones:m.map((t,i)=>({t,x:i})),assoc:[[0,0],[1,1],[2,2]],tlab:'tone',alt:n+' melody'}));row.append(c);});
+    box.append(row);
+    box.append(el('p','gl','HLH does not occur'));}},
+ B('Six assumptions','Six assumptions generate all of this. The lexical melody is a floating low tone followed by a high star, with the high star on the accented syllable. With no accent, the high star takes the last vowel. It spreads leftwards. A tone bearer supports one tone. Leftovers get low by default. An unassociated low tone deletes at the end.',[
+  {t:'1. The melody is L"H*, H* on the accented syllable.',k:'plain'},
+  {t:'2. With no accent, H* takes the last vowel.',k:'plain'},
+  {t:'3. H* spreads leftwards.',k:'plain'},
+  {t:'4. One tone per bearer; 5. leftovers get L; 6. a stray L" deletes.',k:'plain'}]),
+ {type:'widget',cap:'mochi-ga, three ways',say:'Now the derivations. For birdlime the accent is on the first syllable: the high star takes it, the floating low has nothing to attach to and deletes, and the rest get low, giving high-low-low. For durability the accent is on the second syllable: the low goes on the first, the high on the second, and the last gets low, giving low-high-low. For rice cake there is no accent: the high star takes the last vowel and spreads left, giving low-high-high.',
+  build(box){FIG.msteps({cap:'Three words, one machinery',gap:1500,figs:[
+    {t:'Birdlime: the accent is on the first syllable.',tier:{syls:['mo','chi','ga'],tones:[{t:'L"',x:-0.4},{t:'H*',x:0}],assoc:[[1,0]],tlab:'tone',note:'accent on the first'}},
+    {t:'The rest get L by default, and the floating L" deletes: HLL.',tier:{syls:['mo','chi','ga'],tones:[{t:'H*',x:0},{t:'L',x:1},{t:'L',x:2}],assoc:[[0,0],[1,1],[2,2]],tlab:'tone',note:'HLL'}},
+    {t:'Durability: the accent is on the second syllable, so L" associates to the first.',tier:{syls:['mo','chi','ga'],tones:[{t:'L"',x:0},{t:'H*',x:1},{t:'L',x:2}],assoc:[[0,0],[1,1],[2,2]],tlab:'tone',note:'LHL'}},
+    {t:'Rice cake: no accent, so H* takes the last vowel and spreads leftwards, giving LHH.',tier:{syls:['mo','chi','ga'],tones:[{t:'L',x:0},{t:'H*',x:2}],assoc:[[0,0],[1,1],[1,2]],tlab:'tone',note:'LHH'}}]}).build(box);}},
+ B('Sixteen contours, four in Japanese','Count the possibilities. With two tones and four syllables a Chinese-type system allows sixteen contours. Japanese shows four: accent on the first, second or third syllable, or none. That limitation is principled, not arbitrary.',[
+  {t:'A Chinese-type system: sixteen contours for four syllables.',k:'plain'},
+  {t:'Japanese: HLLL, LHLL, LHHL, LHHH.',k:'ok'},
+  {t:'Accent on the first, second or third syllable, or none.',k:'ok'}]),
+ B('The European pitch accents differ','The European languages often called pitch accent, such as Swedish, Norwegian, Lithuanian and Serbo-Croatian, are different again. They have full intonation. Japanese and the tone languages keep intonation simple, because a full melody would distort the tones.',[
+  {t:'Swedish, Lithuanian: a full intonation system.',k:'plain'},
+  {t:'Japanese, tone languages: intonation kept simple.',k:'plain'},
+  {t:'A wide pitch range for questions is typical.',k:'plain'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q14,Q15,Q16]})
+]},
+{title:'Association',steps:[
+ B('Five melodies in Mende','The autosegmental apparatus was built for the tone languages of Africa. In Mende the melodies are high, low, high-low, low-high and low-high-low, and they turn up whatever the number of syllables in the word.',[
+  {t:'Melodies: H, L, HL, LH, LHL.',k:'plain'},
+  {t:'The syllable count does not change the melody.',k:'ok'}]),
+ {type:'widget',cap:'Melodies against syllable counts',say:'Three Mende words. Hawama has one high tone and three syllables, so the tone spreads. Mba has three tones and one syllable, so they are dumped. Fande has low-high and two syllables, one tone each.',
+  build(box){const row=el('div','mgs');
+    [['hawama \u2018waistline\u2019',['ha','wa','ma'],[{t:'H',x:0},{t:'H',x:1},{t:'H',x:2}],[[0,0],[0,1],[0,2]]],
+     ['mba \u2018companion\u2019',['mba'],[{t:'L',x:-0.3},{t:'H',x:0},{t:'L',x:0.3}],[[0,0],[1,0],[2,0]]],
+     ['fande \u2018cotton\u2019',['fan','de'],[{t:'L',x:0},{t:'H',x:1}],[[0,0],[1,1]]]].forEach(([w,syls,tones,assoc])=>{
+      const c=el('div','mgc');c.append(el('p','mgl',w));
+      c.append(TF({syls,tones,assoc,tlab:'tone',alt:'Tone association in '+w}));row.append(c);});
+    box.append(row);}},
+ B('Spread, or dump','So if syllables outnumber tones, the last tone spreads onto the vacant syllables. If tones outnumber syllables, the surplus is dumped on the final syllable. Either way the whole melody is realised.',[
+  {tag:'more syllables',t:'the last tone <b>spreads</b>: hawama',k:'plain'},
+  {tag:'more tones',t:'the surplus is <b>dumped</b> on the final syllable: mba',k:'plain'}]),
+ B('Three original principles','These facts were captured by three principles. Associate tones and syllables one to one, from left to right. At every stage, all syllables and all tones are associated. And association lines may not cross.',[
+  {tag:'1',t:'<b>Association Convention</b>: one to one, left to right',k:'plain'},
+  {tag:'2',t:'<b>Well-Formedness Condition</b>: nothing left unassociated',k:'plain'},
+  {tag:'3',t:'<b>No-Crossing</b>: association lines may not cross',k:'plain'}]),
+ B('Which principle failed','Principles one and three have held up, apart from a few cases of right-to-left association. Principle two has not. The total association effects are now language-specific rules, not a universal condition.',[
+  {tag:'1 and 3',t:'still standing',k:'ok'},
+  {tag:'2',t:'abandoned',k:'bad'}]),
+ B('The pressure from Shona','Shona shows the pressure. The suffixes es, er and a appear with high tone after some stems and low after others. Setting up a separate lexical entry for each variant would duplicate them, and hide the fact that they have no fixed tone.',[
+  {tag:'H',t:'t\u00e9ng-\u00e9s-\u00e1 \u2018sell\u2019',k:'plain'},
+  {tag:'L',t:'\u00e8r\u00e8ng-\u00e8s-\u00e0 \u2018make read\u2019',k:'plain'},
+  {t:'The suffix itself has no tone of its own.',k:'ok'}]),
+ B('Leave them toneless','Leave the suffixes toneless, and association does the work: the suffix takes the tone of its neighbour. But after the prefix nga, meaning could, only low tones show up, even on a stem that carries a high tone.',[
+  {t:'Toneless suffixes take the neighbouring tone.',k:'plain'},
+  {t:'After <b>ng\u00e1</b>: only low tones, even on a H stem.',k:'bad'}]),
+ B('The OCP and Meeussen\u2019s law','The Obligatory Contour Principle explains it. Similar adjacent elements are disfavoured. Two adjacent high tones violate it, so Meeussen\u2019s law deletes the second: high becomes nothing after high.',[
+  {tag:'H H',t:'an OCP violation',k:'bad'},
+  {tag:'H \u2205',t:'Meeussen\u2019s law: delete the second H',k:'ok'}]),
+ {type:'widget',cap:'One deletion, three syllables',say:'Watch what one deletion does. Nga, teng, es, a carries four high tones; the law removes the second, and because tones and syllables are not in one-to-one correspondence, three syllables are left with no tone at all. They take low by default, and they do not reassociate to the surviving high: if they did, the law would have no effect.',
+  build(box){FIG.msteps({cap:'ng\u00e1-t\u00e9ng-\u00e9s-\u00e1',gap:1500,figs:[
+    {t:'Four syllables, and a high tone on each: an OCP violation.',tier:{syls:['nga','teng','e','sa'],tones:[{t:'H',x:0},{t:'H',x:1},{t:'H',x:2},{t:'H',x:3}],assoc:[[0,0],[1,1],[2,2],[3,3]],tlab:'tone',note:'HHHH'}},
+    {t:'Meeussen\u2019s law deletes the second H.',tier:{syls:['nga','teng','e','sa'],tones:[{t:'H',x:0},{t:'H',x:1,dash:true},{t:'H',x:2},{t:'H',x:3}],assoc:[[0,0],[2,2],[3,3]],tlab:'tone',note:'H \u2205 H H'}},
+    {t:'Three syllables are left without a tone; they take the default L.',tier:{syls:['nga','teng','e','sa'],tones:[{t:'H',x:0},{t:'L',x:1},{t:'L',x:2},{t:'L',x:3}],assoc:[[0,0],[1,1],[2,2],[3,3]],tlab:'tone',note:'one H, three Ls'}}]}).build(box);}},
+ Kit.quiz({cap:'Five quick checks',qs:[Q17,Q18,Q19,Q20,Q21]})
+]},
+{title:'Floating tones',steps:[
+ B('Tones with no segments','Some lexemes are purely tonal, with no segments of their own. Their behaviour can break the Well-Formedness Condition outright, which is further reason to give it up as a universal principle.',[
+  {t:'A morpheme can be a tone and nothing else.',k:'plain'},
+  {t:'A <b>floating</b> tone has no syllable to attach to.',k:'plain'}]),
+ {type:'widget',cap:'Tiv, recent past',say:'The recent past in Tiv. Ongo, heard. Yevse, fled. Vende, refused. The first tone varies between the two sets, the second syllable is always high, and a third syllable, if there is one, is low.',
+  build(box){deriv(box,{head:['word','first','second','third'],rows:[
+    ['\u00f3ng\u00f3 \u2018heard\u2019','H','H','\u2014'],
+    ['y\u00e9v\u00e9s\u00e8 \u2018fled\u2019','H','H','L'],
+    ['v\u00e8nd\u00e9 \u2018refused\u2019','L','H','\u2014']]});}},
+ B('H is the recent-past marker','So a high tone in second position is the recent-past marker, a purely tonal morpheme. A third syllable gets low by default, not by spreading. The spreading prediction, with a high on the final syllable, does not occur.',[
+  {t:'Recent past: an <b>H</b> in second position.',k:'ok'},
+  {t:'A third syllable gets <b>L by default</b>, not by spreading.',k:'plain'},
+  {t:'Spreading would give a high on the final syllable. It does not.',k:'bad'}]),
+ {type:'widget',cap:'Tiv, general past',say:'The general past. The second syllable is now low throughout, and the forms that begin with a vowel carry an initial downstep mark. That mark is the clue.',
+  build(box){deriv(box,{head:['word','first','second','third'],rows:[
+    ['l\u00fangw\u00e0 \u2018heard\u2019','!H','L','\u2014'],
+    ['ly\u00e8v\u00e8s\u00e8 \u2018fled\u2019','!H','L','L'],
+    ['v\u00e8nd\u00e8 \u2018refused\u2019','L','L','\u2014']]});}},
+ B('Downstep','A downstep realises the following high tone or tones at a lower pitch than the preceding ones, without turning them into lows. It is commonly triggered by a floating low tone, a low with no syllable of its own.',[
+  {t:'The following H comes out lower, but is still an H.',k:'plain'},
+  {t:'The usual trigger: a <b>floating L</b>.',k:'plain'}]),
+ B('A floating L prefix','So the general past is a floating low prefix. It downsteps the lexical high of yevese. In vende there is nothing to downstep, because the stem tone is also low. The lows elsewhere are the default.',[
+  {tag:'L + H',t:'the H is downstepped',k:'plain'},
+  {tag:'L + L',t:'no downstep',k:'plain'},
+  {t:'The other lows are supplied by default.',k:'plain'}]),
+ B('One question left','One question is left. Why does the floating low not simply associate to the first syllable, which would create a falling contour and pre-empt the downstep? Answering that needs the cycle, which is the next chapter.',[
+  {t:'Why not associate the floating L?',k:'plain'},
+  {t:'Chapter fifteen answers it: the cycle.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q22,Q23]})
+]},
+{title:'Practice',steps:[
+ B('Two exercises from the book','Two data sets are left as exercises, as the book leaves them. Margi adds a suffix to nouns and the melody of the suffixed form changes. Ci-Ruri marks one vowel of the stem, and the surface tone moves to the penult or to the following syllable.',[
+  {tag:'Margi',t:'sal plus ari gives salari. Derive the melody of the suffixed form.',k:'plain'},
+  {tag:'Ci-Ruri',t:'oku tem a surfaces with the tone on the penult. Show how the tone moves.',k:'plain'},
+  {t:'Neither is analysed here, because the book leaves both to you.',k:'plain'}]),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P4,P5,P6]}),
+ Kit.summary([
+  'Stress is rhythmic prominence, and intonation makes it measurable: the first tone anchors on the stressed syllable, the second on the last.',
+  'A tune has word, phrase and boundary tones; the nuclear tone at the right edge carries the main load.',
+  'In tone languages the melody belongs to the word, and in pitch accent languages each word has one fixed melody.',
+  'Autosegmental association, the OCP and Meeussen\u2019s law handle spreading, dumping and deletion; a floating L explains downstep.']),
+ Kit.finish({n:14,title:'Tonal Phonology',ids:['c14q1','c14q2','c14q3','c14q4','c14q5','c14q6','c14q7','c14q8','c14q9','c14q10','c14q11','c14q12','c14q13','c14q14','c14q15','c14q16','c14q17','c14q18','c14q19','c14q20','c14q21','c14q22','c14q23','c14q24','c14p1','c14p2','c14p3','c14p4','c14p5','c14p6'],next:'../ch15/index.html'})
+]}
+];
+
+Kit.run({n:14,title:'Tonal Phonology',sections:SECTIONS});
+
+window.__SECTIONS=SECTIONS;
+
+</script>
+</body>
+</html>

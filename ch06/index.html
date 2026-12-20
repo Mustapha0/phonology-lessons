@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 6 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.chain span{font:600 15px var(--serif);padding:6px 10px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line)}
+.chain b{font:700 15px var(--ui);color:var(--muted)}
+.ipa{font:700 17px var(--serif)}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 6 · Phonological Processes Involving Vowel Features (Roca & Johnson 1999, ch. 6) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c6q1',q:'Which feature separates [i] from [y]?',
+ o:['[±back]','[±round]','[±ATR]'],a:1,
+ why:'Secondary cardinal vowels differ from the primary ones only in roundness: [i] is unround, [y] is round.',
+ no:['Both are front vowels, so [back] is the same.','','[ATR] separates mid pairs like [e] and [ɛ], not [i] and [y].']};
+const Q2={id:'c6q2',q:'What is a floating autosegment?',
+ o:['A vowel that moves between words','A feature left out of the lexical entry altogether','A feature in the lexical entry that is linked to no sound until the derivation'],a:2,
+ why:'In German and English, a floating [−back] is stored with the plural marker; it links to the root vowel and fronts it.',
+ no:['It is a feature, not a vowel, and it does not move between words.','Underspecified features are absent; a floating feature is present but unlinked.','']};
+const P1={id:'c6p1',q:'Why do we get altɯgen-ler and not *altɯgen-lar?',
+ o:['The plural suffix is always -ler','The vowel of -gen is prespecified [−back], and association lines may not cross','The root vowel is [−high]'],a:1,
+ why:'A [+back] from the root could not reach the suffix without crossing the prespecified [−back] of -gen, so the [−back] spreads instead.',
+ no:['It is not: after back roots it is -lar, as in saplar.','','Height is not what decides between -ler and -lar; backness is.']};
+const P2={id:'c6p2',q:'What does [±ATR] help to distinguish?',
+ o:['Mid-high from mid-low vowels, such as [e] and [ɛ]','Round from unround vowels','High from low vowels'],a:0,
+ why:'[+ATR] (advanced tongue root) marks the mid-high vowels and [−ATR] the mid-low ones.',
+ no:['','Roundness is the job of [±round].','Height is handled by [±high] and [±low].']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c6q3',q:'What does [−consonantal] pick out?',
+ o:['Vowels','Nasals','Fricatives'],a:0,
+ why:'[+consonantal] means a drastic constriction in the central oral passage, which is exactly what a vowel lacks.',
+ no:['','Nasals have a complete closure in the mouth.','Fricatives constrict the central passage enough to hiss.']};
+const Q4={id:'c6q4',q:'Why are both [±high] and [±low] needed?',
+ o:['Because there are three degrees of height, not two','Because [high] is a place feature','Because [low] applies only to consonants'],a:0,
+ why:'High, mid and low cannot be captured by one binary feature, so two features give the three combinations that occur.',
+ no:['','Height is a manner-like property of the tongue body.','[low] applies to vowels here.']};
+const Q5={id:'c6q5',q:'Can a vowel be [+high, +low]?',
+ o:['No: the body of the tongue cannot be raised and lowered at once','Yes, in central vowels','Yes, in diphthongs'],a:0,
+ why:'The combination is formally available but physically impossible, so it is ruled out.',
+ no:['','Central vowels are neither high nor low.','A diphthong is two targets in succession, not one impossible target.']};
+const Q6={id:'c6q6',q:'On which feature does [±round] depend?',
+ o:['[labial]','[dorsal]','[coronal]'],a:0,
+ why:'Rounding is a lip gesture, so [+round] sounds are necessarily [labial], and [−round] is the same feature with the other value.',
+ no:['','[dorsal] hosts the height and backness features.','[coronal] concerns the blade of the tongue.']};
+const Q7={id:'c6q7',q:'On which feature do [±high], [±low] and [±back] depend?',
+ o:['[dorsal]','[labial]','[radical]'],a:0,
+ why:'They capture movements of the body of the tongue, which is the dorsal articulator.',
+ no:['','[labial] hosts rounding.','[radical] hosts [±ATR].']};
+const Q8={id:'c6q8',q:'What does [+ATR] mark?',
+ o:['A forward movement of the tongue root, giving the mid-high vowels','A raised tongue body','A retracted tongue body'],a:0,
+ why:'Advancing the root enlarges the pharyngeal cavity, which changes the tube and gives the mid-high shade of a mid vowel.',
+ no:['','Height is [±high].','Backness is [±back].']};
+const Q9={id:'c6q9',q:'How many distinctive features define the sixteen cardinal vowels?',
+ o:['Five','Sixteen','Three'],a:0,
+ why:'Five features suffice: [high], [low], [back], [round] and [ATR].',
+ no:['','The sixteen vowels are defined by five features, not one each.','Three would not separate the mid pairs.']};
+const Q10={id:'c6q10',q:'How are central vowels analysed phonologically?',
+ o:['As unround back vowels','With a feature [+front]','As [+high, +low]'],a:0,
+ why:'Most current theories have no [+front], since central vowels are thought never to contrast with unround back vowels.',
+ no:['','The book notes that [+front] is not part of most current theories.','That combination is impossible.']};
+const Q11={id:'c6q11',q:'Which feature harmonizes in Turkish?',
+ o:['[±back]','[±high]','[±round]'],a:0,
+ why:'The values of [high] vary freely between root and suffix, but [back] is always uniform across the word.',
+ no:['','[high] varies: ip-in but el-in, and sap-ɯn but kɯz-ɯn.','Rounding plays no part in this harmony.']};
+const Q12={id:'c6q12',q:'Why is the suffix vowel left blank for [back] in the lexicon?',
+ o:['Because it is underspecified, and borrows the value from the root','Because the suffix has no vowel','Because Turkish has no [back] feature'],a:0,
+ why:'Underspecification is what lets the suffix vowel agree with whatever precedes it: the value is filled in by spreading.',
+ no:['','The suffixes have vowels: -in, -ɯn, -ler, -lar.','[back] is the very feature that harmonizes.']};
+const Q13={id:'c6q13',q:'Does [±high] harmonize in Turkish?',
+ o:['No: the genitive is always [+high], the plural always [−high]','Yes, it copies the root','Only in monosyllables'],a:0,
+ why:'Each suffix has its own fixed height; only the backness value is left to be filled in.',
+ no:['','It is fixed per suffix, whatever the root.','Monosyllables are simply vacuous for harmony.']};
+const Q14={id:'c6q14',q:'What do forms like altɯ-gen show?',
+ o:['Disharmony: the suffix is prespecified [−back]','That the root has no vowels','That Turkish has no harmony'],a:0,
+ why:'The suffix -gen keeps its front vowel after a back root, so a lexically prespecified value is blocking the harmony.',
+ no:['','The root altɯ has vowels, and they are back.','Harmony operates everywhere else in the language.']};
+const Q15={id:'c6q15',q:'What blocks harmony in a stem like adet?',
+ o:['A lexically prespecified [back] value on one of its vowels','The number of syllables','The final consonant'],a:0,
+ why:'An opaque vowel carries its own [back] specification, which blocks association and starts a new harmony domain.',
+ no:['','Length is irrelevant.','Consonants play no part in this harmony.']};
+const Q16={id:'c6q16',q:'Why is *altɯgenlar impossible?',
+ o:['Because the association line from the root would have to cross the prespecified [−back]','Because -lar does not exist','Because the word is too long'],a:0,
+ why:'The no-crossing constraint forbids it: harmony cannot skip over an intervening specified vowel, so -ler is the only option.',
+ no:['','-lar exists, as in elmalar.','Length is not the issue.']};
+const Q17={id:'c6q17',q:'What starts a new harmony domain?',
+ o:['An opaque, prespecified vowel','A stressed syllable','A word boundary'],a:0,
+ why:'Each prespecified vowel blocks the spread and begins a fresh domain, which is why every suffix harmonizes with what immediately precedes it.',
+ no:['','Stress is not part of this account.','Domains start inside words, at the prespecified vowels.']};
+const Q18={id:'c6q18',q:'Which direction does German umlaut spread?',
+ o:['Right to left, from the suffix to the root','Left to right, from the root to the suffix','It does not spread at all'],a:0,
+ why:'The plural suffix carried a front vowel whose [−back] spread leftward and dislodged the root value: the reverse of Turkish.',
+ no:['','That is the Turkish direction.','It spreads, and that is the whole point.']};
+const Q19={id:'c6q19',q:'What triggers umlaut in modern German -lich?',
+ o:['A floating [−back] in the lexical entry of the suffix','The vowel [ɪ] of the suffix itself','Stress'],a:0,
+ why:'The [−back] autosegment is present but unlinked, and in the derivation it links to the root vowel and fronts it.',
+ no:['','A suffix that merely contains a front vowel does not trigger umlaut.','Stress plays no part.']};
+const Q20={id:'c6q20',q:'Why do some -ig suffixes fail to umlaut?',
+ o:['They carry no floating [−back] in their lexical entry','They are not suffixes','They are always stressed'],a:0,
+ why:'German has two phonetically identical -ig suffixes: the adverbial one umlauts, the adjectival one does not, because only the first has the floating feature.',
+ no:['','Both are suffixes.','Stress is not the criterion.']};
+const Q21={id:'c6q21',q:'How did goose come to have the plural geese?',
+ o:['An Old English plural -i spread [−back] to the root, then the vowel unrounded and raised','It was borrowed from German','The vowel was always front'],a:0,
+ why:'The fronting, the loss of the suffix, the unrounding and the later raising together give [gis] from [gos].',
+ no:['','The history is native, and parallel to German.','The singular [gus] shows the original back vowel.']};
+const Q22={id:'c6q22',q:'What became of the umlaut trigger in modern German plurals?',
+ o:['It became schwa, so the motivation is now opaque','It became a full vowel','It is still [i]'],a:0,
+ why:'The old -[i] weakened to schwa, which is why Brüder looks like a bare vowel change today.',
+ no:['','It weakened rather than strengthened.','Only the derivational suffixes keep a front vowel.']};
+const P3={id:'c6p3',q:'How do Turkish harmony and German umlaut differ in direction?',
+ o:['Turkish spreads left to right, German right to left','Both spread left to right','Both spread right to left'],a:0,
+ why:'Turkish suffixes copy the root to their left; German suffixes impose their frontness on the root to their right.',
+ no:['','Turkish goes the other way.','German goes the other way.']};
+const P4={id:'c6p4',q:'What is an opaque vowel?',
+ o:['A vowel prespecified in the lexicon, which blocks harmony','A vowel with no features','A nasalized vowel'],a:0,
+ why:'Its own [back] value is already there, so the spreading feature cannot associate across it.',
+ no:['','It is fully specified, not empty.','Nasality is a different feature.']};
+const P5={id:'c6p5',q:'Why is disharmony evidence for lexical specification?',
+ o:['Because the exceptions carry their own feature value in the lexicon','Because harmony is wrong','Because Turkish is irregular'],a:0,
+ why:'If a vowel already has a [back] value, harmony cannot change it, so the exception follows from the lexicon rather than from a new rule.',
+ no:['','Harmony works everywhere else.','Irregularity is what needs explaining, and the lexicon explains it.']};
+const P6={id:'c6p6',q:'Does the regular English plural -s involve umlaut?',
+ o:['No: it adds a sibilant, with no vowel fronting','Yes: it fronts the root vowel','Only after voiceless sounds'],a:0,
+ why:'The regular plural is -s, -[z]; only a handful of irregular plurals such as geese show the old fronting.',
+ no:['','Fronting belongs to the irregular set.','Voicing decides [s] against [z], not umlaut.']};
+
+/* Spread the right answers over the three positions. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,1],[Q2,2],[Q3,0],[Q4,1],[Q5,2],[Q6,0],[Q7,1],[Q8,2],[Q9,0],[Q10,1],[Q11,2],[Q12,0],
+ [Q13,1],[Q14,2],[Q15,0],[Q16,1],[Q17,2],[Q18,0],[Q19,1],[Q20,2],[Q21,0],[Q22,1],
+ [P1,0],[P2,1],[P3,2],[P4,0],[P5,1],[P6,2]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const DEP6={W:520,H:250,alt:'Feature dependencies for vowels',
+  nodes:[{id:'lab',x:80,y:50,t:'[labial]',k:'cat',w:130,h:46},{id:'rd',x:80,y:170,t:'[±round]',w:120,h:44},
+         {id:'dor',x:270,y:50,t:'[dorsal]',k:'cat',w:130,h:46},{id:'hi',x:180,y:170,t:'[±high]',w:110,h:44},
+         {id:'lo',x:280,y:170,t:'[±low]',w:110,h:44},{id:'bk',x:380,y:170,t:'[±back]',w:110,h:44},
+         {id:'rad',x:470,y:50,t:'[radical]',k:'cat',w:130,h:46},{id:'atr',x:470,y:170,t:'[±ATR]',w:110,h:44}],
+  edges:[{id:'e_rd',a:'lab',b:'rd'},{id:'e_hi',a:'dor',b:'hi'},{id:'e_lo',a:'dor',b:'lo'},{id:'e_bk',a:'dor',b:'bk'},{id:'e_atr',a:'rad',b:'atr'}]};
+const HARM={W:520,H:280,alt:'Harmony: [back] spreads from the root vowel to the suffix vowel',
+  nodes:[{id:'bk',x:140,y:60,t:'[+back]',w:130,h:46},{id:'v1',x:140,y:200,t:'a',k:'plain',w:120,h:46,sub:'root'},
+         {id:'v2',x:390,y:200,t:'V',k:'plain',w:120,h:46,sub:'suffix'}],
+  edges:[{id:'a1',a:'bk',b:'v1'},{id:'a2',a:'bk',b:'v2',curve:-50,arrow:true,style:'new',dock:'h',label:'spreads',ly:-6}]};
+const T61={small:true,head:['','[i]','[e]','[a]','[o]','[u]'],rows:[
+  ['[high]','+','−','−','−','+'],
+  ['[low]','−','−','+','−','−'],
+  ['[back]','−','−','+','+','+'],
+  ['[round]','−','−','−','+','+']]};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 6 · Processes Involving Vowel Features</b> English <i>goose</i> has a back vowel…',
+  say:'Chapter six, processes involving vowel features. English goose has a back vowel.',
+  spec:S(R([tl('a','g','stem',1),tl('b','u','stem',1),tl('c','s','stem',1)],'goose [gus]'))},
+ {type:'stage',cap:'…but its plural has a front one. Features can spread to a neighbour, and this chapter follows that idea through Turkish, German and English.',
+  say:'But its plural has a front one. Features can spread to a neighbour, and this chapter follows that idea through Turkish, German and English.',
+  spec:S(R([tl('a','g','stem',1),tl('b','i','mod',1),tl('c','s','stem',1)],'geese [gis]'))}
+]},
+{title:'Vowel features',steps:[
+ {type:'stage',cap:'First, vowels must be separated from consonants. [+consonantal] means a drastic constriction in the central oral passage.',
+  say:'First, vowels must be separated from consonants. Consonantal means a drastic constriction in the central oral passage: total blockage, or a narrow enough gap to make friction.',
+  spec:S(R([tl('a','[+consonantal]','stem',2.2)],'stops, fricatives, nasals'),R([tl('b','[−consonantal]','mod',2.2)],'vowels'))},
+ {type:'stage',cap:'Height needs two features, [±high] and [±low], because there are three degrees. High, mid and low are captured by the combinations that occur.',
+  say:'Height needs two features, high and low, because there are three degrees. High, mid and low are captured by the combinations that actually occur.',
+  spec:S(R([tl('a','high','plain',1),tl('b','mid','plain',1),tl('c','low','plain',1)],'three degrees'))},
+ {type:'stage',cap:'The fourth combination, [+high, +low], is formally available and physically impossible: the tongue cannot be raised and lowered at once.',
+  say:'The fourth combination, high and low together, is formally available and physically impossible, because the tongue cannot be raised and lowered at the same time.',
+  spec:S(R([tl('a','+high','plain',1.2),tl('b','+low','bad',1.2)],'ruled out'))},
+ {type:'stage',cap:'Backness is [±back], retraction of the body of the tongue. In systems with an odd number of vowels the unpaired central low vowel counts as [+back].',
+  say:'Backness is retraction of the body of the tongue. In systems with an odd number of vowels, the unpaired central low vowel counts as back.',
+  spec:S(R([tl('a','front','plain',1.2),tl('b','back','mod',1.2)],'[±back]'))},
+ {type:'stage',cap:'Roundness is [±round], the lip gesture. Secondary cardinal vowels are primary vowels with this one value reversed.',
+  say:'Roundness is the lip gesture. The secondary cardinal vowels are just the primary ones with this single value reversed.',
+  spec:S(R([tl('a','i','plain',1),tl('b','y','mod',1)],'one value apart'))},
+ Kit.vis({cap:'Four features, five vowels (table 1)',table:T61,
+  lines:[
+   {t:'[i] and [u] are high; [a] is low; [e] and [o] are neither.',do:{row:[0,1]}},
+   {t:'[a], [o] and [u] are back; [i] and [e] are front.',do:{row:[2]}},
+   {t:'Only the back vowels are rounded.',do:{row:[3]}}]}),
+ Kit.quiz({cap:'Quick checks',qs:[Q3,Q4,Q5]})
+]},
+{title:'Feature dependencies',steps:[
+ {type:'stage',cap:'The new features do not stand alone. [+round] is implemented by the lips, so it must depend on [labial].',
+  say:'The new features do not stand alone. Rounding is implemented by the lips, so it must depend on labial.',
+  spec:S(R([tl('a','[labial]','stem',1.8),tl('b','[±round]','plain',1.8)],'a dependent'))},
+ {type:'stage',cap:'[−round] is the same feature with the other value, so it is a dependent too. That is why [p] and [f] can be [labial] and [−round], while [t] is simply irrelevant.',
+  say:'Minus round is the same feature with the other value, so it is a dependent too. That is why p and f can be labial and unround, while for t the feature is simply irrelevant.',
+  spec:S(R([tl('a','[p] [f]','plain',1.6)],'labial, −round'),R([tl('b','[t] [d]','plain',1.4)],'not labial'))},
+ {type:'stage',cap:'[±high], [±low] and [±back] capture movements of the body of the tongue, so all three depend on [dorsal].',
+  say:'High, low and back capture movements of the body of the tongue, so all three depend on dorsal.',
+  spec:S(R([tl('a','[dorsal]','stem',1.6)],'the body'),R([tl('b','high, low, back','plain',2.4)],'three dependents'))},
+ {type:'stage',cap:'And [±ATR] depends on [radical], the tongue root. Each dependent sits on its own plane, in the geometry of chapter 4.',
+  say:'And the advanced tongue root feature depends on radical, the tongue root. Each dependent sits on its own plane, in the geometry of chapter four.',
+  spec:S(R([tl('a','[radical]','stem',1.6),tl('b','[±ATR]','plain',1.6)],'a dependent'))},
+ Kit.vis({cap:'Feature dependencies',graph:DEP6,
+  lines:[
+   {t:'[±round] depends on [labial]: rounding is a lip gesture.',do:{show:['lab','rd'],hl:['rd']}},
+   {t:'[±high], [±low] and [±back] depend on [dorsal].',do:{show:['dor','hi','lo','bk'],off:['rd'],hl:['hi','lo','bk']}},
+   {t:'[±ATR] depends on [radical], the tongue root.',do:{show:['rad','atr'],off:['hi','lo','bk'],hl:['atr']}},
+   {t:'Five features define all sixteen cardinal vowels.',do:{off:['atr']}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q6,Q7]})
+]},
+{title:'Two more features',steps:[
+ {type:'stage',cap:'The mid pairs [e]/[ɛ] and [o]/[ɔ] are still not separated. The tongue has one more section behind the body: the root.',
+  say:'The mid pairs are still not separated. The tongue has one more section behind the body: the root.',
+  spec:S(R([tl('a','root','mod',1.4)],'behind the body'))},
+ {type:'stage',cap:'Bring the root forward and the pharyngeal cavity enlarges, which changes the tube. That is [+ATR], advanced tongue root.',
+  say:'Bring the root forward and the pharyngeal cavity enlarges, which changes the tube. That is the advanced tongue root feature.',
+  spec:S(R([tl('a','+ATR','aff',1.4)],'mid-high'),R([tl('b','−ATR','plain',1.4)],'mid-low'))},
+ {type:'stage',cap:'So [+ATR] marks the mid-high vowels and [−ATR] the mid-low ones. With it, five features define all sixteen cardinal vowels.',
+  say:'So plus ATR marks the mid-high vowels and minus ATR the mid-low ones. With it, five features define all sixteen cardinal vowels.',
+  spec:S(R([tl('a','five','stem',1.2),tl('b','→','op',.8),tl('c','sixteen','aff',1.6)],'a compact inventory'))},
+ {type:'stage',cap:'Central vowels are left over. Most theories add no [±front]; they analyse central vowels as unround back vowels.',
+  say:'Central vowels are left over. Most theories add no front feature; they analyse central vowels as unround back vowels.',
+  spec:S(R([tl('a','central','plain',1.6)],'= unround back'))},
+ {type:'stage',cap:'Some feature values are implied by others. Anything [−consonantal] is automatically [+sonorant] and [+continuant], so those values can be left out: underspecified.',
+  say:'Some feature values are implied by others. Anything non-consonantal is automatically sonorant and continuant, so those values can be left out. That is underspecification.',
+  spec:S(R([tl('a','[−consonantal]','plain',2.2),tl('b','→','op',.8),tl('c','+sonorant','plain',2)],'redundant values'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q8,Q9,Q10]})
+]},
+{title:'Turkish harmony',steps:[
+ {type:'stage',cap:'Turkish. <i>ip</i> rope, <i>el</i> hand, <i>kɯz</i> girl, <i>sap</i> stalk, and their genitive and plural forms.',
+  say:'Turkish now. Ip means rope, el means hand, kɯz means girl and sap means stalk, each with a genitive and a plural.',
+  spec:S(R([tl('a','ip','plain',1),tl('b','el','plain',1),tl('c','kɯz','plain',1.2),tl('d','sap','plain',1)],'four roots'))},
+ {type:'stage',cap:'The genitive is [in] or [ɯn]; the plural is [ler] or [lar]. One suffix each, two shapes.',
+  say:'The genitive is in or ɯn, and the plural is ler or lar. One suffix each, with two shapes.',
+  spec:S(R([tl('a','in / ɯn','stem',2)],'genitive'),R([tl('b','ler / lar','mod',2)],'plural'))},
+ {type:'stage',cap:'Decompose them: [i] and [ɯ] differ only in [back], and so do [e] and [a]. Only [±back] alternates.',
+  say:'Decompose them. I and the unrounded high back vowel differ only in backness, and so do e and a. Only backness alternates.',
+  spec:S(R([tl('a','i','plain',1),tl('b','ɯ','plain',1)],'[−back], [+back]'),R([tl('c','e','plain',1),tl('d','a','plain',1)],'[−back], [+back]'))},
+ {type:'stage',cap:'Now look at the root vowel. Its [±high] varies freely, but its [±back] is always the same as the suffix: [±back] harmonizes across the word.',
+  say:'Now look at the root vowel. Its height varies freely, but its backness is always the same as the suffix, so backness harmonizes across the word.',
+  spec:S(R([tl('a','i p i n','plain',2.4)],'all [−back]'),R([tl('b','s a p ɯ n','plain',2.4)],'all [+back]'))},
+ {type:'stage',cap:'The formalization leaves [±back] out of the suffix in the lexicon. The suffix vowel is underspecified, and borrows the value from its neighbour.',
+  say:'The formalization leaves backness out of the suffix in the lexicon. The suffix vowel is underspecified, and borrows the value from its neighbour.',
+  spec:S(R([tl('a','-in','plain',1.2)],'blank for [back]'),R([tl('b','-ler','plain',1.4)],'blank for [back]'))},
+ Kit.vis({cap:'Spreading on the [back] tier',graph:HARM,
+  lines:[
+   {t:'The root vowel carries a lexical [+back].',do:{show:['bk','v1'],edge:['a1']}},
+   {t:'The suffix vowel has no value for [back].',do:{show:['v2'],hl:['v2']}},
+   {t:'[+back] spreads to it: saplar.',do:{edge:['a2'],off:['v2'],hl:['bk']}},
+   {t:'Chains of suffixes work the same way, however many there are.',do:{off:['bk']}}]}),
+ {type:'stage',cap:'The prediction is that the number of suffixes makes no difference: each one copies the vowel before it. That is what the data show.',
+  say:'The prediction is that the number of suffixes makes no difference: each one copies the vowel before it. That is what the data show.',
+  spec:S(R([tl('a','ip-ler-in','plain',2.2)],'a chain'),R([tl('b','kɯz-lar-ɯn','plain',2.4)],'a chain'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q1,Q11,Q12,Q13]})
+]},
+{title:'Vowel disharmony',steps:[
+ {type:'stage',cap:'But not every suffix harmonizes. <i>iki</i> two, <i>altɯ</i> six, and with the suffix -gen: <i>ikigen</i>, <i>altɯgen</i>.',
+  say:'But not every suffix harmonizes. Iki means two and altɯ means six, and with the suffix gen they give ikigen and altɯgen.',
+  spec:S(R([tl('a','ikigen','plain',1.8)],'front root'),R([tl('b','altɯgen','plain',2)],'back root, front suffix'))},
+ {type:'stage',cap:'After a back root we would expect *altɯgan. We get altɯgen instead: the suffix is prespecified [−back] in the lexicon, and that blocks the harmony.',
+  say:'After a back root we would expect altɯgan. We get altɯgen instead, because the suffix is prespecified as front in the lexicon, and that blocks the harmony.',
+  spec:S(R([tl('a','*altɯgan','bad',2.4)],'expected'),R([tl('b','altɯgen','ok',2.2)],'actual'))},
+ {type:'stage',cap:'Bisyllabic suffixes show it even more clearly: -vari, -lejin, -istan. <i>arap</i> Arab gives <i>arabistan</i>, not *arabɯstan.',
+  say:'Bisyllabic suffixes show it even more clearly: vari, lejin, istan. Arap, meaning Arab, gives arabistan, not arabɯstan.',
+  spec:S(R([tl('a','arabistan','plain',2.2)],'the first vowel does not harmonize'))},
+ {type:'stage',cap:'Worse still, the second suffix vowel does not harmonize with the first: it would have to be -isten, and it never is.',
+  say:'Worse still, the second suffix vowel does not harmonize with the first. It would have to be isten, and it never is.',
+  spec:S(R([tl('a','-i','plain',1),tl('b','-a','plain',1)],'no agreement inside the suffix'))},
+ {type:'stage',cap:'Stems can be disharmonic too: <i>anne</i> mother, <i>kitap</i> book, <i>elma</i> apple mix back and front vowels in one root.',
+  say:'Stems can be disharmonic too: anne, kitap and elma mix back and front vowels inside one root.',
+  spec:S(R([tl('a','anne','plain',1.2),tl('b','kitap','plain',1.4),tl('c','elma','plain',1.4)],'mixed roots'))},
+ {type:'stage',cap:'The account is the same: the disharmonic vowel carries its own [back] value in the lexicon, and harmony only works on underspecified vowels.',
+  say:'The account is the same. The disharmonic vowel carries its own backness value in the lexicon, and harmony only works on underspecified vowels.',
+  spec:S(R([tl('a','specified','stem',1.6),tl('b','→','op',.8),tl('c','blocked','plain',1.4)],'no spreading'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,Q15]})
+]},
+{title:'The no-crossing constraint',steps:[
+ {type:'stage',cap:'Add the plural to <i>altɯgen</i> and you get <i>altɯgenler</i>. Why not *altɯgenlar, with the root’s backness winning?',
+  say:'Add the plural to altɯgen and you get altɯgenler. Why not altɯgenlar, with the backness of the root winning?',
+  spec:S(R([tl('a','altɯgenler','ok',2.4)],'actual'),R([tl('b','*altɯgenlar','bad',2.4)],'not possible'))},
+ {type:'stage',cap:'Each prespecified vowel is opaque: it blocks the spread and starts a new harmony domain of its own.',
+  say:'Each prespecified vowel is opaque. It blocks the spread and starts a new harmony domain of its own.',
+  spec:S(R([tl('a','opaque','stem',1.4),tl('b','→','op',.8),tl('c','new domain','mod',1.8)],'a fresh start'))},
+ {type:'stage',cap:'To get *altɯgenlar, the [back] of the root would have to reach the last vowel across the prespecified [−back] of -gen.',
+  say:'To get altɯgenlar, the backness of the root would have to reach the last vowel across the prespecified front vowel of gen.',
+  spec:S(R([tl('a','root','plain',1.2),tl('b','→','op',.8),tl('c','-gen','plain',1.2),tl('d','→','op',.8),tl('e','-lar','plain',1.2)],'one long jump'))},
+ {type:'stage',cap:'That would mean two association lines crossing, and lines may not cross. The <b>no-crossing constraint</b> rules the form out.',
+  say:'That would mean two association lines crossing each other, and lines may not cross. The no-crossing constraint rules the form out.',
+  spec:S(R([tl('a','no crossing','aff',2.2)],'a pillar of autosegmental phonology'))},
+ {type:'stage',cap:'So the [−back] of -gen spreads rightward instead, and the plural comes out as -ler. The form follows from the geometry.',
+  say:'So the frontness of gen spreads rightward instead, and the plural comes out as ler. The form follows from the geometry.',
+  spec:S(R([tl('a','-gen','stem',1.2),tl('b','→','op',.8),tl('c','-ler','mod',1.2)],'the only legal route'))},
+ Kit.quiz({cap:'Three quick checks',qs:[P1,Q16,Q17]})
+]},
+{title:'German umlaut',steps:[
+ {type:'stage',cap:'German. <i>Bruder</i> brother, <i>Sohn</i> son, <i>Tochter</i> daughter; in the plural the root vowel fronts: <i>Brüder</i>, <i>Söhne</i>, <i>Töchter</i>.',
+  say:'German now. Bruder means brother, Sohn means son and Tochter means daughter. In the plural the root vowel fronts: Brüder, Söhne, Töchter.',
+  spec:S(R([tl('a','Bruder','plain',1.8),tl('b','Brüder','mod',1.8)],'u fronts to ü'),R([tl('c','Sohn','plain',1.4),tl('d','Söhne','mod',1.4)],'o fronts to ö'))},
+ {type:'stage',cap:'Not all plurals umlaut: <i>Blume</i> gives <i>Blumen</i>, <i>Rose</i> gives <i>Rosen</i>. In modern German the umlaut is an idiosyncrasy.',
+  say:'Not all plurals umlaut: Blume gives Blumen, and Rose gives Rosen. In modern German the umlaut is an idiosyncrasy.',
+  spec:S(R([tl('a','Blumen','plain',1.8)],'no umlaut'),R([tl('b','Rosen','plain',1.6)],'no umlaut'))},
+ {type:'stage',cap:'Historically it was regular. Old High German had a plural suffix -[i], whose [−back] spread leftward and dislodged the root value.',
+  say:'Historically it was regular. Old High German had a plural suffix with a front vowel, whose backness spread leftward and dislodged the root value.',
+  spec:S(R([tl('a','-i','stem',1),tl('b','←','op',1),tl('c','root','plain',1.4)],'right to left'))},
+ {type:'stage',cap:'That is the reverse of Turkish, and it replaces a lexical feature rather than filling a blank. The old -[i] later weakened to schwa.',
+  say:'That is the reverse of Turkish, and it replaces a lexical feature rather than filling a blank. The old suffix vowel later weakened to schwa.',
+  spec:S(R([tl('a','Turkish','plain',1.6)],'left to right'),R([tl('b','German','mod',1.4)],'right to left'))},
+ {type:'stage',cap:'The same process shows in derivational suffixes: <i>-lich</i> and <i>-ig</i> umlaut their base, as in <i>tödlich</i> and <i>völlig</i>.',
+  say:'The same process shows in derivational suffixes: lich and ig umlaut their base, as in tödlich and völlig.',
+  spec:S(R([tl('a','tödlich','plain',1.8)],'Tod → tödlich'),R([tl('b','völlig','plain',1.6)],'voll → völlig'))},
+ {type:'stage',cap:'Yet <i>dortig</i> does not umlaut. German has two identical -ig suffixes: the adverbial one umlauts, the adjectival one does not.',
+  say:'Yet dortig does not umlaut. German has two suffixes that sound identical: the adverbial one umlauts, and the adjectival one does not.',
+  spec:S(R([tl('a','völlig','ok',1.4)],'umlauts'),R([tl('b','dortig','plain',1.6)],'does not'))},
+ {type:'stage',cap:'The difference is a <b>floating</b> [−back]: present in the lexical entry, linked to nothing, and attached during the derivation.',
+  say:'The difference is a floating front feature: present in the lexical entry, linked to nothing, and attached during the derivation.',
+  spec:S(R([tl('a','[−back]','aff',1.6)],'floating, unlinked'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q2,Q18,Q19,Q20]})
+]},
+{title:'English plurals',steps:[
+ {type:'stage',cap:'English has the same story in its irregular plurals: <i>goose</i> and <i>geese</i>, <i>tooth</i> and <i>teeth</i>.',
+  say:'English has the same story in its irregular plurals: goose and geese, tooth and teeth.',
+  spec:S(R([tl('a','goose','plain',1.6),tl('b','geese','mod',1.4)],'[gus] to [gis]'))},
+ {type:'stage',cap:'The regular plural is simply -s, -[z]. The fronted plurals are a small memorized set, and children get them wrong for years.',
+  say:'The regular plural is simply s or z. The fronted plurals are a small memorized set, and children get them wrong for years.',
+  spec:S(R([tl('a','-s','stem',1)],'the regular plural'))},
+ {type:'stage',cap:'Old English had a plural -[i], as German did, and the root vowels were [o] and [e]: <i>gos</i> and <i>gosi</i>.',
+  say:'Old English had a plural with a front vowel, as German did, and the root vowels were o and e: gos and gosi.',
+  spec:S(R([tl('a','gos','plain',1.4)],'singular'),R([tl('b','gosi','plain',1.4)],'plural'))},
+ {type:'stage',cap:'The [−back] of the suffix spread to the root and fronted it. Later the suffix was lost and front round vowels were unrounded.',
+  say:'The frontness of the suffix spread to the root and fronted it. Later the suffix was lost and front round vowels were unrounded.',
+  spec:S(R([tl('a','[−back]','mod',1.4),tl('b','→','op',.8),tl('c','root','plain',1.4)],'fronting'))},
+ {type:'stage',cap:'Finally the mid vowels raised, [e] to [i] and [o] to [u], which gives the modern [gis] and [gus]. Chapter 8 takes the raising further.',
+  say:'Finally the mid vowels raised, e to i and o to u, which gives the modern forms. Chapter eight takes the raising further.',
+  spec:S(R([tl('a','[ges]','plain',1.6),tl('b','→','op',.8),tl('c','[gis]','aff',1.4)],'the modern form'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q21,Q22]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Five features define all sixteen cardinal vowels.',
+  'Harmony: an unspecified [back] is filled by spreading.',
+  'Umlaut: a floating [−back] fronts a vowel (Söhne, geese).']),
+ {type:'stage',cap:'The whole chapter in one line: a feature that is present spreads, a feature that is absent is filled, and lines that would cross are not allowed.',
+  say:'The whole chapter in one line: a feature that is present spreads, a feature that is absent is filled in, and lines that would cross are not allowed.',
+  spec:S(R([tl('a','spread','stem',1.4),tl('b','fill','mod',1.2),tl('c','no crossing','aff',2)],'three mechanisms'))},
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P2,P3,P4,P5,P6]}),
+ Kit.finish({n:6,title:'Processes Involving Vowel Features',
+  ids:['c6q1','c6q2','c6q3','c6q4','c6q5','c6q6','c6q7','c6q8','c6q9','c6q10','c6q11','c6q12','c6q13','c6q14','c6q15','c6q16','c6q17','c6q18','c6q19','c6q20','c6q21','c6q22','c6p1','c6p2','c6p3','c6p4','c6p5','c6p6'],next:'../ch07/index.html'})
+]}
+];
+
+Kit.run({n:6,title:'Processes Involving Vowel Features',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

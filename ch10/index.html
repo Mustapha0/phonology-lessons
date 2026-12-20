@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 10 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vch .lab{font:700 21px var(--serif);fill:var(--ink);text-anchor:middle}
+.vch .lab.mut{fill:var(--muted)}
+.vch .arc{fill:none;stroke:var(--mod);stroke-width:3;stroke-dasharray:7 5}
+.vch .gl{stroke:var(--line);stroke-width:1.4}
+.vch .wl{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.wt{width:100%;border-collapse:collapse;margin:8px 0 0}
+.wt td,.wt th{padding:5px 6px;border-bottom:1px solid var(--line);font:600 15px var(--serif);text-align:left}
+.wt th{font:700 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.wt td.a{font:700 12px var(--ui);color:var(--muted);white-space:nowrap;width:38%}
+.wt td.v{font-size:18px}
+.wt tr.on{background:color-mix(in srgb,var(--aff) 24%,transparent)}
+.note{font:500 14px/1.45 var(--ui);color:var(--muted);margin:8px 0 0}
+.xd .xb{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.xd .xt{font:700 20px var(--serif);fill:var(--ink);text-anchor:middle}
+.xd .mb{fill:var(--stem);stroke:var(--stem);stroke-width:2}
+.xd .mt{font:700 20px var(--serif);fill:#fff;text-anchor:middle}
+.xd .ms{font:600 11px var(--ui);fill:#fff;text-anchor:middle;opacity:.9}
+.xd .al{stroke:var(--ink);stroke-width:2;fill:none}
+.xd .cap{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,tl,el}=Lesson;
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+
+/* ---------- tables ---------- */
+const RESTRICT={small:true,head:['Restriction','Example','Why'],rows:[
+ ['a liquid is only a left sibling','[helf], [p\u026alk]','mirrors the onset restriction, where the liquid comes second'],
+ ['a nasal assimilates in place','[k\u026amp], [p\u026ant]','the place rule of chapter 4'],
+ ['of two stops, the right one is coronal','[k\u026apt], [k\u00e6kt]','see the coronal edge of the word, section 8'],
+ ['sonority may fall by one degree','camp, film','the onset minimum of 2 is relaxed in codas'],
+ ['sonority may not fall at all','kept, fact','which suggests these are not complex codas']]};
+const SCALES={small:true,head:['Level','First scale','Second scale'],rows:[
+ ['5','','non-high vowels'],
+ ['4','vowels','high vowels'],
+ ['3','liquids','liquids'],
+ ['2','nasals','nasals'],
+ ['1','obstruents','obstruents']]};
+const PARSING={small:true,head:['Word','Intuitive parsing','Principle'],rows:[
+ ['recline','re.cline','Onset Maximization: [kl] is a legal onset'],
+ ['atlas','at.las','the OCP bans [tl], so [t] is a coda'],
+ ['carriage','ca.rriage','Minimal Onset Satisfaction: the r is an onset'],
+ ['petit enfant','pe.ti.ten.fant','Minimal Onset Satisfaction works across words'],
+ ['petit roi','pe.tit.roi','Onset Maximization does not work across words'],
+ ['sickle','si.ckle','a trough would form, so [l] is a nucleus'],
+ ['silk','silk','[lk] falls in sonority, so it is a coda']]};
+
+/* ---------- lab 1: syllabify it ---------- */
+const SYL=[
+ {w:'re\u00b7cline',note:'The [kl] is a legal English onset, so both consonants go to the second syllable. Onset Maximization prefers that to a coda [k] plus an onset [l].'},
+ {w:'at\u00b7las',note:'The [tl] cannot be an onset, because [t] and [l] are both coronal and the OCP dislikes that. So the [t] closes the first syllable and the [l] begins the second.'},
+ {w:'si\u00b7ckle',note:'A coda [kl] would make sonority rise after the peak, a trough. English therefore makes [l] a nucleus, and the word has two syllables.'},
+ {w:'silk',note:'Here [l] is more sonorous than [k], so sonority falls after the peak and the cluster is a well-formed coda. One syllable.'},
+ {w:'pump\u00b7kin',note:'The [p] between the nasal and the [k] is a purely phonetic transition for many speakers, not a lexical segment, so the coda is simple.'},
+ {w:'pe\u00b7ti\u00b7ten\u00b7fant',note:'Across a word boundary, Minimal Onset Satisfaction still works, so the final [t] of petit becomes the onset of enfant.'},
+ {w:'pe\u00b7tit\u00b7roi',note:'Onset Maximization does not work across words, so the [t] stays in the coda even though French allows [t\u0281] onsets elsewhere.'},
+ {w:'sixths',note:'Coronal obstruents stack freely on the right edge of an English word, whatever sonority would predict. This is one of the loose ends the book leaves for chapter 16.'}];
+function sylLab(box){
+  const chips=el('div','chips'),big=el('p','mword'),note=el('p','note');
+  box.append(el('p','gl','Pick a word'),chips,big,note);
+  SYL.forEach(x=>{const b=el('button','chip',x.w);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');
+      big.innerHTML=x.w.replace(/\u00b7/g,'<span style="color:var(--mod)">\u00b7</span>');
+      note.textContent=x.note;};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- lab 2: is this coda possible? ---------- */
+const CODAS=[
+ {w:'[k\u026amp]',ok:true,why:'A nasal plus a homorganic stop: the place rule is satisfied, and sonority falls by one.'},
+ {w:'[k\u026anp]',ok:false,why:'A nasal plus a stop at a different place: the nasal would have to assimilate, and it cannot, so the form is impossible.'},
+ {w:'[helf]',ok:true,why:'A liquid as the left sibling, then a voiceless fricative: sonority falls.'},
+ {w:'[hefl]',ok:false,why:'A fricative before a liquid would make sonority rise in the coda, which is a trough.'},
+ {w:'[k\u026apt]',ok:true,why:'Two stops, with the right one coronal. Coronals are licensed on the right edge of the word.'},
+ {w:'[k\u026apk]',ok:false,why:'Two stops with a non-coronal on the right. English requires the right-hand stop to be coronal.'}];
+function codaLab(box){
+  const chips=el('div','chips'),out=el('p','res'),note=el('p','note');
+  box.append(el('p','gl','Pick an apparent coda'),chips,out,note);
+  CODAS.forEach(x=>{const b=el('button','chip',x.w);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');
+      out.className='res '+(x.ok?'good':'bad');
+      out.innerHTML=x.ok?'<b>Possible.</b>':'<b>Impossible.</b>';
+      note.textContent=x.why;};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- the two quick checks kept from the first build ---------- */
+const QO1=Q('c10q1','In sickle, what happens when [kl] would rise in sonority?',
+ ['The [k] is dropped','The sonorant [l] becomes the nucleus of a second syllable','The word becomes one syllable with a long vowel'],1,
+ 'English relaxes the vowel-only rule: a sonorant consonant can be a nucleus. So sickle has two syllables, like prism and button.',
+ ['Nothing is dropped: [k] is pronounced in sickle.','','Sickle has two syllables, not one; silk is the one-syllable word.']);
+const QO2=Q('c10q2','Which principle sends the consonant in V.CV to the next syllable?',
+ ['The Obligatory Contour Principle','Sonority Sequencing','Minimal Onset Satisfaction'],2,
+ 'Onsets are satisfied before codas, so ...V.CV... is parsed as two core CV syllables, as in re.cline.',
+ ['The OCP bans similar-place sounds within a constituent; it does not decide the split.','Sonority Sequencing shapes a syllable but does not choose between onset and coda here.','']);
+
+/* ---------- questions ---------- */
+const Q1=Q('c10q3','Why is [k\u026anp] impossible in English while [k\u026amp] is possible?',
+ ['A nasal must share the place of the stop that follows it','[n] cannot occur in a coda','English bans all word-final clusters'],0,
+ 'Camp is fine because [m] is labial like [p]; the [n] of [k\u026anp] is coronal before a labial stop, and the place rule of chapter 4 forbids that.',
+ ['','[n] occurs in codas, as in pint and kiln.','Camp, film and shelf are all word-final clusters.']);
+const Q2=Q('c10q4','What is the difference between a possible word and an existing word?',
+ ['Possibility is phonological well-formedness; existence is lexical inclusion','They are the same thing','Existing words are always well-formed and possible words never are'],0,
+ 'Blick is not an English word, but it could be one, because it obeys the grammar. Existence is a haphazard lexical matter, well-formedness a grammatical one.',
+ ['','Blick shows the two coming apart.','Possible words are well-formed by definition.']);
+const Q3=Q('c10q5','Which three restrictions hold of English apparent complex codas?',
+ ['A liquid is only a left sibling, a nasal assimilates in place, and of two stops the right one is coronal','Both members must be obstruents','The left member must be a vowel'],0,
+ 'The book lists exactly these three, and connects them to the onset restriction, to place assimilation, and to the coronal edge of the word.',
+ ['','Sonorants are the common left member.','A vowel in the left position would make another syllable.']);
+const Q4=Q('c10q6','Why does the sonority requirement look too strong for codas?',
+ ['Because kept and fact show no fall in sonority at all, which suggests they are not complex codas','Because codas are always more sonorous than nuclei','Because sonority does not apply to codas'],0,
+ 'Camp and film fall by one degree, and kept and fact not at all. Either the requirement is too strong, or these clusters are not codas, and the book takes the second way out.',
+ ['','That would put the peak in the wrong place.','Sonority sequencing is a universal principle.']);
+const Q5=Q('c10q7','Why is sickle two syllables?',
+ ['A coda [kl] would make sonority rise after the peak, so [l] becomes a nucleus','Because it has two vowels in the spelling','Because [k] cannot close a syllable'],0,
+ 'The cluster [kl] is a sonority trough in the coda, so English lowers the nucleus requirement and lets [l] head the second syllable.',
+ ['','The second vowel is not pronounced at all.','[k] closes plenty of syllables, as in silk.']);
+const Q6=Q('c10q8','How far can the sonority minimum for a nucleus drop in English?',
+ ['To level 2, admitting sonorant consonants','To level 1, admitting obstruents','It cannot drop at all'],0,
+ 'Nuclei normally need level 4, but under pressure from the sonority profile English accepts a sonorant consonant, at level 2.',
+ ['','No English syllable is headed by an obstruent.','Prism, button and sickle all show the drop.']);
+const Q7=Q('c10q9','What are the sounds spelled w and y in well and yes?',
+ ['High vowels, [u] and [i], in the onset','True fricatives','Liquids'],0,
+ 'Lengthening the first segment of well gives a long [u], and of yes a long [i]. They are vowels, pronounced with a high tongue position, and they sit in the onset.',
+ ['','They involve no friction at all.','Liquids interrupt the airflow at the front of the mouth, which these do not.']);
+const Q8=Q('c10q10','What shows that the [w] of twin is in the onset and not in the nucleus?',
+ ['Twin rhymes with tin, so the [w] cannot be in the rime','Twin has two syllables','The spelling puts w before i'],0,
+ 'Rhyme depends on the rime. If the [w] were part of the nucleus, twin would not rhyme with tin, and it does.',
+ ['','Twin is one syllable.','Spelling is not the argument.']);
+const Q9=Q('c10q11','Why are [pw], [bw], [mw], [fw] and [vw] missing from English onsets?',
+ ['Both members are labial, which the OCP disfavours','Both members are coronal','They violate sonority sequencing'],0,
+ 'The OCP dislikes similar melodies as siblings in a constituent, and here both segments carry [labial].',
+ ['','Both members are labial, not coronal.','Sonority rises in these clusters, so sequencing is satisfied.']);
+const Q10=Q('c10q12','Why are [tl], [dl], [\u03b8l] and [\u00f0l] missing from English onsets?',
+ ['Both members are coronal, which the OCP disfavours','They are too long','They violate the minimal sonority distance'],0,
+ 'In atlas the [t] and the [l] are both coronal, so they do not form a complex onset and the [t] closes the first syllable instead.',
+ ['','Length is not a property of consonant clusters here.','Their sonority distance is 2, which is allowed.']);
+const Q11=Q('c10q13','What does the second version of the sonority scale add, and why?',
+ ['It splits vowels into high (4) and non-high (5), so that [tw] has a distance of 3','It adds a level below obstruents','It removes the liquid level'],0,
+ 'With high vowels at 4 and non-high at 5, [t] to [w] is 3, and the onset minimum of 2 is met comfortably. That is why the minimum is a minimum, not a fixed value.',
+ ['','Nothing is added below obstruents.','Liquids stay at 3.']);
+const Q12=Q('c10q14','Why is the minimal sonority distance a minimum rather than a fixed value?',
+ ['Because legitimate onsets such as [tw] and [kw] have a distance of 3','Because all onsets have a distance of exactly 2','Because the scale varies from language to language'],0,
+ 'English requires at least 2. Onsets with 3 are fine, which a fixed value would wrongly exclude.',
+ ['','[pl] has 2, but [tw] has 3.','The scale is uniform; the minimum is the parameter.']);
+const Q13=Q('c10q15','What shows that the [i] of [ju] belongs to the onset?',
+ ['No [ju] occurs after a binary onset, and the weak article is a before ewe','[ju] is always two syllables','The spelling of tune has a u'],0,
+ 'Blue is [blu], not [blju], because a binary onset leaves no room for [j]; and speakers say a ewe, like a bow, which is the onset pattern.',
+ ['','Fume and tune are one syllable each.','Spelling is not the evidence.']);
+const Q14=Q('c10q16','What does Minimal Onset Satisfaction say?',
+ ['Satisfying an onset takes priority over satisfying a coda','Codas take priority over onsets','Onsets may contain at most one segment'],0,
+ 'It gives the parsing V.CV.CV rather than VC.VC.V, which creates core syllables rather than none.',
+ ['','That is the opposite of the principle.','Onsets can be binary, as in plot.']);
+const Q15=Q('c10q17','What evidence supports Minimal Onset Satisfaction?',
+ ['In non-rhotic accents the r of carriage is pronounced, because it is parsed as an onset','The spelling of carriage has two r','Carriage has three syllables'],0,
+ 'The r survives only if it is in an onset, since non-rhotic accents have no coda r. Car and cart lose it; carriage keeps it.',
+ ['','Spelling is not the argument.','Carriage has two syllables.']);
+const Q16=Q('c10q18','What does Onset Maximization produce in recline?',
+ ['re.cline, with [kl] as a complex onset','rec.line, with [k] in the coda','re.cli.ne, with three syllables'],0,
+ 'Maximal formation of onsets takes priority over codas, so the cluster goes to the second syllable.',
+ ['','That is the parsing the principle rules out.','The word has two syllables.']);
+const Q17=Q('c10q19','How does aspiration confirm the parsing of recline?',
+ ['The [k] of re.cline is aspirated and devoices the [l], which only happens in an onset','The [k] is voiced','The vowel is longer'],0,
+ 'Aspiration marks a voiceless stop in the onset of a stressed syllable. In atlas, by contrast, the [t] is in a coda and the [l] stays fully voiced.',
+ ['','Voiceless stops are aspirated, not voiced.','Length is not the test here.']);
+const Q18=Q('c10q20','Why is petit enfant parsed as pe.ti.ten.fant but petit roi as pe.tit.roi?',
+ ['Minimal Onset Satisfaction applies across words, Onset Maximization does not','French has no complex onsets','The two phrases have different stress'],0,
+ 'The final [t] can be an onset of the next word, so it surfaces before a vowel; but it cannot join the following [\u0281] across the boundary, so it stays a coda.',
+ ['','French has [t\u0281] onsets, as in trois.','Stress is not what decides the parsing.']);
+const Q19=Q('c10q21','Where does the extra word-final consonant of an English word attach?',
+ ['Directly to the syllable node, outside the rime','To the coda','To the onset of the next word'],0,
+ 'Attaching it to the syllable node keeps the statement that English codas are simple, while keeping the consonant inside the syllable so that sonority sequencing still applies.',
+ ['','That is exactly what the analysis avoids.','There is no next word.']);
+const Q20=Q('c10q22','What is special about the consonants that stack on the right edge of English words?',
+ ['They are coronal obstruents, and they appear there irrespective of sonority','They are always nasals','They are always voiced'],0,
+ 'Sixths and contexts end in three coronal obstruents after [k]. Coronals seem to be licensed freely at the right edge.',
+ ['','Nasals are not the class involved.','Voicing is not the criterion; act and apt are voiceless.']);
+const Q21=Q('c10q23','Why is it hard to analyse sC clusters as complex onsets?',
+ ['The sonority distance is only 1 or 0, [sl] would violate the OCP, and spray would need a three-member onset','Because [s] is voiced','Because English has no [s]'],0,
+ 'All three problems are listed by the book, and together they motivate giving word-initial [s] a special status.',
+ ['','[s] is voiceless.','English is full of [s].']);
+const Q22=Q('c10q24','What is idiosyncratic about /s/ in English codas?',
+ ['It patterns with sonorants as a left sibling, and it is the only fricative allowed before a non-coronal','It never appears in a coda','It always forms its own syllable'],0,
+ 'Clasp, crisp, tusk and risk all have [s] before a stop, while *lefp and *lefk are impossible: [s] behaves unlike every other fricative.',
+ ['','It appears in many codas.','It never heads a syllable in these words.']);
+
+const P1=Q('c10p1','Why are *[tl] and *[pw] bad English onsets?',
+ ['Both sounds in each pair share a place, violating the OCP','Sonority falls in both clusters','English has no liquids in onsets'],0,
+ 'The [t] and [l] are both coronal, and [p] and [w] are both labial. English dislikes identical places inside one constituent.',
+ ['','Sonority actually rises in both; place identity is the problem.','English has onsets like [pl] and [br].']);
+const P2=Q('c10p2','In twin, where does the [w] belong?',
+ ['In the nucleus','In the coda','In the onset'],2,
+ 'Twin rhymes with tin, so the high vowel [w] is not in the rime: it is part of the onset.',
+ ['If [w] were in the nucleus, twin would not rhyme with tin.','The coda is after the nucleus; [w] comes before the vowel.','']);
+const P3=Q('c10p3','Which parsing follows from Minimal Onset Satisfaction?',
+ ['V.CV.CV','VC.VC.V','VC.CV.C'],0,
+ 'Onsets are satisfied before codas, which produces core syllables rather than none.',
+ ['','That parsing satisfies codas first, which the principle forbids.','That parsing leaves a consonant stranded between two codas.']);
+const P4=Q('c10p4','Which word shows a sonorant consonant as a nucleus?',
+ ['button','silk','pumpkin'],0,
+ 'Button is [b\u028ctn\u0329]: the final [n] heads its own syllable, because a coda [tn] would make sonority rise.',
+ ['','Silk has a vowel nucleus and a coda [lk].','Pumpkin has [p] as a transition, not a nucleus.']);
+const P5=Q('c10p5','Why does English say a ewe rather than an ewe?',
+ ['Because the [j] of ewe is in the onset, and the weak article is a before an onset','Because ewe begins with a vowel letter','Because ewe is a loanword'],0,
+ 'Speakers choose a before [j] exactly as they do before [b] or [bl], which shows that [j] occupies the onset.',
+ ['','The spelling is misleading here.','Loanword status is not the criterion.']);
+const P6=Q('c10p6','What does the book conclude about English codas?',
+ ['They are simple throughout the word, with extra final consonants attached to the syllable node','They may contain two consonants freely','They may contain three consonants'],0,
+ 'Keeping codas simple, and attaching the extra final consonant to the syllable node, preserves sonority sequencing and keeps the rest of the framework intact.',
+ ['','That is the analysis the book abandons.','Three-consonant codas are exactly what it avoids.']);
+
+
+/* ---------- keep long tile text inside its tile ---------- */
+(function(){
+  const set=Lesson.Stage.prototype.set;
+  Lesson.Stage.prototype.set=function(spec){
+    set.call(this,spec);
+    this.host.querySelectorAll('.tile').forEach(t=>{
+      const sp=t.firstChild;if(!sp)return;
+      let fs=parseFloat(getComputedStyle(t).fontSize)||16,guard=0;
+      while(sp.scrollWidth>t.clientWidth-8&&fs>7.5&&guard++<24){fs-=0.8;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  };
+})();
+/* ---------- content ---------- */
+const CAMP=Kit.tree({t:'\u03c3',sub:'syllable',kids:[
+  {t:'O',sub:'onset',kids:[{t:'k'}]},
+  {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u00e6'}]},{t:'Cd',sub:'coda',kids:[{t:'m'}]}]},
+  {t:'p',k:'leaf'}]},{W:520,gapY:92,alt:'Tree for camp: the final p attaches directly to the syllable node'});
+const SK=Kit.profile('a',40,80,[['s',1],['\u026a',4],['l',3],['k',1]]);
+const SL=Kit.profile('b',300,70,[['s',1],['\u026a',4],['k',1],['l',3]]);
+const PROF={W:520,H:400,alt:'Sonority profiles of silk and sickle',
+ nodes:[...SK.nodes,...SL.nodes,
+  {id:'ca',x:160,y:360,t:'silk',sub:'one syllable',k:'plain',w:150,h:56},
+  {id:'cb',x:390,y:360,t:'sickle',sub:'two syllables',k:'plain',w:170,h:56}],
+ edges:[...SK.edges,...SL.edges]};
+
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 10 · Syllable Complexity: English Phonotactics</b> <i>Blick</i> is not an English word, but it could be one.',
+    'Chapter 10, syllable complexity, and the phonotactics of English. Take a nonsense word: blick. It is not an English word, but it could be, as the name of a new washing powder or a soft drink. Now take another: a form ending in a nasal followed by a stop at a different place. That one could not be an English word at all.',
+    S(R([tl('a','blick','ok',1.6)],'possible, though not existing'),R([tl('b','[k\u026anp]','bad',1.8)],'impossible'))),
+ st('Possibility is phonological well-formedness; existence is lexical inclusion. The two are different dimensions, and this chapter is about the first.',
+    'That gives two separate dimensions. Possibility has to do with well-formedness, which belongs to the grammar. Existence has to do with whether the word happens to be in the dictionary, which is a haphazard affair. This chapter is about possibility, and about how much structure English syllables really need.',
+    S(R([tl('a','grammar','mod',1.8)],'possibility'),R([tl('b','lexicon','stem',1.6)],'existence')))
+]},
+{title:'Complex codas',steps:[
+ Kit.pts('Two sets of nonsense',[
+  'Impossible: [k\u026anp], [p\u026ant], [p\u026amp], [k\u026atk].',
+  'Possible: [k\u026amp], [helf], [hels], [h\u026asp].',
+  'Both sets have two consonants after the nucleus.',
+  'So the difference is not the number of consonants.']),
+ st('<i>Camp, kept, kiln, film, shelf, twelve, pulse, fence, clasp, risk, west</i>: real words with two consonants after the vowel.',
+    'Real words behave like the second set. Camp, kept, kiln, film, shelf, twelve, Welsh, pulse, lens, fence, clasp, risk, west. All of them have two consonants after the nucleus, so a complex coda has to be allowed, at least provisionally.',
+    S(R([tl('a','camp','stem',1.4),tl('b','film','stem',1.2),tl('c','shelf','stem',1.4)],'two consonants after the vowel'))),
+ Kit.vis({cap:'What the apparent complex coda allows',table:RESTRICT,
+  lines:[
+   {t:'A liquid appears only as the left member: shelf, milk.',do:{row:[0],hlrow:[0]}},
+   {t:'A nasal takes the place of the stop after it: camp, pint.',do:{row:[1],offrow:[0],hlrow:[1]}},
+   {t:'Of two stops, the right one is coronal: kept, fact.',do:{row:[2],offrow:[1],hlrow:[2]}},
+   {t:'Sonority may fall by one degree, as in camp and film.',do:{row:[3],offrow:[2],hlrow:[3]}},
+   {t:'But in kept and fact it does not fall at all, which is a warning sign.',do:{row:[4],offrow:[3],hlrow:[4]}}]}),
+ {type:'widget',cap:'Possible or impossible?',
+  say:'A lab. Pick an apparent coda and see whether English allows it, and which restriction decides.',
+  build:codaLab},
+ Kit.quiz({cap:'Four quick checks',qs:[Q1,Q2,Q3,Q4]})
+]},
+{title:'Non-vocalic nuclei',steps:[
+ st('<i>Prism, button, thicken, sickle, funnel</i>: each looks like one syllable with a complex coda, and each is really two syllables.',
+    'Now a set of words that look ordinary and are not. Prism, button, thicken, sickle, funnel. Each seems to have a complex coda, and each is in fact two syllables: pri-sm, but-ton, thi-cken, si-ckle, fun-nel. Only the first vowel in the spelling is a real vowel.',
+    S(R([tl('a','pri','stem',1.2),tl('b','sm','mod',1.2)],'two syllables'),R([tl('c','but','stem',1.2),tl('d','ton','mod',1.2)],'two syllables'))),
+ st('Compare <i>silk</i> and <i>sickle</i>. In silk the [l] is more sonorous than the [k], so sonority falls and the coda is fine. In sickle it would rise: a trough.',
+    'Compare silk with sickle. In silk, the [l] is more sonorous than the [k], so sonority falls after the peak and the cluster is a good coda. In sickle the order is reversed, so a coda would make sonority rise again, which is a trough. That is why the two words are syllabified differently.',
+    S(R([tl('a','silk','stem',1.4)],'[l] 3, [k] 1: falls'),R([tl('b','sickle','stem',1.4)],'[k] 1, [l] 3: rises'))),
+ Kit.vis({cap:'Silk and sickle on the sonority scale',graph:PROF,
+  lines:[
+   {t:'Silk: the peak is the vowel, then [l] and [k] fall away.',do:{show:['a0','a1','a2','a3','ca'],edge:['ae1','ae2','ae3']}},
+   {t:'So silk is one syllable, with a coda [lk].',do:{off:['a0','a1','a2'],hl:['a3']}},
+   {t:'Sickle: after the peak, [k] then [l] would rise.',do:{show:['b0','b1','b2','b3','cb'],edge:['be1','be2','be3'],hl:['b2','b3']}},
+   {t:'So [l] becomes a nucleus, and the word has two syllables.',do:{off:['b2'],hl:['b3']}}]}),
+ st('English therefore lowers the sonority minimum for nuclei from 4 to 2, and admits sonorant consonants as nuclei under pressure.',
+    'The general lesson is that the nucleus normally needs level 4, which means a vowel. Under pressure from the sonority profile, English lowers that minimum to 2 and accepts a sonorant consonant as a nucleus. Nothing is deleted, and the profile is respected.',
+    S(R([tl('a','nucleus = 4','stem',2)],'normally a vowel'),R([tl('b','nucleus \u2265 2','mod',2)],'a sonorant under pressure'))),
+ Kit.quiz({cap:'Three quick checks',qs:[QO1,Q5,Q6]})
+]},
+{title:'Vowels in disguise',steps:[
+ st('<i>Well, wish, wag</i> and <i>yes, yob, yum</i> look like CVC. But what kind of consonant are w and y?',
+    'Here is a harder case. Well, wish, wag, and yes, yob, yum. They look like ordinary CVC syllables, with w and y as the onset consonant. But what kind of consonant could w and y be? They are not obstruents, and they are not rhotics either.',
+    S(R([tl('a','w','mod',1),tl('b','ell','stem',1.2)],'well'),R([tl('c','y','mod',1),tl('d','es','stem',1)],'yes'))),
+ st('Lengthen the first segment of <i>well</i> and you get a long [u]; of <i>yes</i>, a long [i]. They are high vowels, not consonants.',
+    'The experiment is simple. Lengthen the first segment of well, unnaturally, and you produce a long u. Do the same with yes and you produce a long i. So w and y are vowels, very short ones, pronounced with a high tongue position: the glides of the older literature.',
+    S(R([tl('a','[u\u02d0]','mod',1.4)],'lengthened w'),R([tl('b','[i\u02d0]','mod',1.4)],'lengthened y'))),
+ st('That would make a three-member nucleus in <i>womb, weep, yeast, you</i>, since a long vowel follows. English resists that.',
+    'If w and y are vowels, then well has no onset and a two-vowel nucleus, and womb, weep, yeast and you would need a three-member nucleus. That is a step the book is reluctant to take, and the next section shows that it is the wrong one.',
+    S(R([tl('a','w','mod',1),tl('b','ee','stem',1),tl('c','p','stem',1)],'weep: three members?'))),
+ Kit.quiz({cap:'Quick check',qs:[Q7]})
+]},
+{title:'Onset vowels and the OCP',steps:[
+ st('<i>Twin</i> rhymes with <i>tin</i>, so the [w] cannot be in the rime. It belongs to the onset.',
+    'The rhyme test settles it. Twin rhymes with tin, bin and sin, just as play rhymes with pay. Since rhyme depends on the rime being identical, the [w] of twin cannot be part of the rime. It must be in the onset.',
+    S(R([tl('a','tw','mod',1),tl('b','in','stem',1.2)],'twin'),R([tl('c','t','stem',1),tl('d','in','stem',1.2)],'tin: the same rime'))),
+ st('A second argument: no native English word has a labial consonant followed by [w] and another vowel. <i>Pueblo</i> and <i>foie</i> are loans.',
+    'There is a second, phonological argument. Native English has no labial consonant followed by [w] and then another vowel. Words like pueblo, bueno, avoirdupois and foie gras are borrowings. In native words the labial plus [w] sequences simply do not occur.',
+    S(R([tl('a','pw','bad',1),tl('b','bw','bad',1),tl('c','mw','bad',1)],'no native English onset'),R([tl('d','tw','ok',1),tl('e','dw','ok',1),tl('f','kw','ok',1)],'these occur'))),
+ st('The reason is the OCP: similar melodies are disfavoured as siblings. [t] and [l] are both coronal, so [tl] fails; [p] and [w] are both labial, so [pw] fails.',
+    'Both gaps have the same cause. In atlas the [t] and the [l] are both coronal, so they do not form a complex onset and the [t] closes the first syllable. In the same way, [p] and [w] are both labial. The book names this the Obligatory Contour Principle: similar melodies are disfavoured as siblings in a constituent.',
+    S(R([tl('a','t + l','bad',1.2),tl('b','both coronal','mod',2)],'at.las'),R([tl('c','p + w','bad',1.2),tl('d','both labial','mod',2)],'*pwell'))),
+ Kit.vis({cap:'Two versions of the sonority scale',table:SCALES,
+  lines:[
+   {t:'The first scale had vowels at 4.',do:{row:[1],hlrow:[1]}},
+   {t:'The second splits them: non-high at 5, high at 4.',do:{row:[0],offrow:[1],hlrow:[0]}},
+   {t:'So [t] to [w] is 4 minus 1: a distance of 3.',do:{row:[0,4],offrow:[0],hlrow:[0,4]}},
+   {t:'That is why the onset minimum is 2, not exactly 2.',do:{row:[2],offrow:[0,4],hlrow:[2]}}]}),
+ Kit.quiz({cap:'Six quick checks',qs:[QO2,Q8,Q9,Q10,Q11,Q12]})
+]},
+{title:'The sequence [iu]',steps:[
+ st('<i>Pew, few, mute, cute, tune, suit</i>: [iu] after a consonant. Is the [i] part of the nucleus or of the onset?',
+    'Now the sequence i plus u, in pew, few, mute, cute, tune, suit and news. Is that first element part of the nucleus, making a diphthong, or part of the onset, as a glide?',
+    S(R([tl('a','p','stem',1),tl('b','iu','mod',1.4)],'pew'),R([tl('c','t','stem',1),tl('d','iu','mod',1.4)],'tune'))),
+ st('If [ju] were in the onset, it should vanish after a binary onset. And it does: <i>blue</i> is [blu], never [blju].',
+    'Suppose the i belongs to the onset. Then an onset that already has two members has no room for it, and the i should disappear. That is exactly what happens. Blue is blu, not blju; lute is ljut, but ludicrous cannot keep the j after the bl.',
+    S(R([tl('a','blue','stem',1.2),tl('b','[blu]','ok',1.4)],'no room for [j]'),R([tl('c','lute','stem',1.2),tl('d','[lju\u02d0t]','ok',1.4)],'a free slot for [j]'))),
+ st('The articles agree: speakers say <i>a ewe</i>, like <i>a bow</i>, and not <i>an ewe</i>. Before an onset, the weak article is <i>a</i>.',
+    'The articles confirm it. Speakers say a ewe and the ewe with the weak form, exactly as they say a bow and the bow, and not an ewe. The weak article appears before an onset, so the j of ewe is an onset.',
+    S(R([tl('a','a ewe','ok',1.2),tl('b','an owl','ok',1.2)],'the article tells you which'))),
+ Kit.quiz({cap:'Quick check',qs:[Q13]})
+]},
+{title:'Parsing and onset fulfilment',steps:[
+ st('<i>Traffic, napkin, pumpkin</i>: the segments left of the nucleus go to the onset, up to two, and those right of it to the coda, up to two.',
+    'Now the general procedure. Parsing means allotting elements to constituents. Segments to the left of the nucleus go into the onset, at most two of them; segments to the right go into the coda, at most two, subject always to sonority sequencing and the other principles.',
+    S(R([tl('a','tra','stem',1.2),tl('b','ffic','mod',1.4)],'onset [tr], coda [f]'),R([tl('c','nap','stem',1.2),tl('d','kin','mod',1.2)],'coda [p], onset [k]'))),
+ st('An intervocalic consonant can be an onset or a coda, and languages overwhelmingly choose the onset: V.CV.CV, not VC.VC.V.',
+    'An intervocalic consonant could in principle close one syllable or open the next. Languages overwhelmingly choose the onset, which is the principle of Minimal Onset Satisfaction: satisfying an onset takes priority over satisfying a coda.',
+    S(R([tl('a','V.CV.CV','ok',2)],'chosen'),R([tl('b','VC.VC.V','bad',2)],'rejected'))),
+ st('The evidence is <i>carriage</i>. In non-rhotic accents the r is pronounced there, and it can only be pronounced if it is an onset. <i>Car</i> and <i>cart</i> lose it.',
+    'The evidence is a word like carriage. Non-rhotic accents have no r in codas, so car and cart have none. Yet the r of carriage is pronounced, and that is only possible if it has been parsed as the onset of the second syllable.',
+    S(R([tl('a','car','stem',1.2),tl('b','no r','bad',1.2)],'coda r: lost'),R([tl('c','ca.rriage','stem',1.4)],'onset r: kept'))),
+ {type:'widget',cap:'Syllabify it',
+  say:'A lab. Pick a word and see how English divides it into syllables, and which principle decides the division.',
+  build:sylLab},
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,Q15]})
+]},
+{title:'Onset maximization and aspiration',steps:[
+ st('<i>Recline</i> is re.cline, not rec.line: the [kl] goes to the second syllable. That is Onset Maximization.',
+    'Now the stronger version of the principle. In recline the cluster goes wholly to the second syllable: re dot cline, not rec dot line. Maximal formation of onsets takes priority over formation of codas. The book calls this Onset Maximization.',
+    S(R([tl('a','re.cline','ok',1.6)],'chosen'),R([tl('b','rec.line','bad',1.6)],'rejected'))),
+ st('Aspiration confirms it. The [k] of re.cline is aspirated and devoices the [l]. In <i>atlas</i> the [l] stays voiced, because the [t] is in a coda.',
+    'Aspiration is the empirical test. A voiceless stop is aspirated in the onset of a stressed syllable, so the [k] of recline is aspirated and even devoices the following liquid. In atlas the [t] cannot be an onset, because [tl] is banned by the OCP, so the [l] stays fully voiced.',
+    S(R([tl('a','re[kl]ine','mod',1.8)],'aspirated, [l] devoiced'),R([tl('c','at.las','stem',1.4)],'unaspirated, [l] voiced'))),
+ Kit.vis({cap:'Parsings and the principle behind each',table:PARSING,
+  lines:[
+   {t:'Onset Maximization builds re.cline.',do:{row:[0],hlrow:[0]}},
+   {t:'The OCP blocks [tl], so at.las splits.',do:{row:[1],offrow:[0],hlrow:[1]}},
+   {t:'Minimal Onset Satisfaction builds ca.rriage.',do:{row:[2],offrow:[1],hlrow:[2]}},
+   {t:'Across words, satisfaction works but maximization does not.',do:{row:[3,4],offrow:[2],hlrow:[3,4]}},
+   {t:'A trough makes the nucleus of si.ckle.',do:{row:[5,6],offrow:[3,4],hlrow:[5,6]}}]}),
+ st('French shows that the two principles have different strength: <i>petit enfant</i> links, <i>petit roi</i> does not, although [t\u0281] is a fine French onset.',
+    'French separates the two principles. The final t of petit is pronounced before a vowel, giving pe.ti.ten.fant, because Minimal Onset Satisfaction works across word boundaries. But it is not pronounced before roi, giving pe.tit.roi, even though trois begins with exactly that cluster. Onset Maximization does not work across words, so satisfaction is the stronger principle.',
+    S(R([tl('a','pe.ti.ten.fant','ok',2.6)],'linking'),R([tl('b','pe.tit.roi','stem',2.2)],'no linking'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q16,Q17,Q18]})
+]},
+{title:'No complex codas',steps:[
+ st('Word-final clusters are skewed to the right edge. The book\'s way out is to attach the extra final consonant directly to the syllable node.',
+    'One asymmetry remains. Complex onsets occur freely inside words, but the apparent complex codas cluster at the right edge. The book\'s solution is to attach that extra final consonant directly to the syllable node, not to the rime. English codas are then simple throughout the word.',
+    S(R([tl('a','O','stem',1),tl('b','R','mod',1.2),tl('c','\u2192 Cd','stem',1.2)],'the rime holds one consonant'),R([tl('d','\u03c3','mod',1),tl('e','\u2192 C','mod',1)],'the extra one hangs on the syllable'))),
+ Kit.vis({cap:'camp: the final consonant outside the rime',graph:CAMP,
+  lines:[
+   {t:'camp has one syllable: onset [k], nucleus [æ].',do:{show:['n0','n1','n2','n3','n4','n5'],hl:['n3']}},
+   {t:'The coda holds just [m].',do:{show:['n6','n7'],hl:['n6']}},
+   {t:'The final [p] attaches to the syllable node itself.',do:{show:['n8'],off:['n6'],hl:['n8']}},
+   {t:'So the coda stays simple, and the consonant is still licensed.',do:{}}]}),
+ st('Coronal obstruents are the exception that proves the rule: <i>left, act, apt, buzzed, lapse, sixths, contexts</i>. They stack freely at the right edge.',
+    'Coronal obstruents are licensed freely at the right edge, whatever sonority would say. Left, act, apt, buzzed, lapse, sixths and contexts all end in one or more coronal obstruents, and sixths has three in careful speech. That is a real challenge to the framework, and the book defers it to chapter 16.',
+    S(R([tl('a','sixths','stem',1.4)],'three coronal obstruents'),R([tl('b','contexts','stem',1.6)],'and here too'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q19,Q20]})
+]},
+{title:'The antics of /s/',steps:[
+ st('/s/ can follow any coda consonant: <i>institute, transfer, abstain, instruct, obstacle</i>. And it patterns with sonorants there.',
+    'The last loose end is s. It can follow any coda consonant inside a word: institute, transfer, abstain, instruct, conscript, obstacle. So it looks as if English has complex codas after all, with s as the second element. But s patterns with sonorants there, which is not what its sonority level predicts.',
+    S(R([tl('a','clasp','stem',1.4),tl('b','crisp','stem',1.2),tl('c','tusk','stem',1.2)],'[s] before a stop'))),
+ st('Splitting fricatives from stops in the scale would fix the coda, but <i>lefp</i> and <i>lefk</i> are impossible, so /s/ is special rather than fricatives as a class.',
+    'One could split the scale into fricatives and stops, and that would make clasp well-formed. But then lefp and lefk should be possible too, and they are not. So the special behaviour belongs to s alone, not to fricatives as a class.',
+    S(R([tl('a','clasp','ok',1.4)],'allowed'),R([tl('b','lefp','bad',1.4)],'impossible'))),
+ st('The same happens in onsets: <i>spy, sty, sky, spray, stray, scrap</i> would need three-member onsets, and <i>slum</i> would violate the OCP.',
+    'Onsets show the same pattern. If s plus consonant were a complex onset, then spy, sty and sky would have a sonority distance of 1 or 0, slum would violate the OCP because both members are coronal, and spray, stray and scrap would need three-member onsets. The book gives word-initial s a special status and returns to it in chapter 16.',
+    S(R([tl('a','s','mod',1),tl('b','pray','stem',1.6)],'three members'),R([tl('c','s','mod',1),tl('d','lum','stem',1.4)],'OCP problem'))),
+ st('History agrees: <i>knave</i> and <i>gnat</i> lost their initial stop, but initial [s] survived before consonants.',
+    'History supports the special status. Knave and gnat were pronounced as spelled, as German still does with Knabe and gnädig, and the initial stop was lost. Initial s before a consonant survived, which is another sign that it is not an ordinary member of the onset.',
+    S(R([tl('a','kn','stem',1),tl('b','ave','stem',1.2)],'[k] lost'),R([tl('c','sn','stem',1),tl('d','ow','stem',1.2)],'[s] kept'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q21,Q22]})
+]},
+{title:'Practice',steps:[
+ st('The book leaves three exercises with their data: French high vowels, Southern Welsh rimes, and a set of apparent clusters.',
+    'The book leaves three exercises with their data. French high vowels can be syllabified two ways, depending on what precedes them. Southern Welsh long and short vowels are restricted in ways the rime explains. And a list of hypothetical words asks which ones English can syllabify at all. All three are yours.',
+    S(R([tl('a','French','stem',1.4),tl('b','[plie] or [plje]','mod',2)],'two parsings'),R([tl('c','Welsh','stem',1.2),tl('d','long or short rime','mod',2)],'a rime question'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P4,P5,P6]}),
+ Kit.summary([
+  'Possibility is well-formedness, not existence: blick is possible, a nasal plus a wrong-place stop is not.',
+  'Sonorant nuclei, onset vowels and the OCP all follow from sonority plus the shape of constituents.',
+  'English codas are simple, with extra final consonants on the syllable node; /s/ remains special.']),
+ Kit.finish({n:10,title:'Syllable Complexity',
+  ids:['c10q1','c10q2','c10q3','c10q4','c10q5','c10q6','c10q7','c10q8','c10q9','c10q10','c10q11','c10q12','c10q13','c10q14','c10q15','c10q16','c10q17','c10q18','c10q19','c10q20','c10q21','c10q22','c10q23','c10q24','c10p1','c10p2','c10p3','c10p4','c10p5','c10p6'],
+  next:'../ch11/index.html'})
+]}
+];
+
+Kit.run({n:10,title:'Syllable Complexity',sections:SECTIONS});
+
+/* ---------- narration voice: use the best installed English voice, not the browser default ---------- */
+(function(){
+  const synth=window.speechSynthesis;if(!synth)return;
+  /* documented preference order: the network voices that sound human come first,
+     then any named commercial voice, then any English voice, then the browser default. */
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,/google uk english/i,
+    /microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)[^)]*natural/i,/microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)/i,
+    /microsoft/i,/samsung/i,/siri/i,/natural/i];
+  const KEY='phono-voice';
+  let voices=[],chosen=null,pinned=null;   /* pinned: null = auto, 'none' = browser default, else a voice name */
+  const isEN=v=>/^en([-_]|$)/i.test(v.lang||'');
+  const score=v=>{const n=v.name||'';for(let i=0;i<PREF.length;i++)if(PREF[i].test(n))return 100-i*5+(v.localService?0:2);return 40;};
+  function refresh(){
+    voices=(synth.getVoices()||[]).filter(isEN);
+    let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+    if(pinned==='none')chosen=null;
+    else if(pinned&&voices.some(v=>v.name===pinned))chosen=voices.find(v=>v.name===pinned);
+    else if(saved&&voices.some(v=>v.name===saved))chosen=voices.find(v=>v.name===saved);
+    else chosen=voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+    const b=document.getElementById('voicePick');
+    if(b)b.title='Narration voice: '+(chosen?chosen.name:'browser default');
+  }
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!voices.length)refresh();
+    if(chosen){try{u.voice=chosen;}catch(e){}}
+    u.pitch=1;
+    u.rate=Math.max(.7,Math.min(u.rate||1,1.05));   /* natural pace; the speed button can still slow it down */
+    return orig(u);
+  };
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+  refresh();setTimeout(refresh,300);setTimeout(refresh,1200);
+  window.PHONO_VOICE=()=>({chosen:chosen&&chosen.name,voices:voices.map(v=>v.name)});
+  function sheet(){
+    const sh=el('div','sheet'),inner=el('div');sh.append(inner);
+    inner.append(el('h2','','Narration voice'));
+    if(!voices.length)inner.append(el('p','gl','This browser reports no English voices yet; it will use its default.'));
+    voices.forEach(v=>{
+      const b=el('button','mi'+(chosen&&chosen.name===v.name?' cur':''),'<span>'+v.name+'</span><em>'+(v.localService?'on device':'network')+'</em>');
+      b.onclick=()=>{pinned=v.name;chosen=v;try{localStorage.setItem(KEY,v.name)}catch(e){}sh.remove();refresh();};
+      inner.append(b);});
+    const d=el('button','mi','<span>Browser default</span><em>no preference</em>');
+    d.onclick=()=>{pinned='none';chosen=null;try{localStorage.removeItem(KEY)}catch(e){}sh.remove();refresh();};
+    inner.append(d);
+    sh.onclick=e=>{if(e.target===sh)sh.remove();};
+    document.body.append(sh);
+  }
+  const foot=document.querySelector('footer');
+  if(foot){
+    const b=el('button','cb','\ud83d\udde3');b.id='voicePick';b.setAttribute('aria-label','Narration voice');
+    b.onclick=sheet;foot.append(b);
+  }
+})();
+</script>
+</body>
+</html>

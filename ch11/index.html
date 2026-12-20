@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 11 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vch .lab{font:700 21px var(--serif);fill:var(--ink);text-anchor:middle}
+.vch .lab.mut{fill:var(--muted)}
+.vch .arc{fill:none;stroke:var(--mod);stroke-width:3;stroke-dasharray:7 5}
+.vch .gl{stroke:var(--line);stroke-width:1.4}
+.vch .wl{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.wt{width:100%;border-collapse:collapse;margin:8px 0 0}
+.wt td,.wt th{padding:5px 6px;border-bottom:1px solid var(--line);font:600 15px var(--serif);text-align:left}
+.wt th{font:700 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.wt td.a{font:700 12px var(--ui);color:var(--muted);white-space:nowrap;width:38%}
+.wt td.v{font-size:18px}
+.wt tr.on{background:color-mix(in srgb,var(--aff) 24%,transparent)}
+.note{font:500 14px/1.45 var(--ui);color:var(--muted);margin:8px 0 0}
+.xd .xb{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.xd .xt{font:700 20px var(--serif);fill:var(--ink);text-anchor:middle}
+.xd .mb{fill:var(--stem);stroke:var(--stem);stroke-width:2}
+.xd .mt{font:700 20px var(--serif);fill:#fff;text-anchor:middle}
+.xd .ms{font:600 11px var(--ui);fill:#fff;text-anchor:middle;opacity:.9}
+.xd .al{stroke:var(--ink);stroke-width:2;fill:none}
+.xd .cap{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,tl,el}=Lesson;
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+</script>
+<style>
+.grd .st{font:700 26px var(--serif);fill:var(--ink);text-anchor:middle}
+.grd .st.hl{fill:var(--aff-ink)}
+.grd .st.mv{fill:var(--mod)}
+.grd .sy{font:600 14px var(--ui);fill:var(--ink);text-anchor:middle}
+.grd .gl{stroke:var(--line);stroke-width:1}
+.grd .ar{fill:none;stroke:var(--mod);stroke-width:2.6;stroke-dasharray:6 5}
+.grd .nt{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.grd .box{fill:none;stroke:var(--bad);stroke-width:2.4;stroke-dasharray:5 4}
+</style>
+<script>
+/* ---------- metrical grid ---------- */
+function grd(o){
+  const W=520,n=o.syls.length,sp=n>1?Math.min(140,(W-140)/(n-1)):0;
+  const cx=i=>W/2+(i-(n-1)/2)*sp;
+  const rows=o.rows.length,H=110+rows*44+(o.note?24:0),baseY=H-64-(o.note?24:0);
+  const y=lv=>baseY-lv*44;
+  const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'kg grd',role:'img','aria-label':o.alt||'Metrical grid'});
+  const defs=sv('defs',{},svg);
+  const mk=sv('marker',{id:'arm'+n+rows,viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'6',markerHeight:'6',orient:'auto'},defs);
+  sv('path',{d:'M0 0L10 5L0 10z',class:'ah'},mk);
+  o.rows.forEach((cols,lv)=>{
+    if(lv>0)sv('line',{x1:26,y1:y(lv),x2:W-18,y2:y(lv),class:'gl'},svg);
+    cols.forEach(c=>{
+      const t=sv('text',{x:cx(c),y:y(lv)+8,class:'st'+((o.hl||[]).some(h=>h[0]===lv&&h[1]===c)?' hl':'')},svg);
+      t.textContent='*';
+    });
+  });
+  o.syls.forEach((s,i)=>{sv('text',{x:cx(i),y:baseY+30,class:'sy'},svg).textContent=s;});
+  if(o.arrow){
+    const [r1,c1]=o.arrow.from,[r2,c2]=o.arrow.to;
+    sv('path',{d:'M'+cx(c1)+' '+(y(r1)+14)+'Q'+((cx(c1)+cx(c2))/2)+' '+(y(r1)+46)+' '+cx(c2)+' '+(y(r2)+18),class:'ar','marker-end':'url(#arm'+n+rows+')'},svg);
+  }
+  if(o.box){
+    const [r,c]=o.box;
+    sv('rect',{x:cx(c)-20,y:y(r)-22,width:40,height:34,rx:8,class:'box'},svg);
+  }
+  if(o.note)sv('text',{x:W/2,y:H-14,class:'nt'},svg).textContent=o.note;
+  return svg;
+}
+const gfig=(o,say,cap)=>({type:'widget',cap:cap||'',say:say,build:b=>{const f=el('div','kfig');f.append(grd(o));b.append(f);}});
+
+/* ---------- tables ---------- */
+const PAIRS={small:true,head:['Word','As a noun','As a verb'],rows:[
+ ['increase','INcrease','inCREASE'],
+ ['contest','CONtest','conTEST'],
+ ['contrast','CONtrast','conTRAST'],
+ ['implant','IMplant','imPLANT'],
+ ['protest','PROtest','proTEST'],
+ ['convict','CONvict','conVICT']]};
+const RETRACT={small:true,head:['In isolation','In the collocation','Result'],rows:[
+ ['Suzanne','Suzanne Morris','SUsanne Morris'],
+ ['Michelle','Michelle Pfeiffer','MIchelle Pfeiffer'],
+ ['Heathrow','Heathrow Airport','HEATHrow Airport'],
+ ['Berlin','Berlin Wall','BERlin Wall'],
+ ['Dundee','Dundee marmalade','DUNdee marmalade'],
+ ['antique','antique chair','ANtique chair'],
+ ['fifteen','fifteen children','FIFteen children']]};
+
+/* ---------- the four questions kept from the first build ---------- */
+const Q1=Q('c11q1','In the compound TIME-flies, which word is more prominent?',
+ ['The first word, time','The second word, flies','Both equally'],0,
+ 'In a compound the first word carries the main stress (TIME-flies); in the phrase time flies it is the last word.',
+ ['','That is the phrase time FLIES, not the compound.','One word always carries the highest stress in a phrase or compound.']);
+const Q2=Q('c11q2','What triggers stress retraction in Sue Ann Cook?',
+ ['The meaning of the name','A stress clash between Ann and Cook','Vowel reduction'],1,
+ 'Ann and Cook have adjacent stars with nothing between them, a clash. The Rhythm Rule moves the left star back to Sue.',
+ ['Stress location does not depend on meaning but on word category and structure.','','Vowel reduction is a result of missing stress, not the cause of retraction.']);
+const P1=Q('c11p1','Why does antique dealer keep its stress, while antique chair retracts?',
+ ['Dealer is a longer word','Retracting would break the meaning','Retracting would leave a gap in a star column'],2,
+ 'The Continuous Column Constraint: a column of stars may not have a gap. In antique dealer, moving the star would break the column on -tique.',
+ ['Length is not the issue; the shape of the grid is.','Meaning does not govern retraction.','']);
+const P2=Q('c11p2','In which direction can the English Rhythm Rule move a clashing star?',
+ ['Rightward','Leftward only','Either way, as in German'],1,
+ 'English retracts the left star of a clash; German also allows rightward movement.',
+ ['English does not move stress rightward, which is why TAX INcrease keeps its clash.','','That is German, whose Rhythm Rule has no direction limit.']);
+
+/* ---------- new quick checks ---------- */
+const Q3=Q('c11q3','What is a metrical grid?',
+ ['Rows of asterisks over the syllables, each higher row marking more stress','A table of vowels and consonants','A tree of syllable constituents'],0,
+ 'The baseline marks every syllable that can bear stress, and each higher line projects the elements that are more prominent.',
+ ['','Segments are not what the grid records.','The grid is not a tree: it records prominence, not constituency.']);
+const Q4=Q('c11q4','What does the baseline of a grid mark?',
+ ['Every syllable head, which is the potential stress bearer','Only the stressed syllable','The word boundaries'],0,
+ 'Only syllable heads can bear stress, since the head is the sonority peak of the syllable. The baseline records that potential.',
+ ['','The stress line does that.','Word boundaries are not marked in the grid.']);
+const Q5=Q('c11q5','What is a stress clash?',
+ ['Two adjacent asterisks in a line with no asterisk between the corresponding ones in the line below','Two stars in the same column','A stressed syllable with a long vowel'],0,
+ 'The book defines it exactly that way, and the boxed example is the clash between Ann and Cook.',
+ ['','Stars in one column are a single syllable, not a clash.','Vowel length is irrelevant to clash.']);
+const Q6=Q('c11q6','What does the Rhythm Rule do?',
+ ['It moves the leftmost of two clashing asterisks one position left','It deletes the clashing asterisk','It moves the right asterisk rightward'],0,
+ 'Movement is leftward in English, and the result is a grid free of clash.',
+ ['','Nothing is deleted: the stress surfaces elsewhere.','Rightward movement is German, not English.']);
+const Q7=Q('c11q7','In South American music, where does the second highest stress fall?',
+ ['On South','On American','On music'],0,
+ 'Adding music creates a clash with the stress on American, so the subsidiary stress retracts to South: SOUTH American music.',
+ ['','American keeps its own stress but loses the subsidiary line-2 star.','Music carries the highest stress, not the second highest.']);
+const Q8=Q('c11q8','Why does American keep its stress in South American modern music?',
+ ['Because modern separates the stars, so no clash arises','Because the phrase is longer','Because modern is unstressed'],0,
+ 'The line 1 star on modern sits between the line 2 stars on American and music, so the two are not adjacent.',
+ ['','Length alone does not prevent clash.','Modern carries a stress of its own, which is exactly the point.']);
+const Q9=Q('c11q9','Where does the retracted star land in Monongahela River?',
+ ['On the syllable non, which has the nearest line 1 star','On the first syllable of the word','On the last syllable of the word'],0,
+ 'The landing site is chosen by adjacency in the line below the clash, not by word position, so stress lands on non.',
+ ['','That is what the older "first syllable" idea would predict, and it is wrong.','The last syllable already carries the main stress.']);
+const Q10=Q('c11q10','What is the Continuous Column Constraint?',
+ ['A column of asterisks may not skip a line','Every word must have one stress','Grids may have at most three lines'],0,
+ 'A column with a gap has no substance, so retraction is blocked when it would break the column, as in antique dealer.',
+ ['','That is a different claim, about words.','The number of lines depends on the number of words.']);
+const Q11=Q('c11q11','Why does German allow Feldmarschall where English refuses SPORTS conTEST?',
+ ['Because the German Rhythm Rule has no direction limit','Because German has no stress clash','Because German words are longer'],0,
+ 'German moves the star rightward, giving Feld MarSCHALL, while English only retracts, so the clash in sports contest stays.',
+ ['','German has clashes too, and resolves them differently.','Length is not the reason.']);
+const Q12=Q('c11q12','What does the merger in INcrease taxes show?',
+ ['That a verb can take the noun stress pattern to avoid a clash','That verbs have no stress','That taxes is stressed'],0,
+ 'In isolation the verb is inCREASE; before taxes the clash forces retraction, so the verb pattern merges with the noun pattern.',
+ ['','Verbs are stressed, just not where the clash would fall.','Taxes is unstressed in that phrase, which is what creates the clash.']);
+const Q13=Q('c11q13','How do English and French speakers count differently?',
+ ['English stresses the odd numbers; French stresses every number','English stresses every number; French stresses the odd ones','Both stress every number'],0,
+ 'ONE two THREE four: English builds an extra metrical layer over every other numeral, and French has no such layer.',
+ ['','That reverses the two languages.','French is flat, with a stress on each numeral and no higher layer.']);
+const Q14=Q('c11q14','What is the favourite rhythm of English?',
+ ['An alternation of stressed and stressless syllables','A run of stressed syllables','A run of stressless syllables'],0,
+ 'The alternation is what the Rhythm Rule protects, and it shows up in verse, in counting and in nonsense strings like la la la.',
+ ['','That is what the Rhythm Rule works against.','Stressless runs are what retraction avoids.']);
+const Q15=Q('c11q15','Why is the vowel of Patricia a schwa, while Pat has a full vowel?',
+ ['Because the syllable is stressless in Patricia, and stressless vowels reduce','Because the spelling changes','Because Patricia is longer'],0,
+ 'Pat is stressed and keeps its vowel; in Patricia the same syllable loses stress and reduces to schwa, as in Samantha and propeller.',
+ ['','Spelling is constant across the pair.','Length alone does not reduce a vowel; losing stress does.']);
+const Q16=Q('c11q16','When does English /t/ weaken to a flap or a glottal stop?',
+ ['When it is intervocalic and the following vowel is stressless','In every position','Only word-initially'],0,
+ 'Cutting and waiting weaken; mastery has no intervocalic position, and attain has a stressed following vowel, so neither weakens.',
+ ['','Word-initial /t/ never weakens, as in ten and tabasco.','That is the one position where weakening never happens.']);
+const Q17=Q('c11q17','Which stops are strongly aspirated?',
+ ['Voiceless stops before a stressed vowel, unless /s/ precedes','All stops in all positions','Voiced stops only'],0,
+ 'Pend and append aspirate; happened is weaker, and spend has none after /s/. The criterion is stress, not word position.',
+ ['','Aspiration varies with context.','Voiced stops are not aspirated in English.']);
+
+/* ---------- new practice ---------- */
+const P3=Q('c11p3','What does the grid add to a plain transcription?',
+ ['It records degrees of prominence, which the segments do not show','It records vowel length','It records syllable boundaries'],0,
+ 'Time flies and time-flies are segmentally identical, and only the grid distinguishes them.',
+ ['','Length is a segmental matter, handled elsewhere.','Boundaries are not what the grid encodes.']);
+const P4=Q('c11p4','Why does Heathrow sometimes keep initial stress even in isolation?',
+ ['Because frequent retraction can lead to permanent stress shift','Because the word is a compound','Because the vowel is long'],0,
+ 'The book notes that HEATHrow may now be heard outside clash contexts: usage can freeze a retraction.',
+ ['','The word is a place name, and the point is about usage.','Vowel length is not the explanation.']);
+const P5=Q('c11p5','What is the difference between the stress of a phrase and of a compound?',
+ ['A phrase stresses the last word, a compound the first','Both stress the first word','Both stress the last word'],0,
+ 'green HOUSE is a house painted green; GREENhouse is where tomatoes grow. The category decides the pattern, not the meaning.',
+ ['','That is the compound pattern.','That is the phrase pattern.']);
+const P6=Q('c11p6','Why can stress not be predicted from meaning?',
+ ['Because time flies has two meanings with the same stress pattern','Because meaning is always ambiguous','Because stress has no function'],0,
+ 'One reading of time flies is a command to time flies, and it is not marked prosodically, so stress and meaning come apart.',
+ ['','Ambiguity is not the argument by itself.','Stress does have a function; it just does not track meaning.']);
+
+
+/* ---------- keep long tile text inside its tile ---------- */
+(function(){
+  const set=Lesson.Stage.prototype.set;
+  Lesson.Stage.prototype.set=function(spec){
+    set.call(this,spec);
+    this.host.querySelectorAll('.tile').forEach(t=>{
+      const sp=t.firstChild;if(!sp)return;
+      let fs=parseFloat(getComputedStyle(t).fontSize)||16,guard=0;
+      while(sp.scrollWidth>t.clientWidth-8&&fs>7.5&&guard++<24){fs-=0.8;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  };
+})();
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 11 · The Phenomenon of Stress: Rhythm</b> As a noun, <i>increase</i> is stressed on the first syllable.',
+    'Chapter 11, stress and rhythm. Take one spelling with two pronunciations. As a noun, increase is stressed on the first syllable: INcrease. Another tax increase.',
+    S(R([tl('a','IN','mod',1.2),tl('b','crease','stem',2)],'(an) INcrease'))),
+ st('As a verb the last syllable is prominent. The segments are identical, so what differs is stress.',
+    'As a verb, the prominence moves to the end: inCREASE. Taxes continue to increase. The segments are identical in both words, and the spelling does not change. So what differs has to be something above the segments.',
+    S(R([tl('a','in','stem',1.2),tl('b','CREASE','mod',2)],'(to) inCREASE'))),
+ st('Every English word singles out one syllable as its stress carrier, and every phrase singles out one word.',
+    'That gives the two facts the chapter builds on. Every English word singles out one syllable as its stress carrier, and every phrase or compound singles out one of its words as the most prominent.',
+    S(R([tl('a','word','stem',1.2),tl('b','\u2192 one syllable','mod',2.2)],'word stress'),R([tl('c','phrase','stem',1.2),tl('d','\u2192 one word','mod',2)],'phrase stress')))
+]},
+{title:'Prominence and category',steps:[
+ Kit.pts('One word, two patterns',[
+  'INcrease and inCREASE; CONtest and conTEST.',
+  'The noun takes initial stress, the verb final stress.',
+  'The spelling stays the same throughout.',
+  'So the category of the word, not its segments, decides.']),
+ Kit.vis({cap:'The same segments, two stresses',table:PAIRS,
+  lines:[
+   {t:'As nouns these words stress the first syllable.',do:{row:[0,1,2],hlrow:[0,1,2]}},
+   {t:'As verbs they stress the last.',do:{row:[3,4,5],offrow:[0,1,2],hlrow:[3,4,5]}},
+   {t:'The pattern is regular, not a list of exceptions.',do:{row:[0,1,2,3,4,5],hlrow:[0,1,2,3,4,5]}}]}),
+ st('<i>Time flies</i> and <i>time-flies</i> are segmentally identical. The phrase stresses the last word, the compound the first.',
+    'Now two words. Time flies is a sentence, with time as subject and flies as predicate, and it stresses the last word. Time-flies, with a hyphen, is a compound noun, the plural of a hypothetical species, and it stresses the first. The segments are the same in both.',
+    S(R([tl('a','time','stem',1.4),tl('b','FLIES','mod',1.4)],'phrase: time FLIES'),R([tl('c','TIME','mod',1.4),tl('d','flies','stem',1.4)],'compound: TIME-flies'))),
+ st('Meaning does not decide it. <i>Time flies</i> has a second reading, a command to time flies, and that reading is not marked prosodically at all.',
+    'Meaning cannot be the deciding factor. Time flies has a second, equally real reading: a command to time the flies. That reading is not marked by any stress difference, so the hearer works it out from context. Stress and meaning are not tied together.',
+    S(R([tl('a','time FLIES','stem',1.6)],'both readings'),R([tl('b','no prosodic difference','mod',2.6)],'context decides'))),
+ st('Compounds are endless, like sentences: <i>child minder, phone book, oak apple, alarm clock, coffee pot</i>. Most are not in any dictionary.',
+    'Compounds are formed without limit, like sentences. Child minder, phone book, dolls house, oak apple, clothes horse, alarm clock, coffee pot. Most of the ones we use are not in the dictionary at all, which is another sign that a language is more than its word list.',
+    S(R([tl('a','child','mod',1.2),tl('b','minder','stem',1.2)],'CHILD minder'),R([tl('c','coffee','mod',1.2),tl('d','pot','stem',1.2)],'COFFEE pot'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q1,Q5,Q6]})
+]},
+{title:'Metrical grids',steps:[
+ st('A grid marks every syllable head on a baseline, and projects the stressed one onto a line above.',
+    'The notation for all this is the metrical grid. The baseline carries a star over every syllable head, since only a syllable head can bear stress. A line above carries a star over the head that actually is stressed. Stress is then a projection of certain heads onto a higher level.',
+    S(R([tl('a','baseline','stem',1.6)],'every head'),R([tl('b','line 1','mod',1.4)],'the stressed head'))),
+ gfig({syls:['in','crease'],rows:[[0,1],[1]],note:'(to) inCREASE',alt:'Grid for inCREASE: the star on the second syllable is projected'},
+  'Here is the verb. Two heads on the baseline, and the star over the second syllable is projected onto line one, which makes it the stressed one.','The verb, in a grid'),
+ gfig({syls:['IN','crease'],rows:[[0,1],[0]],note:'(an) INcrease',alt:'Grid for INcrease: the first syllable is projected'},
+  'And here is the noun: same baseline, but the projection is over the first syllable. One notation covers both words, and the difference between them is one star.','The noun, in a grid'),
+ gfig({syls:['time','flies'],rows:[[0,1],[1]],note:'phrase: time FLIES',alt:'Grid for the phrase time flies'},
+  'The same machinery handles phrases. In the phrase time flies, the star over flies is projected.','Phrase stress'),
+ gfig({syls:['TIME','flies'],rows:[[0,1],[0]],note:'compound: TIME-flies',alt:'Grid for the compound time-flies'},
+  'In the compound, the projection is over time instead. Identical segments, different grid.','Compound stress'),
+ Kit.quiz({cap:'Two quick checks',qs:[Q3,Q4]})
+]},
+{title:'Clash and the Rhythm Rule',steps:[
+ st('Double names are stressed like phrases: Sue ANN, Sarah JANE, Maggie MAY.',
+    'Now personal names. Sue Ann, Sarah Jane, Donna Jo, Peggy Sue, Maggie May, Billy Jean. In every one the second name is more prominent, so these double names are stressed like phrases rather than like compounds.',
+    S(R([tl('a','Sue','stem',1.2),tl('b','ANN','mod',1.2)],'Sue ANN'),R([tl('c','Maggie','stem',1.4),tl('d','MAY','mod',1.2)],'Maggie MAY'))),
+ st('Add a surname and the main stress falls on it. But the subsidiary stress lands on Sue, not on Ann, which is not what the double name predicts.',
+    'Now add a surname. The main stress falls on the surname: Sue Ann COOK. But the remaining subsidiary stress does not stay where the double name put it. It lands on Sue, and not on Ann. That is the puzzle of the section.',
+    S(R([tl('a','Sue','mod',1.2),tl('b','Ann','stem',1),tl('c','COOK','mod',1.6)],'SUE Ann COOK'))),
+ gfig({syls:['Sue','Ann','Cook'],rows:[[0,1,2],[0,1,2],[2]],box:[1,2],note:'a clash between Ann and Cook',alt:'Grid with a clash between Ann and Cook'},
+  'Here is why. Written with the stress on Ann, the grid has two adjacent stars on line one, with no star between the corresponding ones on the baseline. That is a stress clash, and English strongly resists it.','The clash'),
+ gfig({syls:['Sue','Ann','Cook'],rows:[[0,1,2],[0,1,2],[2]],arrow:{from:[1,2],to:[1,0]},note:'the Rhythm Rule moves the left star back',alt:'The left star moves from Ann to Sue'},
+  'The Rhythm Rule moves the leftmost of the two clashing stars one position to the left, onto Sue. The result has no clash, and the surface pattern is SUE Ann COOK.','The repair'),
+ st('The rule is general: <i>South American</i> becomes SOUTH American when a word is added, and <i>antique chair</i> retracts to ANtique chair.',
+    'This is not a quirk of names. South American becomes SOUTH American music, and antique becomes ANtique chair, and fifteen becomes FIFteen children. The same rule, in each case, moving a star back to avoid a clash.',
+    S(R([tl('a','South A','stem',2),tl('b','MERican','mod',2)],'South American'),R([tl('c','SOUTH A','mod',2),tl('d','merican music','stem',2.4)],'SOUTH American music'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q2,Q7,Q8]})
+]},
+{title:'Where the star lands',steps:[
+ st('Retraction is common enough to become permanent: <i>Heathrow</i> is now often HEATHrow even in isolation.',
+    'Frequent retraction can freeze. Heathrow, with an unetymological stress on the first syllable, may now be heard that way even when the word stands alone. The same happens with Suzanne, Michelle, Berlin and Dundee before a following word.',
+    S(R([tl('a','Heath','mod',1.2),tl('b','row','stem',1.2)],'HEATHrow'),R([tl('c','Ber','mod',1),tl('d','lin Wall','stem',2)],'BERlin Wall'))),
+ Kit.vis({cap:'Stress in isolation and in the collocation',table:RETRACT,
+  lines:[
+   {t:'In isolation these words stress the last syllable.',do:{row:[0,1,2,3,4],hlrow:[0,1,2,3,4]}},
+   {t:'Before another word, the stress retracts.',do:{row:[5,6],offrow:[0,1,2,3,4],hlrow:[5,6]}},
+   {t:'And the verb pattern can merge with the noun pattern.',do:{row:[0,5],offrow:[6],hlrow:[0,5]}}]}),
+ st('The landing site is not the first syllable. In <i>Monongahela River</i> the star lands on <i>non</i>, the nearest syllable with a line 1 star.',
+    'The landing site is chosen by adjacency in the line below the clash, not by word position. In Monongahela River the retracted star does not go to the first syllable of the word. It goes to non, the closest syllable that already carries a line one star.',
+    S(R([tl('a','Mononga','stem',2),tl('b','HEla','mod',1.6)],'MonongaHEla'),R([tl('c','MoNONga','mod',2),tl('d','hela River','stem',2.2)],'MoNONgahela River'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q3]})
+]},
+{title:'When retraction fails',steps:[
+ st('<i>Antique chair</i> retracts, but <i>antique dealer</i> does not, though both have a clash. The difference is the position of the main stress.',
+    'Now a contrast that looks arbitrary. Antique chair retracts to ANtique chair. Antique dealer does not retract at all, although it has just as much of a clash. The difference is where the main stress of the whole construction falls.',
+    S(R([tl('a','ANtique chair','ok',2.4)],'retracts'),R([tl('b','anTIQUE dealer','bad',2.6)],'does not'))),
+ gfig({syls:['an','tique','dea','ler'],rows:[[0,1,2,3],[0,2],[2]],box:[1,2],note:'retraction would break the column on tique',alt:'Retraction in antique dealer would break a column'},
+  'Here is the grid for antique dealer. Moving the star off tique would leave a gap in the column above that syllable, and a column with a gap has no substance. That is the Continuous Column Constraint.','The blocked retraction'),
+ st('So a clash can survive: <i>sports contest, cash register, house hunting</i>. German resolves the same clash by moving rightward.',
+    'So some clashes simply stay. Sports contest, cash register and house hunting all keep theirs. German would resolve it by moving the star to the right, which is why Feldmarschall is FELD marSCHALL. English has no rightward movement, which is also why TAX INcrease keeps its clash.',
+    S(R([tl('a','sports contest','bad',2.6)],'clash kept'),R([tl('b','FELD marSCHALL','ok',2.8)],'German moves right'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q10,Q11,Q12]})
+]},
+{title:'Rhythm',steps:[
+ st('English likes an alternation of stressed and stressless syllables. That is what the rule protects.',
+    'The rule is named for rhythm, and the connection is real. English strongly prefers an alternation of stressed and stressless syllables, which is why a clash sounds wrong and why retraction sounds right.',
+    S(R([tl('a','S','mod',1),tl('b','w','stem',1),tl('c','S','mod',1),tl('d','w','stem',1)],'the favourite rhythm'))),
+ st('Count in English and you stress the odd numbers. Count in French and every number is stressed.',
+    'Counting shows it. English speakers say ONE two THREE four FIVE six, stressing the odd numbers. French speakers stress every number, with no higher layer over the alternation. The difference is one extra metrical layer.',
+    S(R([tl('a','ONE two THREE four','mod',3.4)],'English'),R([tl('b','UN DEUX TROIS QUATRE','stem',4)],'French'))),
+ gfig({syls:['ONE','two','THREE','four'],rows:[[0,1,2,3],[0,2]],note:'a higher layer over every other numeral',alt:'Grid for English counting'},
+  'Here is the English grid. Every numeral has a star on the baseline, and an extra layer puts a star over every other one. That extra layer is what French lacks.','English counting'),
+ st('The same rhythm shows in verse: <i>MAry PUGH was NEARly TWO</i>. And in nonsense: English speakers say la la LA la with alternation, French speakers flat.',
+    'The same pattern drives verse. Mary Pugh was nearly two, when she went out of doors: strong beats fall on alternate syllables. Given nonsense syllables, English speakers alternate them and French speakers do not, which shows how deep the preference runs.',
+    S(R([tl('a','MAry PUGH','mod',1.8),tl('b','was NEARly TWO','stem',2.6)],'the poem\'s beat'),R([tl('c','la LA la','mod',1.6)],'nonsense, same rhythm'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q13,Q14]})
+]},
+{title:'Segmental evidence',steps:[
+ st('Stress is not only an intuition. It shows in the segments: <i>Pat</i> has a full vowel, <i>Patricia</i> a schwa.',
+    'Stress leaves traces in the segments themselves. Pat has a full vowel; Patricia, where that syllable is stressless, has a schwa. The same for Sam and Samantha, prop and propeller, prep and preparatory.',
+    S(R([tl('a','p','stem',1),tl('b','\u00e6','mod',1),tl('c','t','stem',1)],'Pat: stressed'),R([tl('d','p','stem',1),tl('e','\u0259','mod',1),tl('f','tri\u0283\u0259','aff',2.2)],'Patricia: reduced'))),
+ st('/t/ weakens only between vowels when the next vowel is stressless: <i>cutting</i> yes, <i>attain</i> no.',
+    'Consonants respond to stress too. English t weakens to a flap or a glottal stop between vowels, but only when the following vowel is stressless. Cutting and waiting weaken; mastery has no intervocalic position, and attain has a stressed vowel after the t, so neither weakens.',
+    S(R([tl('a','cu','stem',1),tl('b','t','mod',1),tl('c','ing','stem',1.2)],'weakening'),R([tl('d','at','stem',1),tl('e','t','bad',1),tl('f','ain','mod',1.6)],'no weakening'))),
+ st('Aspiration also depends on stress: <i>append</i> aspirates as much as <i>pend</i>, but <i>happened</i> less, and <i>spend</i> not at all.',
+    'Aspiration gives the same clue. A voiceless stop is strongly aspirated before a stressed vowel, unless s precedes it. So append aspirates as much as pend, happened much less, and spend not at all. Word position alone would not explain that; stress does.',
+    S(R([tl('a','append','mod',1.8)],'aspirated'),R([tl('b','happened','stem',1.6)],'weak'),R([tl('c','spend','bad',1.4)],'none'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q15,Q16,Q17]})
+]},
+{title:'Practice',steps:[
+ st('The book leaves Catalan, English rhythm, and poetic rhythm as exercises. Each one asks you to draw grids and justify them.',
+    'The book leaves three exercises with their data. Catalan reduces unstressed vowels, which tells you where the stress must be. English rhythm asks for grids of Piccadilly, Mississippi and Mediterranean with and without a following word. And a set of poetic extracts asks how verse rhythm relates to speech rhythm. All three are yours.',
+    S(R([tl('a','Catalan','stem',1.4),tl('b','reduction shows stress','mod',2.6)],'exercise one'),R([tl('c','Piccadilly','stem',1.4),tl('d','Circus','mod',1.4)],'exercise two'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P4,P5,P6]}),
+ Kit.summary([
+  'A metrical grid records prominence: the baseline marks syllable heads, higher lines mark stress.',
+  'A stress clash is repaired by moving the left star one place left, unless a column would break.',
+  'English rhythm is an alternation, and stress shows in vowel reduction, /t/ weakening and aspiration.']),
+ Kit.finish({n:11,title:'The Phenomenon of Stress: Rhythm',
+  ids:['c11q1','c11q2','c11q3','c11q4','c11q5','c11q6','c11q7','c11q8','c11q9','c11q10','c11q11','c11q12','c11q13','c11q14','c11q15','c11q16','c11q17','c11p1','c11p2','c11p3','c11p4','c11p5','c11p6'],
+  next:'../ch12/index.html'})
+]}
+];
+
+Kit.run({n:11,title:'The Phenomenon of Stress: Rhythm',sections:SECTIONS});
+
+/* ---------- narration voice: use the best installed English voice, not the browser default ---------- */
+(function(){
+  const synth=window.speechSynthesis;if(!synth)return;
+  /* documented preference order: the network voices that sound human come first,
+     then any named commercial voice, then any English voice, then the browser default. */
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,/google uk english/i,
+    /microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)[^)]*natural/i,/microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)/i,
+    /microsoft/i,/samsung/i,/siri/i,/natural/i];
+  const KEY='phono-voice';
+  let voices=[],chosen=null,pinned=null;   /* pinned: null = auto, 'none' = browser default, else a voice name */
+  const isEN=v=>/^en([-_]|$)/i.test(v.lang||'');
+  const score=v=>{const n=v.name||'';for(let i=0;i<PREF.length;i++)if(PREF[i].test(n))return 100-i*5+(v.localService?0:2);return 40;};
+  function refresh(){
+    voices=(synth.getVoices()||[]).filter(isEN);
+    let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+    if(pinned==='none')chosen=null;
+    else if(pinned&&voices.some(v=>v.name===pinned))chosen=voices.find(v=>v.name===pinned);
+    else if(saved&&voices.some(v=>v.name===saved))chosen=voices.find(v=>v.name===saved);
+    else chosen=voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+    const b=document.getElementById('voicePick');
+    if(b)b.title='Narration voice: '+(chosen?chosen.name:'browser default');
+  }
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!voices.length)refresh();
+    if(chosen){try{u.voice=chosen;}catch(e){}}
+    u.pitch=1;
+    u.rate=Math.max(.7,Math.min(u.rate||1,1.05));   /* natural pace; the speed button can still slow it down */
+    return orig(u);
+  };
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+  refresh();setTimeout(refresh,300);setTimeout(refresh,1200);
+  window.PHONO_VOICE=()=>({chosen:chosen&&chosen.name,voices:voices.map(v=>v.name)});
+  function sheet(){
+    const sh=el('div','sheet'),inner=el('div');sh.append(inner);
+    inner.append(el('h2','','Narration voice'));
+    if(!voices.length)inner.append(el('p','gl','This browser reports no English voices yet; it will use its default.'));
+    voices.forEach(v=>{
+      const b=el('button','mi'+(chosen&&chosen.name===v.name?' cur':''),'<span>'+v.name+'</span><em>'+(v.localService?'on device':'network')+'</em>');
+      b.onclick=()=>{pinned=v.name;chosen=v;try{localStorage.setItem(KEY,v.name)}catch(e){}sh.remove();refresh();};
+      inner.append(b);});
+    const d=el('button','mi','<span>Browser default</span><em>no preference</em>');
+    d.onclick=()=>{pinned='none';chosen=null;try{localStorage.removeItem(KEY)}catch(e){}sh.remove();refresh();};
+    inner.append(d);
+    sh.onclick=e=>{if(e.target===sh)sh.remove();};
+    document.body.append(sh);
+  }
+  const foot=document.querySelector('footer');
+  if(foot){
+    const b=el('button','cb','\ud83d\udde3');b.id='voicePick';b.setAttribute('aria-label','Narration voice');
+    b.onclick=sheet;foot.append(b);
+  }
+})();
+</script>
+</body>
+</html>

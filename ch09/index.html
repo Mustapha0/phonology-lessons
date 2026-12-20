@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 9 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vch .lab{font:700 21px var(--serif);fill:var(--ink);text-anchor:middle}
+.vch .lab.mut{fill:var(--muted)}
+.vch .arc{fill:none;stroke:var(--mod);stroke-width:3;stroke-dasharray:7 5}
+.vch .gl{stroke:var(--line);stroke-width:1.4}
+.vch .wl{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.wt{width:100%;border-collapse:collapse;margin:8px 0 0}
+.wt td,.wt th{padding:5px 6px;border-bottom:1px solid var(--line);font:600 15px var(--serif);text-align:left}
+.wt th{font:700 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.wt td.a{font:700 12px var(--ui);color:var(--muted);white-space:nowrap;width:38%}
+.wt td.v{font-size:18px}
+.wt tr.on{background:color-mix(in srgb,var(--aff) 24%,transparent)}
+.note{font:500 14px/1.45 var(--ui);color:var(--muted);margin:8px 0 0}
+.xd .xb{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.xd .xt{font:700 20px var(--serif);fill:var(--ink);text-anchor:middle}
+.xd .mb{fill:var(--stem);stroke:var(--stem);stroke-width:2}
+.xd .mt{font:700 20px var(--serif);fill:#fff;text-anchor:middle}
+.xd .ms{font:600 11px var(--ui);fill:#fff;text-anchor:middle;opacity:.9}
+.xd .al{stroke:var(--ink);stroke-width:2;fill:none}
+.xd .cap{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,tl,el}=Lesson;
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+
+/* ---------- syllable trees ---------- */
+const TREE={
+ pat:{t:'\u03c3',sub:'syllable',kids:[{t:'O',sub:'onset',kids:[{t:'p'}]},
+   {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u00e6'}]},{t:'Cd',sub:'coda',kids:[{t:'t'}]}]}]},
+ lawn:{t:'\u03c3',sub:'syllable',kids:[{t:'O',sub:'onset',kids:[{t:'l'}]},
+   {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u0254\u02d0'}]},{t:'Cd',sub:'coda',kids:[{t:'n'}]}]}]},
+ law:{t:'\u03c3',sub:'syllable',kids:[{t:'O',sub:'onset',kids:[{t:'l'}]},
+   {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u0254\u02d0'}]}]}]},
+ awl:{t:'\u03c3',sub:'syllable',kids:[{t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u0254\u02d0'}]},{t:'Cd',sub:'coda',kids:[{t:'l'}]}]}]},
+ awe:{t:'\u03c3',sub:'syllable',kids:[{t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u0254\u02d0'}]}]}]},
+ club:{t:'\u03c3',sub:'syllable',kids:[{t:'O',sub:'onset',kids:[{t:'k'},{t:'l'}]},
+   {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u028c'}]},{t:'Cd',sub:'coda',kids:[{t:'b'}]}]}]},
+ plot:{t:'\u03c3',sub:'syllable',kids:[{t:'O',sub:'onset',kids:[{t:'p'},{t:'l'}]},
+   {t:'R',sub:'rime',kids:[{t:'N',sub:'nucleus',kids:[{t:'\u0252'}]},{t:'Cd',sub:'coda',kids:[{t:'t'}]}]}]}};
+const WORDNOTE={pat:'O N Cd: the full English syllable, with the rime grouping the nucleus and the coda.',
+ lawn:'O N Cd, with a long nucleus. The coda is a single consonant.',
+ law:'O N: an onset and a long nucleus, and no coda.',
+ awl:'N Cd: the onset is missing, but the rime is there.',
+ awe:'N alone: no onset and no coda, the barest syllable English allows.',
+ club:'O N Cd with a two-slot onset: the cluster [kl] shares the onset node.',
+ plot:'The same shape, with [pl] in the onset. Sonority rises from [p] to [l] to the vowel.'};
+function treeLab(box){
+  const chips=el('div','chips'),host=el('div','kfig'),note=el('p','note');
+  box.append(el('p','gl','Pick a word'),chips,host,note);
+  const G={};
+  Object.keys(TREE).forEach(w=>{G[w]=Kit.Graph(Kit.tree(JSON.parse(JSON.stringify(TREE[w])),{W:520,gapY:92,alt:'Syllable tree for '+w}));});
+  Object.keys(TREE).forEach(w=>{const b=el('button','chip',w);
+    b.onclick=()=>{[...chips.children].forEach(x=>x.classList.remove('on'));b.classList.add('on','done');
+      host.innerHTML='';host.append(G[w].svg);
+      const ids=Kit.tree(JSON.parse(JSON.stringify(TREE[w])),{W:520,gapY:92}).nodes.map(n=>n.id);
+      G[w].reset();G[w].run({show:ids},true);
+      note.textContent=WORDNOTE[w];};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- sonority profiles ---------- */
+const SON=4;
+const CLUSTERS=[
+ {c:'[pl]',segs:[['p',1],['l',3]],ok:true,note:'Distance 3 \u2212 1 = 2: the profile rises, and the distance meets the English minimum.'},
+ {c:'[kl]',segs:[['k',1],['l',3]],ok:true,note:'The same shape: an obstruent then a liquid, rising by two degrees.'},
+ {c:'[sl]',segs:[['s',1],['l',3]],ok:true,note:'A fricative plus a liquid also rises by two, which is why slum and shrill are fine.'},
+ {c:'[lp]',segs:[['l',3],['p',1]],ok:false,note:'The profile falls, then would have to rise to the vowel: a trough in the onset, which sonority sequencing forbids.'},
+ {c:'[pn]',segs:[['p',1],['n',2]],ok:false,note:'The profile rises, but only by one degree. English requires a minimum sonority distance of 2, so [pn] is out even though sequencing is satisfied.'},
+ {c:'[ps]',segs:[['p',1],['s',1]],ok:false,note:'A distance of 0: no rise at all. Greek allows this, English does not.'}];
+function sonLab(box){
+  const chips=el('div','chips'),host=el('div','kfig'),note=el('p','note');
+  box.append(el('p','gl','Pick a cluster'),chips,host,note);
+  const names=['Vowels','Liquids','Nasals','Obstruents'];
+  function draw(c){
+    const items=c.segs.map(s=>s),nodes=[],edges=[];
+    items.forEach((it,i)=>{
+      nodes.push({id:'n'+i,x:200+i*130,y:310-it[1]*50,t:it[0],k:'leaf',w:46,h:46});
+      nodes.push({id:'t'+i,x:200+i*130,y:360,t:names[4-it[1]],k:'plain',w:120,h:40});
+      if(i)edges.push({id:'e'+i,a:'n'+(i-1),b:'n'+i,straight:true,style:c.ok?'new':'cut'});
+    });
+    const g=Kit.Graph({W:520,H:400,nodes,edges,alt:'Sonority profile of '+c.c});
+    host.innerHTML='';host.append(g.svg);
+    g.run({show:nodes.map(n=>n.id),edge:edges.map(e=>e.id)},true);
+    nodes.filter(n=>n.k==='plain').forEach(n=>{const r=g.svg.querySelector('.k-plain rect');if(r&&r.parentNode)r.parentNode.removeChild(r);});
+    note.textContent=c.c+': '+c.note;
+  }
+  CLUSTERS.forEach(c=>{const b=el('button','chip',c.c);
+    b.onclick=()=>{[...chips.children].forEach(x=>x.classList.remove('on'));b.classList.add('on','done');draw(c);};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- tables ---------- */
+const TYPOLOGY={small:true,head:['Type','Shape','Example','Language'],rows:[
+ ['ON','CV','law','Senufo, Hua (CV only)'],
+ ['ONCd','CVC','lawn','Klamath, Arabic'],
+ ['NCd','VC','awl','Klamath, Arabic'],
+ ['N','V','awe','Maori, Cayuvava'],
+ ['ON, NCd','CV and VC','all four','French, Finnish, Spanish, English']]};
+const SCALE={small:true,head:['Sonority','Class','Examples'],rows:[
+ ['4','Vowels','a, i, u'],
+ ['3','Liquids','l, r'],
+ ['2','Nasals','m, n, \u014b'],
+ ['1','Obstruents','p, t, k, s, f, t\u0283']]};
+
+/* ---------- questions ---------- */
+const Q1=Q('c9q1','What do the early words of English children and Japanese renderings of English loans have in common?',
+ ['Both prefer consonant + vowel strings','Both drop all consonants','Both add consonants to the input'],0,
+ 'Timmy says [p\u02b0a] for ball and [ka] for kitty; Japanese turns club into kurabu. Both aim at CV strings, and differ only in how they get there.',
+ ['','Japanese inserts vowels rather than dropping consonants.','Children drop consonants; Japanese adults add vowels.']);
+const Q2=Q('c9q2','How do Japanese adults make an English cluster pronounceable?',
+ ['By inserting vowels between the consonants','By deleting the second consonant','By stressing the cluster'],0,
+ 'Club becomes kurabu, text becomes tekisuto, dress becomes doresu: vowels are inserted so that every consonant is followed by one.',
+ ['','Deletion is what the English children do.','Stress plays no part in the adaptation.']);
+const Q3=Q('c9q3','What is the core syllable?',
+ ['Onset plus nucleus, that is CV','Nucleus plus coda, that is VC','Nucleus alone, that is V'],0,
+ 'The core syllable ON is found in every language, whether or not the language allows more complex syllables, and it appears first in child language.',
+ ['','Nucleus plus coda is a deviation from the core, not the core itself.','A bare nucleus is simpler still, but the core syllable is defined with its onset.']);
+const Q4=Q('c9q4','Why can a segment that belongs to no syllable not be pronounced?',
+ ['Because syllables license phonetic material','Because it has no features','Because it is always voiceless'],0,
+ 'Syllables act as licensers: without a syllable a segment does not officially exist, which is why captain is not pronounced as if the [p] and [n] were missing.',
+ ['','Features are not the issue; membership is.','Voicing is irrelevant here.']);
+const Q5=Q('c9q5','What is the sonority profile of a syllable?',
+ ['It rises to a peak and then falls','It falls to a trough and then rises','It stays level throughout'],0,
+ 'Speech is a succession of sonority peaks punctuated by less sonorous material, so a syllable rises from the onset to the nucleus and falls after it.',
+ ['','A trough inside a syllable would be the reverse of the pattern.','A level profile would not single out the nucleus.']);
+const Q6=Q('c9q6','Which evidence shows that the nucleus and the coda form a constituent?',
+ ['Pat, bat and cat rhyme, while pat and pan do not','Pat and pan have the same onset','All four words have a coda'],0,
+ 'Rhyme depends on the rime: the sequence of nucleus plus coda. Overlap in the onset or in part of the coda does not rhyme.',
+ ['','A shared onset is exactly what rhyme ignores.','Pat has a coda and so does pan; rhyme still fails, so the coda alone is not the point.']);
+const Q7=Q('c9q7','Which of the four basic syllable types is the most complex, and why?',
+ ['VC, because it requires both the loss of the onset and the addition of a coda','CVC, because it has three segments','V, because it has no onset'],0,
+ 'Measured by the two minimal changes to the core syllable, VC needs both rules, CVC and V need one each, and CV needs none.',
+ ['','CVC needs only the addition of the coda.','V needs only the loss of the onset.']);
+const Q8=Q('c9q8','What does the implicational hierarchy of syllable types predict?',
+ ['A language with a more complex type also has the simpler ones, and children acquire them in that order','Every language has all four types','Complexity has no consequences'],0,
+ 'The hierarchy V > CV, and so on, is backed by acquisition order, by inventories across languages, by historical change and by frequency.',
+ ['','Senufo and Hua have CV only.','The book lists four independent areas where the hierarchy shows up.']);
+const Q9=Q('c9q9','What is a syllable, in terms of sonority?',
+ ['A cluster of sonority defined by a peak','A sequence of equally sonorous segments','A sequence of obstruents'],0,
+ 'A syllable is a sonority peak acting as a magnet for the surrounding less sonorous segments, like a crystal or a pearl.',
+ ['','Equal sonority would give no peak and no syllable.','Obstruents are the least sonorous class, and cannot be the peak.']);
+const Q10=Q('c9q10','In the X-bar view of the syllable, what is the syllable node?',
+ ['The highest projection of the nucleus, N\u2033','The onset','A projection of the coda'],0,
+ 'The trunk of the tree is made of projections of the nucleus: N\u2033 is the syllable, N\u2032 the rime, and N the nucleus itself.',
+ ['','The onset branches off to the left of N\u2033; it is not the syllable node.','The coda branches from N\u2032, one level down.']);
+const Q11=Q('c9q11','How does a long vowel fit into syllable structure?',
+ ['The nucleus is augmented to two timing slots','The coda takes the second slot','The vowel is split between nucleus and coda'],0,
+ 'The nucleus takes two slots, which keeps the vowel in the nucleus and leaves the coda free for a following consonant.',
+ ['','Putting the second slot in the coda would leave a following /t/ with nothing to attach to.','That is the option the book rejects, because it conflicts with the nucleus.']);
+const Q12=Q('c9q12','What does a diphthong correspond to?',
+ ['A pair of vowels in both the melody and the skeleton','One vowel with two codas','Two syllables'],0,
+ 'A diphthong is two vowels in the melody and two slots in the skeleton, which is why it fits a two-slot nucleus.',
+ ['','A diphthong is one syllable with a branching nucleus.','A diphthong is one syllable, not two.']);
+const Q13=Q('c9q13','What do the branching onsets of English consist of?',
+ ['An obstruent followed by a liquid','Two obstruents','A nasal followed by a stop'],0,
+ 'Plot, blot, flag, press, brick, clock and the rest all pair an obstruent with [l] or [r].',
+ ['','English does not allow two obstruents in an onset, apart from s plus obstruent.','Nasal plus stop is not an English onset; it is a coda pattern.']);
+const Q14=Q('c9q14','What does sonority sequencing require?',
+ ['That the profile rises until it peaks, then falls','That every segment have the same sonority','That onsets have two slots'],0,
+ 'It is a universal principle: a syllable is a mountain of sonority, rising to the nucleus and falling after it.',
+ ['','A level profile has no peak.','The number of onset slots is a separate matter.']);
+const Q15=Q('c9q15','Why is [pn] impossible in an English onset although it satisfies sonority sequencing?',
+ ['Because the rise is only one degree, below the minimum sonority distance of 2','Because [p] cannot begin a syllable','Because nasals cannot follow stops'],0,
+ 'English sets the minimal sonority distance for onsets at 2, and [p] to [n] is one step. Greek sets it lower, which is why [pn] occurs there.',
+ ['','[p] begins plenty of English syllables.','Nasals do follow stops inside syllables, as in the coda of camp.']);
+const Q16=Q('c9q16','What is the sonority scale, from most to least sonorous?',
+ ['Vowels, liquids, nasals, obstruents','Vowels, nasals, liquids, obstruents','Liquids, vowels, obstruents, nasals'],0,
+ 'Four levels: vowels at 4, liquids at 3, nasals at 2 and obstruents at 1. The scale is uniform across languages.',
+ ['','Liquids are more sonorous than nasals, not less.','Vowels are the most sonorous class, not liquids.']);
+const Q17=Q('c9q17','Why can the English onset restriction not simply be written into the template?',
+ ['Because a template that says obstruent plus liquid does the job only by brute force','Because templates cannot contain consonants','Because liquids are vowels'],0,
+ 'The template would work, but it would not explain why those two classes, in that order, fill the two slots. The sonority scale explains it.',
+ ['','Templates routinely contain consonant positions.','Liquids are consonants, not vowels.']);
+const Q18=Q('c9q18','Which two languages are given as CV-only?',
+ ['Senufo and Hua','Klamath and Arabic','French and Finnish'],0,
+ 'Senufo in West Africa and Hua in Papua New Guinea have only CV syllables, which is the bottom of the implicational hierarchy.',
+ ['','Klamath and Arabic allow CVC and VC as well.','French and Finnish have all four basic types.']);
+const Q19=Q('c9q19','What is a rime?',
+ ['The nucleus together with the coda','The onset together with the nucleus','The whole syllable'],0,
+ 'The rime is the constituent that rhyme depends on, and it excludes the onset by definition.',
+ ['','Onset plus nucleus is the core syllable, not the rime.','The syllable contains the rime and the onset both.']);
+
+const P1=Q('c9p1','Which word has the syllable type NCd, that is VC?',
+ ['awl','law','awe'],0,
+ 'Awl has a nucleus and a coda with no onset, which is the VC type; law is ON and awe is N.',
+ ['','Law has an onset and no coda.','Awe has neither onset nor coda.']);
+const P2=Q('c9p2','In captain, where does the [p] attach?',
+ ['The coda of the first syllable','The onset of the second syllable','It attaches to no syllable'],0,
+ 'The first syllable of captain is CVC, with [p] in the coda; the second is CVC too, with [t] in the onset.',
+ ['','The second onset is [t], not [p].','If it attached to no syllable it would not be pronounced.']);
+const P3=Q('c9p3','Why is [lp] impossible as an English onset?',
+ ['Sonority falls in the onset and then must rise to the nucleus: a trough','[l] is more sonorous than [p]','[p] is a stop, and stops may not follow liquids'],0,
+ 'Reversing [pl] gives a sonority trough inside the onset, which sonority sequencing forbids.',
+ ['','That is why the profile is a trough, but the violation is the shape of the profile, not the ranking itself.','Stops do follow liquids inside syllables, as in the coda of film.']);
+const P4=Q('c9p4','Why does Greek allow [ps] and [pn] where English does not?',
+ ['Because the minimal sonority distance is set language by language','Because Greek has no sonority scale','Because Greek has no vowels in onsets'],0,
+ 'Sonority sequencing is universal, but the minimum distance between siblings is a parameter, and Greek sets it low enough to admit these clusters.',
+ ['','The scale is uniform across languages.','Onsets in Greek are consonants, as everywhere.']);
+const P5=Q('c9p5','Why does a child say [p\u02b0a] for ball?',
+ ['The core CV template filters the more complex adult input','The child cannot hear the final consonant','The child is deleting a stressed syllable'],0,
+ 'The child keeps one consonant and one vowel, which is exactly what the CV template licenses; the rest falls away.',
+ ['','Hearing is not the problem: the deletion is systematic.','The child keeps the stressed part, not the reverse.']);
+const P6=Q('c9p6','Which pair of constituents makes up the core syllable?',
+ ['Onset and nucleus','Nucleus and coda','Onset and coda'],0,
+ 'The core syllable is ON, which corresponds to CV at the segmental level.',
+ ['','That is the rime.','An onset and a coda with no nucleus would have no peak.']);
+
+
+/* ---------- keep long tile text inside its tile ---------- */
+(function(){
+  const set=Lesson.Stage.prototype.set;
+  Lesson.Stage.prototype.set=function(spec){
+    set.call(this,spec);
+    this.host.querySelectorAll('.tile').forEach(t=>{
+      const sp=t.firstChild;if(!sp)return;
+      let fs=parseFloat(getComputedStyle(t).fontSize)||16,guard=0;
+      while(sp.scrollWidth>t.clientWidth-8&&fs>7.5&&guard++<24){fs-=0.8;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  };
+})();
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 9 · The Syllable</b> English <i>club</i> begins with two consonants. Japanese adults borrowing it say <i>kurabu</i>.',
+    'Chapter 9, the syllable. English club begins with two consonants in a row. When Japanese speakers borrow the word, they say kurabu, with a vowel inserted between the two consonants and another at the end.',
+    S(R([tl('a','c','stem',1),tl('b','l','stem',1),tl('c','u','stem',1),tl('d','b','stem',1)],'English: club'))),
+ st('Children do the opposite: they drop consonants. Both are obeying the same law, which is that segments must belong to a syllable to be pronounced.',
+    'English children do the opposite: they delete. Timmy says pa for ball, and ka for kitty. Japanese adults insert, English children delete, and both end up with consonant plus vowel strings. The law behind both is that a segment must belong to a syllable if it is to be pronounced.',
+    S(R([tl('a','k','stem',1),tl('x','u','aff',1),tl('b','r','stem',1),tl('c','a','stem',1),tl('d','b','stem',1),tl('y','u','aff',1)],'Japanese: kurabu'))),
+ st('This chapter is about that law: the constituents of the syllable, and the sonority that shapes them.',
+    'This chapter sets out the law. It gives the constituents of the syllable, shows why they group the way they do, and introduces sonority as the force behind the shape.',
+    S(R([tl('a','\u03c3','mod',1.4)],'one syllable'),R([tl('b','O','stem',1),tl('c','N','stem',1),tl('d','Cd','stem',1)],'its parts')))
+]},
+{title:'Children and loanwords',steps:[
+ Kit.pts('The CV bias',[
+  'Timmy at 11 months: [p\u02b0a] ball, [g\u0251] duck, [k\u0251] kitty.',
+  'At 15 months: [b\u025c\u02d0] bird, [k\u0251] cup, [g\u025b] dog.',
+  'The adult forms are more complex; the child keeps one consonant and one vowel.',
+  'The bias is not random: it obeys unconscious laws.']),
+ st('Japanese adaptations do the same job from the other side: Christmas becomes <i>kurisumasu</i>, text becomes <i>tekisuto</i>, dress becomes <i>doresu</i>.',
+    'Japanese does the same job from the other direction. Christmas becomes kurisumasu, text becomes tekisuto, dress becomes doresu, glass becomes gurasu. Every consonant gets a following vowel, so the strings are all consonant plus vowel.',
+    S(R([tl('a','text','stem',1.2)],'English'),R([tl('b','te','mod',1),tl('c','ki','mod',1),tl('d','su','mod',1),tl('e','to','mod',1)],'Japanese: tekisuto'))),
+ st('Segments that do not fit the pattern fall overboard. A segment must be a member of a syllable to be pronounced.',
+    'The segments that do not fit the pattern are simply lost or repaired. That is the general lesson: a segment must be a member of a syllable if it is to be pronounced, and the rest of this chapter spells out the conditions for membership.',
+    S(R([tl('a','licensed','ok',1.6)],'pronounced'),R([tl('b','unlicensed','bad',1.6)],'not pronounced'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q1,Q2]})
+]},
+{title:'The core syllable',steps:[
+ st('A tree is a picture of hierarchical relations. The simplest syllable is a consonant under O and a vowel under N, all under \u03c3.',
+    'A tree is just a visual representation of hierarchical relations. The simplest syllable has a consonant as onset and a vowel as nucleus, both gathered under the syllable node, sigma. C stands for a consonantal segment and V for a vowel.',
+    S(R([tl('a','\u03c3','mod',1.2)],'syllable'),R([tl('b','C','stem',1),tl('c','V','stem',1)],'onset and nucleus'))),
+ Kit.vis({cap:'The core syllable, spelled out',graph:Kit.tree({t:'\u03c3',sub:'syllable',kids:[
+   {t:'O',sub:'onset',kids:[{t:'p'}]},{t:'N',sub:'nucleus',kids:[{t:'a'}]}]},{W:520,gapY:100,alt:'The core syllable: onset p, nucleus a'}),
+  lines:[
+   {t:'A syllable groups segments into one unit.',do:{show:['n0']}},
+   {t:'The onset holds the consonant before the vowel.',do:{show:['n1','n2'],hl:['n1']}},
+   {t:'The nucleus holds the vowel, the centre of the syllable.',do:{show:['n3','n4'],off:['n1'],hl:['n3']}},
+   {t:'This is the core syllable, CV, found in every language.',do:{off:['n3'],hl:['n1','n3']}}]}),
+ st('The core syllable acts as a filter. Given adult [buk], the child keeps [p\u02b0a]: one consonant, one vowel, and nothing else licensed.',
+    'Because the core syllable is a template, it acts as a filter on more complex input. Given adult book, the child produces one consonant and one vowel, and everything the template cannot license simply does not surface.',
+    S(R([tl('a','b','stem',1),tl('b','u','stem',1),tl('c','k','bad',1)],'adult [buk]'),R([tl('d','p\u02b0','stem',1),tl('e','a','stem',1)],'child [p\u02b0a]'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q3,Q4,Q19]})
+]},
+{title:'Sonority',steps:[
+ st('Sonority is quantity of sound. Vowels have most of it: we shout <i>oy!</i> and lengthen the vowel of <i>heeeelp</i>, never the consonant.',
+    'Sonority means having more sound. Vowels have more of it than consonants. When we shout to attract attention we use an open vowel, and when we call for help we lengthen the vowel, not the consonant.',
+    S(R([tl('a','h','stem',1),tl('b','ee','mod',2.4),tl('c','lp','stem',1.4)],'heeeelp: the vowel carries'))),
+ st('The arrangement of a syllable follows sonority: it rises from the onset to the nucleus and falls away after it.',
+    'That gives the shape of the syllable. Sonority rises from the onset to the nucleus and falls away again after it, like the ground in hilly terrain, with the nucleus at the summit.',
+    S(R([tl('a','O','stem',1),tl('b','N','mod',1.4),tl('c','Cd','stem',1)],'rise to the peak, then fall'))),
+ Kit.vis({cap:'Two sonority profiles',graph:(function(){
+   const A=Kit.profile('a',60,120,[['p',1],['l',3],['\u0252',4],['t',1]]);
+   const B=Kit.profile('b',320,60,[['l',3],['p',1],['\u0252',4],['t',1]]);
+   return {W:520,H:390,alt:'Sonority profiles: plot rises to the vowel, lpot dips in the onset',
+    nodes:[...A.nodes,...B.nodes,
+     {id:'ca',x:180,y:360,t:'plot',sub:'a mountain',k:'plain',w:170,h:56},
+     {id:'cb',x:380,y:360,t:'*lpot',sub:'a trough in the onset',k:'plain',w:190,h:56}],
+    edges:[...A.edges,...B.edges]};})(),
+  lines:[
+   {t:'plot: sonority rises from [p] to [l] to the vowel.',do:{show:['a0','a1','a2','a3','ca'],edge:['ae1','ae2','ae3']}},
+   {t:'Then it falls again, through [t].',do:{off:['a0','a1','a2'],hl:['a3']}},
+   {t:'*lpot reverses the first two: the profile dips.',do:{show:['b0','b1','b2','b3','cb'],edge:['be1','be2','be3'],hl:['b1']}},
+   {t:'The dip breaks the pattern, so [lp] cannot be an English onset.',do:{}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q5,Q9]})
+]},
+{title:'The coda',steps:[
+ st('<i>Captain, active, septic, rustic, kaftan, rectum</i>: each has a consonant after the nucleus that the core syllable cannot hold.',
+    'Now adult English. Captain, active, septic, rustic, kaftan, rectum. Each has two syllables, and each has consonants after the vowel. The core syllable template has no room for them.',
+    S(R([tl('a','cap','stem',1.2),tl('b','tain','mod',1.4)],'two syllables, extra consonants'))),
+ st('In <i>captain</i> the [p] and the [n] fall outside the template. Yet they are pronounced, so they must be licensed by a syllable.',
+    'In captain the [p] and the [n] sit outside the template. If unlicensed segments were not pronounced, captain would lose them, and children sometimes do exactly that. Adults pronounce them, so they must belong to a syllable.',
+    S(R([tl('a','k','stem',1),tl('b','\u00e6','stem',1),tl('c','p','bad',1)],'[p] outside the syllable?'),R([tl('d','t','stem',1),tl('e','\u026a','stem',1),tl('f','n','bad',1)],'and [n]?'))),
+ st('So the syllable adds a coda, Cd, after the nucleus. Captain is now two full syllables: CVC and CVC.',
+    'The syllable therefore gains a coda, written Cd, for a consonant after the nucleus. With it, captain is two syllables, each with an onset, a nucleus and a coda.',
+    S(R([tl('a','k','stem',1),tl('b','\u00e6','stem',1),tl('c','p','mod',1)],'first syllable: CVC'),R([tl('d','t','stem',1),tl('e','\u026a','stem',1),tl('f','n','mod',1)],'second syllable: CVC'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q7,Q4]})
+]},
+{title:'The rime',steps:[
+ st('<i>Pat, bat, cat, fat</i> rhyme. They share the sequence from the nucleus to the end, and the onset plays no part.',
+    'Why do pat, bat, cat and fat rhyme? They share the sequence that runs from the nucleus to the end of the syllable. The onset is not part of it: changing the onset does not break the rhyme.',
+    S(R([tl('a','p','stem',1),tl('b','at','mod',1.4)],'pat'),R([tl('c','b','stem',1),tl('d','at','mod',1.4)],'bat'),R([tl('e','c','stem',1),tl('f','at','mod',1.4)],'cat'))),
+ st('<i>Pat</i> and <i>pan</i> do not rhyme, though they share the same amount of material. The overlap has to fall in the right place.',
+    'Now compare pat with pan, and pat with pad. Each pair overlaps as much as pat and bat do, and yet none of them rhymes. So rhyming is not a matter of how much material is shared, but of where.',
+    S(R([tl('a','pat','stem',1.3),tl('b','\u2260 pan','bad',1.4)],'no rhyme'),R([tl('c','\u2260 pad','bad',1.3)],'no rhyme'))),
+ st('So the nucleus and the coda group into a constituent, the rime, and the syllable structure becomes O + R, with R branching into N and Cd.',
+    'The conclusion is that the nucleus and the coda form a constituent of their own, the rime. The syllable is then an onset plus a rime, and the rime branches into a nucleus and a coda. The spelling of the word rime conveniently marks the difference.',
+    S(R([tl('a','O','stem',1),tl('b','R','mod',1.2)],'the syllable'),R([tl('c','N','stem',1),tl('d','Cd','stem',1)],'inside the rime'))),
+ {type:'widget',cap:'Trees for seven words',
+  say:'A lab. Pick a word and see its syllable tree: pat, lawn, law, awl, awe, club or plot. The point is which constituents are present, and which are missing.',
+  build:treeLab},
+ Kit.quiz({cap:'Two quick checks',qs:[Q6,Q19]})
+]},
+{title:'Basic typology',steps:[
+ st('Four basic syllable types: ON, ONCd, NCd and N. The last two have no onset, and N has no coda either.',
+    'Four basic syllable types follow from the two minimal changes to the core syllable. ON is the core. ONCd adds a coda. NCd drops the onset and keeps the coda. N drops both.',
+    S(R([tl('a','ON','mod',1.2),tl('b','ONCd','stem',1.6)],'with an onset'),R([tl('c','NCd','stem',1.4),tl('d','N','stem',1)],'without one'))),
+ st('Two rules do it: shed the onset (ON \u2192 N), and take a coda (ON \u2192 ONCd). Complexity is then a matter of how many rules apply.',
+    'Two rules generate the alternatives. One sheds the onset, the other adds a coda. Complexity is measured by how many of them apply, which makes CV the simplest and VC the most complex.',
+    S(R([tl('a','CV','ok',1),tl('b','CVC','plain',1.2),tl('c','V','plain',1)],'one rule'),R([tl('d','VC','bad',1.2)],'both rules'))),
+ st('The hierarchy runs V > CV, and CVC and VC likewise presuppose CV. Children acquire in that order, and no language has a complex type without the simpler ones.',
+    'The hierarchy is implicational. A language with a more complex syllable type also has the simpler ones, and the same order shows up in acquisition, in historical change, and in how frequent each type is.',
+    S(R([tl('a','V','stem',1),tl('b','\u2192','op',.8),tl('c','CV','mod',1),tl('d','\u2192','op',.8),tl('e','CVC','stem',1.2),tl('f','\u2192','op',.8),tl('g','VC','bad',1)],'the hierarchy'))),
+ Kit.vis({cap:'Types and languages',table:TYPOLOGY,
+  lines:[
+   {t:'ON is CV, as in law, and it is the core.',do:{row:[0],hlrow:[0]}},
+   {t:'ONCd is CVC, as in lawn.',do:{row:[1],offrow:[0],hlrow:[1]}},
+   {t:'NCd is VC, as in awl: no onset, but a coda.',do:{row:[2],offrow:[1],hlrow:[2]}},
+   {t:'N is V, as in awe.',do:{row:[3],offrow:[2],hlrow:[3]}},
+   {t:'Senufo and Hua stop at CV; French, Finnish, Spanish and English have all four.',do:{row:[4],offrow:[3],hlrow:[4]}}]}),
+ Kit.quiz({cap:'Three quick checks',qs:[Q8,Q18,Q3]})
+]},
+{title:'What the syllable is',steps:[
+ st('A syllable is a cluster of sonority: a peak that acts as a magnet for the less sonorous segments around it.',
+    'Put in terms of sonority, a syllable is a cluster of sonority. The peak is a structural magnet, and the surrounding segments are drawn into its orbit, like crystals in geology or pearls in biology.',
+    S(R([tl('a','\u2022','mod',1),tl('b','peak','stem',1.4)],'the magnet'),R([tl('c','onsets and codas','plain',3)],'in its orbit'))),
+ st('The nucleus is the head of the syllable: without it there is no syllable at all. Onsets and codas are, in effect, formal excrescences of the nucleus.',
+    'The nucleus is the head of the constituent, in the technical sense: the element without which there would be no constituent. The onset and the coda are in effect formal excrescences of the nucleus.',
+    S(R([tl('a','head','mod',1.4)],'the nucleus'),R([tl('b','excrescences','plain',2.2)],'onset and coda'))),
+ st('Written as projections of the nucleus, the syllable is N\u2033, the rime N\u2032 and the nucleus N, with the onset branching off to the left.',
+    'Written as projections, the structure has three levels. The highest projection of the nucleus is the syllable node, which branches left to the onset. The intermediate projection is the rime, which branches right to the coda. The lowest node is the nucleus itself.',
+    S(R([tl('a','N\u2033','mod',1)],'syllable'),R([tl('b','N\u2032','stem',1)],'rime'),R([tl('c','N','stem',1)],'nucleus'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q10,Q19]})
+]},
+{title:'Long nuclei and complex onsets',steps:[
+ st('Long vowels take two timing slots, so the nucleus must have two. Putting the second slot in the coda would leave a following /t/ unlicensed.',
+    'English has long vowels, and a long vowel occupies two timing slots. The syllable has to accommodate them. If the second slot went to the coda, then in beat the /t/ would have nothing to attach to and would not be pronounced; if the vowel were squeezed into one slot, beat would sound like bit. So the nucleus itself takes two slots.',
+    S(R([tl('a','b','stem',1),tl('b','i\u02d0','mod',1.4),tl('c','t','stem',1)],'beat: a two-slot nucleus, and a coda for [t]'))),
+ st('A diphthong is then two vowels in the melody and two slots in the skeleton, which is why it fits the same nucleus.',
+    'A diphthong follows the same logic. It is a pair of vowels in the melody and a pair of slots in the skeleton, so it occupies a two-slot nucleus in exactly the way a long vowel does.',
+    S(R([tl('a','a','stem',1),tl('b','\u026a','mod',1)],'two melodies'),R([tl('c','X','op',1),tl('d','X','op',1)],'two slots'))),
+ st('Complex onsets need two slots too: <i>plot, blot, flag, press, brick, clock, trap, dress, thrill</i>. The template now reaches CVVC.',
+    'Complex onsets need the same treatment. Plot, blot, flag, press, brick, clock, trap, dress and thrill all begin with two consonants, so the onset gets two slots as well. The template now reaches as far as CVVC.',
+    S(R([tl('a','O','mod',1),tl('b','C','stem',1),tl('c','C','stem',1)],'two-slot onset'),R([tl('d','N','mod',1),tl('e','V','stem',1),tl('f','V','stem',1)],'two-slot nucleus'))),
+ st('More structure costs more, but phonology models reality rather than economy: two-member nuclei and two-member onsets are both needed.',
+    'Each addition makes the structure more complex, and the book is explicit that complexity is not the enemy. The goal is to model reality, not to save notation. Two-member nuclei and two-member onsets are both required by the data.',
+    S(R([tl('a','economy','plain',1.4)],'not the goal'),R([tl('b','reality','mod',1.4)],'the goal'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q11,Q12,Q13]})
+]},
+{title:'Sonority hierarchy and distance',steps:[
+ st('The sonority scale has four levels: vowels 4, liquids 3, nasals 2, obstruents 1. It is uniform across languages.',
+    'The sonority scale ranks segment classes on how much sound they carry. Vowels are most sonorous, then liquids, then nasals, then obstruents. The scale itself is the same in every language.',
+    S(R([tl('a','4 vowels','mod',1.4)],''),R([tl('b','3 liquids','stem',1.4)],''),R([tl('c','2 nasals','stem',1.4)],''),R([tl('d','1 obstruents','bad',1.6)],''))),
+ Kit.vis({cap:'The sonority scale',table:SCALE,
+  lines:[
+   {t:'Vowels are the peaks, at level 4.',do:{row:[0],hlrow:[0]}},
+   {t:'Liquids come next, at 3.',do:{row:[1],offrow:[0],hlrow:[1]}},
+   {t:'Then nasals, at 2.',do:{row:[2],offrow:[1],hlrow:[2]}},
+   {t:'And obstruents last, at 1.',do:{row:[3],offrow:[2],hlrow:[3]}},
+   {t:'The scale is universal; what varies is the minimum distance a language demands.',do:{row:[0,1,2,3],hlrow:[0,1,2,3]}}]}),
+ st('Sonority sequencing is the universal principle: the profile must rise to a peak and then fall. That is why [lp] fails and [pl] succeeds.',
+    'Sonority sequencing is a universal principle: the profile of a syllable must rise until it peaks and then fall. Applied to the onset, it explains why the reverse of an existing cluster is impossible. The cluster pl rises, and lp would fall and then rise again.',
+    S(R([tl('a','rise to the peak','mod',2.2)],'sonority sequencing'),R([tl('b','then fall','stem',1.8)],''))),
+ st('Sequencing is not enough. English also demands a minimum sonority distance of 2, so [pn] and [ps] fail although their profiles rise.',
+    'Sequencing is not the whole story. English also requires a minimum sonority distance between the two members of an onset, and it sets that minimum at two. So pn, which rises by only one degree, and ps, which does not rise at all, are both excluded, even though their profiles go in the right direction.',
+    S(R([tl('a','[pl]','ok',1.2),tl('b','distance 2','mod',1.6)],'allowed'),R([tl('c','[pn]','bad',1.2),tl('d','distance 1','bad',1.4)],'excluded'),R([tl('e','[ps]','bad',1.2),tl('f','distance 0','bad',1.4)],'excluded'))),
+ {type:'widget',cap:'Sonority profiles, cluster by cluster',
+  say:'A lab. Pick a consonant cluster and see its sonority profile, and why English allows or rejects it.',
+  build:sonLab},
+ st('Greek sets the distance lower, which is why [ps]ychology and [pn]eumonia are ordinary there. The scale is universal; the minimum is a parameter.',
+    'Greek sets the minimum lower, and so [ps] and [pn] are ordinary onsets there: psychology, pneumonia, xenophobia. The hierarchy is the same in both languages. What differs is a parameter, and the book calls it the minimal sonority distance.',
+    S(R([tl('a','[ps]ychologie','ok',2.6)],'French and Greek'),R([tl('b','*psychology','bad',2.4)],'English repairs it'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,Q15,Q16,Q17]})
+]},
+{title:'Practice',steps:[
+ st('The book leaves an exercise with data: Spanish [s] and [h] in complementary distribution, and Yawelmani long and short vowels under syllable structure.',
+    'The book closes with exercises. In many varieties of Spanish, [s] and [h] are in complementary distribution, and the examples show it depending on position in the word and in the syllable. Yawelmani alternates long and short vowels in ways that the syllable explains. Both are yours to work through.',
+    S(R([tl('a','ca[s]a','stem',1.6),tl('b','ca[h]a','mod',1.4)],'Spanish: house, houses'),R([tl('c','xilnit','stem',1.4),tl('d','xil\u0294as','mod',1.4)],'Yawelmani'))),
+ st('What the chapter itself establishes: the syllable is a sonority peak with constituents, and its shape follows from universal principles plus a few parameters.',
+    'What the chapter establishes is firmer. A syllable is a sonority peak with an internal structure of onset, rime, nucleus and coda. Universal principles fix the shape, and a small number of parameters, such as the minimum sonority distance, account for the differences between languages.',
+    S(R([tl('a','universal principles','mod',2.6)],'the same everywhere'),R([tl('b','parameters','stem',1.8)],'set language by language'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P4,P5,P6]}),
+ Kit.summary([
+  'A segment must belong to a syllable to be pronounced: syllables license phonetic material.',
+  'The syllable is O + R, and the rime is N + Cd; four basic types follow from two minimal changes.',
+  'Sonority rises to the nucleus and falls after it, and a minimum sonority distance fixes the onsets a language allows.']),
+ Kit.finish({n:9,title:'The Syllable',
+  ids:['c9q1','c9q2','c9q3','c9q4','c9q5','c9q6','c9q7','c9q8','c9q9','c9q10','c9q11','c9q12','c9q13','c9q14','c9q15','c9q16','c9q17','c9q18','c9q19','c9p1','c9p2','c9p3','c9p4','c9p5','c9p6'],
+  next:'../ch10/index.html'})
+]}
+];
+
+Kit.run({n:9,title:'The Syllable',sections:SECTIONS});
+
+/* ---------- narration voice: use the best installed English voice, not the browser default ---------- */
+(function(){
+  const synth=window.speechSynthesis;if(!synth)return;
+  /* documented preference order: the network voices that sound human come first,
+     then any named commercial voice, then any English voice, then the browser default. */
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,/google uk english/i,
+    /microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)[^)]*natural/i,/microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)/i,
+    /microsoft/i,/samsung/i,/siri/i,/natural/i];
+  const KEY='phono-voice';
+  let voices=[],chosen=null,pinned=null;   /* pinned: null = auto, 'none' = browser default, else a voice name */
+  const isEN=v=>/^en([-_]|$)/i.test(v.lang||'');
+  const score=v=>{const n=v.name||'';for(let i=0;i<PREF.length;i++)if(PREF[i].test(n))return 100-i*5+(v.localService?0:2);return 40;};
+  function refresh(){
+    voices=(synth.getVoices()||[]).filter(isEN);
+    let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+    if(pinned==='none')chosen=null;
+    else if(pinned&&voices.some(v=>v.name===pinned))chosen=voices.find(v=>v.name===pinned);
+    else if(saved&&voices.some(v=>v.name===saved))chosen=voices.find(v=>v.name===saved);
+    else chosen=voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+    const b=document.getElementById('voicePick');
+    if(b)b.title='Narration voice: '+(chosen?chosen.name:'browser default');
+  }
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!voices.length)refresh();
+    if(chosen){try{u.voice=chosen;}catch(e){}}
+    u.pitch=1;
+    u.rate=Math.max(.7,Math.min(u.rate||1,1.05));   /* natural pace; the speed button can still slow it down */
+    return orig(u);
+  };
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+  refresh();setTimeout(refresh,300);setTimeout(refresh,1200);
+  window.PHONO_VOICE=()=>({chosen:chosen&&chosen.name,voices:voices.map(v=>v.name)});
+  function sheet(){
+    const sh=el('div','sheet'),inner=el('div');sh.append(inner);
+    inner.append(el('h2','','Narration voice'));
+    if(!voices.length)inner.append(el('p','gl','This browser reports no English voices yet; it will use its default.'));
+    voices.forEach(v=>{
+      const b=el('button','mi'+(chosen&&chosen.name===v.name?' cur':''),'<span>'+v.name+'</span><em>'+(v.localService?'on device':'network')+'</em>');
+      b.onclick=()=>{pinned=v.name;chosen=v;try{localStorage.setItem(KEY,v.name)}catch(e){}sh.remove();refresh();};
+      inner.append(b);});
+    const d=el('button','mi','<span>Browser default</span><em>no preference</em>');
+    d.onclick=()=>{pinned='none';chosen=null;try{localStorage.removeItem(KEY)}catch(e){}sh.remove();refresh();};
+    inner.append(d);
+    sh.onclick=e=>{if(e.target===sh)sh.remove();};
+    document.body.append(sh);
+  }
+  const foot=document.querySelector('footer');
+  if(foot){
+    const b=el('button','cb','\ud83d\udde3');b.id='voicePick';b.setAttribute('aria-label','Narration voice');
+    b.onclick=sheet;foot.append(b);
+  }
+})();
+</script>
+</body>
+</html>

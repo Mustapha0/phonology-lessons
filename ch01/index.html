@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 1 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.chain span{font:600 15px var(--serif);padding:6px 10px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line)}
+.chain b{font:700 15px var(--ui);color:var(--muted)}
+.ipa{font:700 17px var(--serif)}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 1 · How Are Sounds Made? The Production of Obstruents (Roca & Johnson 1999, ch. 1) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c1q1',q:'In "labiodental fricative", what does "fricative" describe?',
+ o:['The place where the sound is made','The manner: air rubs through a narrow gap','Whether the vocal folds vibrate'],a:1,
+ why:'Fricative names the manner of articulation: a loose contact lets air through, and the rushing air makes friction.',
+ no:['Place is the "labiodental" part: lower lip and upper teeth.','','Vibration of the vocal folds is voice, a separate property.']};
+const Q2={id:'c1q2',q:'Which pair of sounds differs ONLY in voicing?',
+ o:['[f] and [s]','[s] and [x]','[s] and [z]'],a:2,
+ why:'Sip and zip: [s] and [z] share place and manner, and [z] adds vocal fold vibration.',
+ no:['[f] is labiodental and [s] is alveolar, so the place differs.','[s] is alveolar and [x] is velar, so the place differs.','']};
+const P1={id:'c1p1',q:'What makes a sound an affricate?',
+ o:['A stop released into friction in one position','A fricative made at the vocal folds','A stop with voice added'],a:0,
+ why:'An affricate is a stop and a fricative in rapid succession, as in church and judge.',
+ no:['','The glottal fricative [h] is made at the vocal folds, but it is a plain fricative, not an affricate.','Voice can be added to any obstruent; it does not create an affricate.']};
+const P2={id:'c1p2',q:'Why is [h] not counted as an obstruent?',
+ o:['Because it is voiceless','Because it is a stop','Because its friction is made at the vocal folds, not in the mouth'],a:2,
+ why:'Obstruents have their obstruction in the mouth; the glottal sounds [h], [ɦ] and [ʔ] are not counted.',
+ no:['[s] is voiceless too, and it is an obstruent. Voicing is not the test.','[h] is a fricative. The glottal stop is [ʔ].','']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c1q3',q:'What does the recorder comparison explain?',
+ o:['Why some sounds are voiced and others are not','Why we must push extra air out of the lungs in order to speak','Why spelling does not match sound'],a:1,
+ why:'A recorder only sounds when you blow harder than in ordinary breathing, and speech needs that extra airflow in the same way.',
+ no:['Voice comes from the vocal folds, which the recorder has no counterpart for.','','Spelling is a separate problem, taken up later in the chapter.']};
+const Q4={id:'c1q4',q:'Where is the larynx?',
+ o:['At the top of the trachea, in the throat','At the back of the mouth, above the tongue','Behind the soft palate'],a:0,
+ why:'The larynx is the voice box at the top of the windpipe, the trachea, and in men it protrudes as the Adam\u2019s apple.',
+ no:['','That is the pharynx, the backmost part of the mouth.','Behind the soft palate lies the nasal cavity, not the larynx.']};
+const Q5={id:'c1q5',q:'Which articulators make [f]?',
+ o:['Both lips','The lower lip and the upper teeth','The blade of the tongue and the tooth ridge'],a:1,
+ why:'[f] is labiodental: the lower lip rests loosely against the edge of the upper teeth, and the air rubs through the gap.',
+ no:['Both lips make [p], [b] and [m], which are bilabial.','','That is the alveolar place of [s] and [z].']};
+const Q6={id:'c1q6',q:'Which is the active articulator in [f]?',
+ o:['The upper teeth','The lower lip','The soft palate'],a:1,
+ why:'The active articulator is the one that moves. For [f] the lower lip rises to the teeth, and the teeth stay still.',
+ no:['The teeth are the passive articulator here; they do not move.','','The soft palate plays no part in [f].']};
+const Q7={id:'c1q7',q:'Why can ghoti spell fish?',
+ o:['Because English spelling has one letter for each sound','Because gh, o and ti spell those sounds in other words','Because the IPA allows it'],a:1,
+ why:'gh as in laugh, o as in women, ti as in nation: the joke works because English spelling is very far from one symbol per sound.',
+ no:['English spelling is the opposite: many spellings for one sound, and many sounds for one letter.','','The IPA would write [fɪʃ], and nothing else.']};
+const Q8={id:'c1q8',q:'What do square brackets mark?',
+ o:['An unusual spelling','A stressed syllable','A phonetic transcription: sounds, not letters'],a:2,
+ why:'Phonetic symbols are conventionally written in square brackets, as in [f], so that a sound is never confused with a letter.',
+ no:['Spelling is beside the point: the brackets hold a transcription of sound.','Stress has its own mark, a short vertical stroke before the syllable.','']};
+const Q9={id:'c1q9',q:'Which part of the tongue makes [s]?',
+ o:['The body','The blade, or the tip','The root'],a:1,
+ why:'[s] is made with the blade, or the tip, of the tongue held close to the alveolar ridge.',
+ no:['The body makes velar sounds such as [x] and [k].','','The root lies at the far back, in the pharynx.']};
+const Q10={id:'c1q10',q:'Why is [x] called velar?',
+ o:['Because the body of the tongue approaches the soft palate','Because it is made at the teeth','Because the vocal folds vibrate'],a:0,
+ why:'Velar comes from velum, the Latin word for the soft palate, which is where the constriction for [x] is made.',
+ no:['','The teeth are the place of dental sounds such as [θ].','Voice is a separate property, and [x] is voiceless.']};
+const Q11={id:'c1q11',q:'What is voice?',
+ o:['Friction in the mouth','Vibration of the vocal folds','A closure released suddenly'],a:1,
+ why:'When the vocal folds are brought close together and tightened, the passing air makes them vibrate, and that humming is voice.',
+ no:['Friction is a manner of articulation, not voice.','','That describes a stop.']};
+const Q12={id:'c1q12',q:'Which sound is the voiced counterpart of [s]?',
+ o:['[z]','[ʃ]','[θ]'],a:0,
+ why:'Sip and zip differ only in voicing: [s] is voiceless and [z] is voiced, and both are alveolar fricatives.',
+ no:['','[ʃ] is palatoalveolar, a different place.','[θ] is dental and voiceless; its voiced partner is [ð].']};
+const Q13={id:'c1q13',q:'What makes a stop?',
+ o:['A narrow gap that makes the air hiss','A total closure, then a sudden release','Vibration of the vocal folds'],a:1,
+ why:'The air is blocked completely for a moment and then released abruptly, so what you hear is the release, not friction.',
+ no:['That is a fricative.','','Voice can be added to a stop, but it does not make one.']};
+const Q14={id:'c1q14',q:'How do [p] and [b] differ?',
+ o:['Place of articulation','Manner of articulation','Voicing only'],a:2,
+ why:'Both are bilabial stops; [b] adds vocal fold vibration during the closure.',
+ no:['Both are bilabial.','Both are stops.','']};
+const Q15={id:'c1q15',q:'What does the x of box correspond to?',
+ o:['A single sound [x]','The sequence [ks]','The sequence [gz]'],a:1,
+ why:'Box rhymes with socks: the letter x stands for two sounds, [k] and then [s].',
+ no:['The letter x is not the velar fricative [x]; that is a different symbol for a different sound.','','[gz] is the value of x in exam, not in box.']};
+const Q16={id:'c1q16',q:'Why must the glottal stop be voiceless?',
+ o:['Because the folds close the glottis, so no air passes to make them vibrate','Because it is made in the mouth','Because it is always unstressed'],a:0,
+ why:'The folds shut the glottis completely; with no airflow there can be no vibration, just as a flag cannot flap without wind.',
+ no:['','It is made in the larynx, not the mouth.','Stress has nothing to do with it.']};
+const Q17={id:'c1q17',q:'Where are [θ] and [ð] made?',
+ o:['With the blade at the tooth ridge','With the tongue at the upper teeth','With both lips'],a:1,
+ why:'They are dental: the blade of the tongue touches the inside or the edge of the upper teeth.',
+ no:['That is alveolar, the place of [s] and [t].','','Both lips make bilabials such as [p] and [m].']};
+const Q18={id:'c1q18',q:'Why are [ʃ] and [ʒ] called palatoalveolar?',
+ o:['Because their place straddles the palate and the alveoli','Because they are made at the soft palate','Because they are affricates'],a:0,
+ why:'The blade is drawn to the area where the tooth ridge joins the hard palate, so the place lies between alveolar and palatal.',
+ no:['','The soft palate is the place of [x] and [k].','They are plain fricatives; the affricates are [tʃ] and [dʒ].']};
+const Q19={id:'c1q19',q:'What are the two stages of an affricate?',
+ o:['A closure, then a release into friction','Friction, then a closure','Vibration, then friction'],a:0,
+ why:'A stop closure is released without the articulators coming apart cleanly, so the outgoing air makes strong friction at the same place.',
+ no:['','The order is the other way round.','Voice may accompany an affricate, but it is not one of its stages.']};
+const Q20={id:'c1q20',q:'What does the tie bar in [tʃ] show?',
+ o:['That the two symbols are one sound','That the sound is long','That the sound is voiced'],a:0,
+ why:'The tie bar marks the affricate as a single segment rather than a sequence of two.',
+ no:['','Length is shown by a length mark, not by a tie bar.','Voicing is shown by the symbols themselves: [dʒ] is the voiced one.']};
+const P3={id:'c1p3',q:'Which list contains only obstruents?',
+ o:['[p], [s], [tʃ]','[m], [l], [n]','[p], [m], [b]'],a:0,
+ why:'Obstruents block the air in the mouth: stops, fricatives and affricates. Nasals and liquids are sonorants.',
+ no:['','[m], [l] and [n] are sonorants: the air is not blocked.','[m] is a sonorant, so that list mixes the two classes.']};
+const P4={id:'c1p4',q:'What does a diacritic such as the dental mark do?',
+ o:['Adds a new letter to the alphabet','Adjusts a symbol without adding a new one','Replaces the IPA'],a:1,
+ why:'Diacritics increase the descriptive power of the alphabet without cluttering it with new symbols.',
+ no:['It adds no new base symbol; it modifies one that already exists.','','The IPA stays; diacritics are part of it.']};
+const P5={id:'c1p5',q:'Which sound is NOT made with the soft palate as an articulator?',
+ o:['[k]','[x]','[f]'],a:2,
+ why:'[f] is labiodental: lower lip and upper teeth. [k] and [x] are velar, made with the body of the tongue and the soft palate.',
+ no:['[k] is a velar stop, made at the soft palate.','[x] is a velar fricative, made there too.','']};
+const P6={id:'c1p6',q:'The IPA alphabet is designed so that…',
+ o:['each symbol always stands for the same sound, and only that sound','each letter matches English spelling','each sound has several symbols to choose from'],a:0,
+ why:'That one-to-one correspondence between sound and symbol is the whole point of a phonetic alphabet.',
+ no:['','It is deliberately independent of English spelling.','The reverse: one symbol per sound, not several.']};
+
+/* Spread the right answers over the three positions, so a quiz cannot be beaten by
+   tapping the same button every time. reorder() moves the key option, and its
+   explanation, to the position given. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,1],[Q2,2],[Q3,1],[Q4,0],[Q5,0],[Q6,1],[Q7,1],[Q8,2],[Q9,0],[Q10,1],[Q11,2],[Q12,2],
+ [Q13,0],[Q14,2],[Q15,1],[Q16,1],[Q17,2],[Q18,2],[Q19,0],[Q20,1],
+ [P1,0],[P2,2],[P3,1],[P4,0],[P5,2],[P6,2]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const SPELL=[tl('a','gh','plain',1.6),tl('b','o','plain',1),tl('c','ti','plain',1.2)];
+const TRACT={W:520,H:250,alt:'Four fricatives in a line, from the lips back to the larynx',
+  deco:['M40 200L480 200'],
+  nodes:[{id:'f',x:80,y:90,t:'[f]',sub:'labiodental',k:'leaf',w:104,h:62},
+         {id:'s',x:200,y:90,t:'[s]',sub:'alveolar',k:'leaf',w:104,h:62},
+         {id:'x',x:320,y:90,t:'[x]',sub:'velar',k:'leaf',w:104,h:62},
+         {id:'h',x:440,y:90,t:'[h]',sub:'glottal',k:'leaf',w:104,h:62},
+         {id:'lips',x:80,y:186,t:'lips',k:'plain',w:70,h:30},
+         {id:'ridge',x:200,y:186,t:'ridge',k:'plain',w:70,h:30},
+         {id:'soft',x:320,y:186,t:'soft palate',k:'plain',w:136,h:30},
+         {id:'lar',x:440,y:186,t:'larynx',k:'plain',w:80,h:30}],
+  edges:[]};
+const T11={small:true,head:['','Labio-<br>dental','Alve-<br>olar','Velar','Glottal'],rows:[
+  ['Voiceless','f','s','x','h'],['Voiced','v','z','ɣ','ɦ']]};
+const T12={small:true,head:['','Bila-<br>bial','Labio-<br>dental','Alve-<br>olar','Velar','Glottal'],rows:[
+  ['Stop, voiceless','p','–','t','k','ʔ'],
+  ['Stop, voiced','b','–','d','g','–'],
+  ['Fricative, voiceless','–','f','s','x','h'],
+  ['Fricative, voiced','–','v','z','ɣ','ɦ']]};
+const T13={small:true,head:['Place','Stops','Fricatives','Affricates'],rows:[
+  ['Bilabial','p  b','–','–'],
+  ['Labiodental','–','f  v','–'],
+  ['Dental','t̪  d̪','θ  ð','–'],
+  ['Alveolar','t  d','s  z','–'],
+  ['Palatoalveolar','–','ʃ  ʒ','tʃ  dʒ'],
+  ['Velar','k  g','x  ɣ','–'],
+  ['Glottal','ʔ','h  ɦ','–']]};
+
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 1 · How Are Sounds Made?</b> Spelling is a poor guide to sound. Shaw joked that <i>fish</i> could be written <i>ghoti</i>.',
+  say:'Chapter one, how are sounds made. Spelling is a poor guide to sound. Bernard Shaw joked that the word fish could just as well be written g, h, o, t, i.',
+  spec:S(R(SPELL,'the spelling "ghoti"'))},
+ {type:'stage',cap:'<i>gh</i> as in <i>laugh</i>, <i>o</i> as in <i>women</i>, <i>ti</i> as in <i>nation</i>. Three spellings, one word, and not one of them behaves the way the letters do elsewhere.',
+  say:'Take g h from laugh, o from women, and t i from nation, and you have three spellings that stand for three sounds: f, short i, and sh.',
+  spec:S(R(chg(SPELL,{0:'f',1:'ɪ',2:'ʃ'},'mod'),'the sounds: [f] [ɪ] [ʃ]'))}
+]},
+{title:'Speech sounds',steps:[
+ {type:'stage',cap:'We speak by "playing" our mouths and larynxes with air from the lungs, much as you play a recorder by blowing through it.',
+  say:'We speak by playing our mouths and larynxes with air from the lungs, in the way that you play a recorder by blowing through it.',
+  spec:S(R([tl('l','lungs','stem',1.6),tl('t','trachea','stem',1.8),tl('y','larynx','mod',1.6),tl('m','mouth','stem',1.4)],'the airstream, from the lungs out'))},
+ {type:'stage',cap:'The <b>larynx</b> is the voice box at the top of the windpipe, the trachea. In the throat of men it protrudes as the Adam’s apple.',
+  say:'The larynx is the voice box at the top of the windpipe, the trachea. In men it sticks out in the throat as the Adams apple.',
+  spec:S(R([tl('a','trachea','stem',1.6),tl('b','larynx','mod',1.6)],'the voice box sits on top of the windpipe'))},
+ {type:'stage',cap:'We breathe in and out all day without speaking. Hold a recorder to your lips while breathing normally and you get only a faint wheeze: the instrument needs an extra discharge of air.',
+  say:'We breathe in and out all day without speaking. Hold a recorder to your lips while breathing normally, and you hear only a faint wheeze. To make it sound you must push out extra air, and to do that you must first take more air in.',
+  spec:S(R([tl('a','breathing','plain',2),tl('b','faint wheeze','plain',2)],'normal breathing'),R([tl('c','extra air','mod',2)],'speaking'))},
+ {type:'stage',cap:'A recorder plays one note with every hole open. Covering different holes at different times puts obstacles in the way of the air, and that is what makes the tune.',
+  say:'With every hole open a recorder plays a single note. Covering different holes at different times puts obstacles in the way of the air, and that is what turns a note into a tune.',
+  spec:S(R([tl('a','all holes open','plain',2.4),tl('b','one note','plain',1.8)],'no obstacles'),R([tl('c','holes covered','mod',2.4),tl('d','a tune','mod',1.4)],'obstacles in the way'))},
+ {type:'stage',cap:'Speech works the same way. To make the different speech noises we interfere with the airflow on its way out through the larynx and, especially, the mouth.',
+  say:'Speech works the same way. To make the different speech noises, we interfere with the flow of air on its way out through the larynx and, above all, through the mouth.',
+  spec:S(R([tl('a','lungs','stem',1.4),tl('b','→','op',.8),tl('c','larynx','mod',1.4),tl('d','→','op',.8),tl('e','mouth','aff',1.4)],'where we interfere with the air'))},
+ Kit.pts('Phonology and phonetics',[
+  'Phonology is the study of linguistically significant sound patterns.',
+  'Phonetics describes the sounds themselves, as physical events.',
+  'To study the patterns, we first have to identify the sounds.',
+  'This chapter starts on that job, with the obstruents.']),
+ Kit.quiz({cap:'Quick check',qs:[Q3,Q4]})
+]},
+{title:'Place and manner',steps:[
+ {type:'stage',cap:'Put your lower lip loosely against the edge of your upper teeth and force air out. The contact does not block the air: it still flows.',
+  say:'Put your lower lip loosely against the edge of your upper teeth, and force air out of full lungs. The contact does not shut the air off. The air keeps flowing.',
+  spec:S(R([tl('a','lower lip','mod',1.6),tl('b','upper teeth','stem',1.8)],'a loose contact, not a block'))},
+ {type:'stage',cap:'Because the lip and the teeth touch, the air rushing past makes friction, and friction is noise. You hear the <i>f</i> of <i>fat</i>.',
+  say:'Because lip and teeth are touching, the air rushing past them makes friction, and friction is noise. What you hear is the f of fat.',
+  spec:S(R([tl('a','f','aff',1.4)],'[f], as in fat'))},
+ {type:'stage',cap:'Its articulators are the lower lip and the upper teeth, so the sound is <b>labiodental</b>: <i>labial</i> is Latin for of the lips, <i>dental</i> for of the teeth.',
+  say:'The articulators are the lower lip and the upper teeth, so the sound is called labiodental. Labial comes from the Latin word for lip, dental from the word for tooth.',
+  spec:S(R([tl('a','labi-','mod',1.2),tl('b','dental','mod',1.6)],'[f] is a labiodental fricative'))},
+ {type:'stage',cap:'Two labels, two different questions. <b>Place</b> says where the sound is made; <b>manner</b> says how. Labiodental is the place, fricative the manner.',
+  say:'Two labels answer two different questions. Place says where the sound is made. Manner says how it is made. For f, the place is labiodental and the manner is fricative.',
+  spec:S(R([tl('a','place','stem',1.6)],'where'),R([tl('b','manner','mod',1.6)],'how'),R([tl('c','labio-','plain',1.2),tl('d','dental','plain',1.4),tl('e','fricative','plain',1.6)],'both describe [f]'))},
+ Kit.vis({cap:'One sound, two parameters',
+  graph:{W:520,H:260,alt:'Diagram: the sound f is described by its place and by its manner',
+   nodes:[{id:'f',x:260,y:50,t:'[f]',k:'cat',w:130,h:56},
+    {id:'pl',x:130,y:180,t:'Place',sub:'labiodental',w:190,h:76},
+    {id:'ma',x:390,y:180,t:'Manner',sub:'fricative',w:190,h:76}],
+   edges:[{id:'e_pl',a:'f',b:'pl'},{id:'e_ma',a:'f',b:'ma'}]},
+  lines:[
+   {t:'[f] is one sound with two descriptions.',do:{show:['f']}},
+   {t:'Its place: the lower lip against the upper teeth.',do:{show:['pl'],edge:['e_pl'],hl:['pl']}},
+   {t:'Its manner: the air rubs through a narrow gap.',do:{show:['ma'],edge:['e_ma'],off:['pl'],hl:['ma']}},
+   {t:'Change either parameter and you get a different sound.',do:{off:['ma']}}]}),
+ Kit.pts('Active and passive articulators',[
+  'The articulator that moves is the active one.',
+  'The one that stays still is the passive one.',
+  'For [f]: the lower lip moves, the teeth do not.',
+  'The two usually lie directly opposite each other.']),
+ Kit.quiz({cap:'Two quick checks',qs:[Q5,Q6]})
+]},
+{title:'Phonetic transcription',steps:[
+ {type:'stage',cap:'We write a number as 1565 rather than spelling it out in words. A symbol is shorthand, and calculations need shorthand.',
+  say:'We write a number as one five six five rather than spelling it out in words. A symbol is shorthand, and without shorthand the arithmetic gets impossible.',
+  spec:S(R([tl('a','in words','plain',1.6)],'one thousand five hundred and sixty-five'),R([tl('b','1565','aff',1.6)],'written as symbols'))},
+ {type:'stage',cap:'Sounds need the same treatment. The first sound of <i>fat</i>, the last of <i>laugh</i> and the <i>ph</i> of <i>philosophy</i> are one sound with three spellings.',
+  say:'Sounds need the same treatment. The first sound of fat, the last sound of laugh, and the p h of philosophy are one and the same sound, written three different ways.',
+  spec:S(R([tl('a','f','stem',1),tl('b','gh','mod',1.2),tl('c','ph','mod',1.2)],'three spellings'),R([tl('d','[f]','aff',1.6)],'one sound'))},
+ {type:'stage',cap:'English spelling is based on the pronunciation of the late Middle Ages. It is grossly inadequate for the modern language, and no living language spells perfectly.',
+  say:'English spelling reflects the pronunciation of the late Middle Ages. It is grossly inadequate for the modern language, and no living language spells perfectly, though English is further from the ideal than most.',
+  spec:S(R([tl('a','spelling','plain',1.8),tl('b','≠','op',1)],'medieval'),R([tl('c','sound','plain',2.2)],'modern'))},
+ {type:'stage',cap:'At the end of the nineteenth century Paul Passy and a group of teachers and phoneticians founded the International Phonetic Association. Henry Sweet soon joined.',
+  say:'At the end of the nineteenth century, Paul Passy and a group of language teachers and phoneticians set up the International Phonetic Association. The British phonetician Henry Sweet joined soon after.',
+  spec:S(R([tl('a','Passy','stem',1.4),tl('b','IPA','aff',1.2),tl('c','Sweet','stem',1.4)],'one alphabet for every language'))},
+ {type:'stage',cap:'The goal is a one-to-one correspondence: each symbol always for the same sound and only that sound, and each sound always for the same symbol. Phonetic symbols go in square brackets.',
+  say:'The aim is a one to one correspondence. Each symbol always stands for the same sound and only that sound, and each sound is always written with the same symbol. Phonetic symbols are written inside square brackets.',
+  spec:S(R([tl('a','[f]','aff',1.6)],'square brackets hold sounds, not letters'))},
+ Kit.pts('Letters and symbols',[
+  'A letter is a unit of spelling; a symbol is a unit of sound.',
+  'English <i>gh</i> spells [f] in laugh and nothing in though.',
+  'The IPA symbol for that sound is always [f].',
+  'So never talk about letters when you are doing phonetics.']),
+ Kit.quiz({cap:'Two quick checks',qs:[Q7,Q8]})
+]},
+{title:'Fricatives, front to back',steps:[
+ {type:'stage',cap:'Now a hissing fricative. Place the blade, or the tip, of the tongue close to the ridge the top teeth grow out of, and blow.',
+  say:'Now a hissing fricative. Put the blade, or the tip, of the tongue close to the ridge that the top teeth grow out of, and blow air through the narrow gap.',
+  spec:S(R([tl('a','blade','mod',1.4),tl('b','alveolar ridge','stem',2.2)],'the gap for [s]'))},
+ {type:'stage',cap:'The air hisses, and the sound is [s]. The ridge is the <b>alveolar ridge</b>, from Latin <i>alveolus</i>, a socket, so [s] is an alveolar fricative.',
+  say:'The air hisses, and the sound is s. The ridge is called the alveolar ridge, from the Latin word for a little socket, because the teeth sit in sockets. So s is an alveolar fricative.',
+  spec:S(R([tl('a','s','aff',1.4)],'[s], as in sip'))},
+ {type:'stage',cap:'Strictly the label should be linguoalveolar, since the tongue contributes too. <i>Linguo-</i> is left out because the tongue is taken for granted.',
+  say:'Strictly speaking the label should be linguoalveolar, because the tongue takes part as well. The linguo part is left out, since the tongue is the organ most often involved and its presence is taken for granted.',
+  spec:S(R([tl('a','linguo-','plain',1.4),tl('b','alveolar','stem',1.8)],'the tongue is understood'))},
+ {type:'stage',cap:'Move the constriction to the soft palate and you get [x], the sound at the end of Scots <i>loch</i> and in German <i>acht</i> and <i>Bach</i>.',
+  say:'Move the constriction back to the soft palate and you get the sound written x, the one at the end of the Scots word loch, and in the German words acht and Bach.',
+  spec:S(R([tl('a','body','mod',1.4),tl('b','soft palate','stem',2.2)],'the gap for [x]'))},
+ {type:'stage',cap:'<b>Velar</b> comes from <i>velum</i>, the Latin word for the soft palate, which is the roof of the mouth at the back. The tongue part that reaches it is the body.',
+  say:'Velar comes from velum, the Latin word for a veil, which is the anatomical name for the soft palate. The part of the tongue that reaches it is the body, behind the blade.',
+  spec:S(R([tl('a','tip','plain',1.2),tl('b','blade','plain',1.4),tl('c','body','mod',1.4)],'three sections of the tongue'))},
+ Kit.vis({cap:'Four fricatives, from the lips to the larynx',graph:TRACT,
+  lines:[
+   {t:'[f] is made at the lips and teeth.',do:{show:['f','lips'],hl:['f']}},
+   {t:'[s] moves back to the alveolar ridge.',do:{show:['s','ridge'],off:['f'],hl:['s']}},
+   {t:'[x] further back still, at the soft palate.',do:{show:['x','soft'],off:['s'],hl:['x']}},
+   {t:'[h] is not made in the mouth at all: its friction is in the larynx.',do:{show:['h','lar'],off:['x'],hl:['h']}}]}),
+ {type:'stage',cap:'The larynx is a frame of cartilage across which two folds of muscle stretch: the <b>vocal folds</b>, often called vocal cords. The space between them is the <b>glottis</b>.',
+  say:'The larynx is a frame of cartilage with two folds of muscle stretched across it, the vocal folds, often called the vocal cords. The space between the folds is the glottis.',
+  spec:S(R([tl('a','vocal folds','mod',2),tl('b','glottis','stem',1.6)],'the gap between the folds'))},
+ {type:'stage',cap:'For [h] the folds are held near each other, so the air becomes turbulent, but not so near that they vibrate. The result is a glottal fricative, and the mouth is wide open.',
+  say:'For h, the folds are brought near each other so that the airflow becomes turbulent, but not so near that they vibrate. The result is a glottal fricative, and the mouth stays wide open.',
+  spec:S(R([tl('a','h','aff',1.4)],'[h], as in high'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]},
+{title:'Voice',steps:[
+ {type:'stage',cap:'Bring the folds closer together than for [h] and tighten them, but not enough to stop the air. The passing air makes them vibrate, and you hear a hum.',
+  say:'Bring the folds closer together than for h and tighten them, but not so much that the air stops. The passing air makes them vibrate, and you hear a hum.',
+  spec:S(R([tl('a','folds together','mod',2),tl('b','vibration','aff',1.8)],'voice'))},
+ {type:'stage',cap:'This humming is <b>voice</b>, and it can be superimposed on any sound. The mouth instrument is permanently plugged into the larynx instrument, as a clarinet into a trumpet.',
+  say:'This humming is voice, and it can be added to any sound we have made so far. The mouth instrument is permanently plugged into the larynx instrument, rather as a clarinet might be played through a trumpet, with one airstream powering both.',
+  spec:S(R([tl('a','larynx','stem',1.4),tl('b','+','op',.8),tl('c','mouth','stem',1.4)],'one airstream, two instruments'))},
+ {type:'stage',cap:'Repeat [f] with voicing and you get [v]: <i>fat</i> becomes <i>vat</i>. Lip and teeth are in the same position; only the voice differs.',
+  say:'Make f again and add voicing, and you get v: fat becomes vat. Lip and teeth are in exactly the same position. Only the voicing is different.',
+  spec:S(R([tl('a','fat','plain',1.4),tl('b','[f]','stem',1.2)],'voiceless'),R([tl('c','vat','plain',1.4),tl('d','[v]','mod',1.2)],'voiced'))},
+ {type:'stage',cap:'The same step gives [z] from [s]: <i>sip</i> and <i>zip</i>. And [ɣ] from [x], a sound of Greek and Arabic, though not of modern English.',
+  say:'The same step turns s into z, as in sip and zip. And it turns x into the voiced velar fricative, a sound of Greek and Arabic that modern English does not have.',
+  spec:S(R([tl('a','s','stem',1),tl('b','→','op',.8),tl('c','z','mod',1)],'sip, zip'),R([tl('d','x','stem',1),tl('e','→','op',.8),tl('f','ɣ','mod',1)],'loch, Greek'))},
+ Kit.vis({cap:'The first fricative inventory (table 1.1)',table:T11,
+  lines:[
+   {t:'Four voiceless fricatives: [f], [s], [x], [h].',do:{row:[0]}},
+   {t:'Add voice and the set doubles: [v], [z], [ɣ], [ɦ].',do:{row:[1]}},
+   {t:'Two criteria organise the table: place of articulation, and voicing.',do:{hlcell:[[0,1],[1,1]]}}]}),
+ {type:'stage',cap:'Voicing [h] looks impossible: the folds would have to make friction and vibrate at once. They manage it by closing at one end and staying apart at the other.',
+  say:'Voicing h looks impossible, because the folds would have to make friction and vibrate at the same time. They manage it by closing at one end while staying a little apart at the other.',
+  spec:S(R([tl('a','closed end','stem',1.6),tl('b','open end','mod',1.4)],'[ɦ]: vibration and friction at once'))},
+ {type:'stage',cap:'Compare the <i>h</i> of <i>head</i> with the <i>h</i> of <i>ahead</i>. In <i>head</i> the folds do not vibrate; in <i>ahead</i> voice runs through the whole word.',
+  say:'Compare the h of head with the h of ahead. In head there is no vibration on the h. In ahead, voice runs through the entire word, and that voiced h has its own symbol.',
+  spec:S(R([tl('a','head','plain',1.4),tl('b','[h]','stem',1.2)],'voiceless'),R([tl('c','ahead','plain',1.6),tl('d','[ɦ]','mod',1.2)],'voiced'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q11,Q12]})
+]},
+{title:'The stop gesture',steps:[
+ {type:'stage',cap:'Tighten the contact and the airflow stops altogether. Blocking the air on its own, though, makes no sound at all.',
+  say:'Tighten that contact and the airflow stops altogether. Blocking the air on its own, though, makes no sound at all.',
+  spec:S(R([tl('a','closure','stem',1.8),tl('b','silence','plain',1.6)],'no sound yet'))},
+ {type:'stage',cap:'Block the air for a fraction of a second and then release the closure abruptly. The air rushes out, and you hear [p], as in <i>spy</i>.',
+  say:'Block the air for a fraction of a second, then release the closure abruptly. The air rushes out and you hear p, as in the word spy.',
+  spec:S(R([tl('a','closure','stem',1.6),tl('b','release','aff',1.6),tl('c','[p]','mod',1.2)],'stop'))},
+ {type:'stage',cap:'The main phase is air stoppage, not friction, so this is a different manner: a <b>stop</b>. It needs enough pressure behind the closure for the instrument to sound.',
+  say:'The main phase is a stopping of the air, not friction, so this is a different manner of articulation: a stop. It needs enough air pressure behind the closure for the instrument to sound at all.',
+  spec:S(R([tl('a','stop','aff',1.4),tl('b','fricative','plain',1.8)],'two manners, two gestures'))},
+ {type:'stage',cap:'Vibrate the folds during the closure and you get [b], as in <i>obey</i>.',
+  say:'Vibrate the folds during the closure and you get b, as in obey.',
+  spec:S(R([tl('a','p','stem',1.2),tl('b','→','op',.8),tl('c','b','mod',1.2)],'spy, obey'))},
+ {type:'stage',cap:'[p] and [b] are both stops and both <b>bilabial</b>, made with both lips. They differ in one respect only: voice.',
+  say:'P and b are both stops, and both bilabial, made with the two lips. They differ in one respect only: voicing.',
+  spec:S(R([tl('a','bilabial','stem',1.8),tl('b','stop','stem',1.2)],'shared'),R([tl('c','[p]','plain',1.2),tl('d','[b]','mod',1.2)],'voiceless, voiced'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q13,Q14]})
+]},
+{title:'More stops',steps:[
+ {type:'stage',cap:'Put the blade where it was for [s], but tighten the contact until the air is cut off, and release: [t], as in <i>sty</i>.',
+  say:'Put the blade of the tongue where it was for s, but tighten the contact until the air is cut off, then release it. That gives t, as in the word sty.',
+  spec:S(R([tl('a','t','aff',1.4)],'[t], alveolar stop'))},
+ {type:'stage',cap:'Add voicing to [t] and you get [d], as in <i>adorn</i>. The pair [t] and [d] differs only in voice, exactly like [p] and [b].',
+  say:'Add voicing to t and you get d, as in adorn. The pair t and d differs only in voicing, just like p and b.',
+  spec:S(R([tl('a','t','stem',1.2),tl('b','→','op',.8),tl('c','d','mod',1.2)],'sty, adorn'))},
+ {type:'stage',cap:'Stop the air with the body of the tongue against the soft palate and you get [k], as in <i>sky</i>, and with voice [g], as in <i>again</i>.',
+  say:'Stop the air with the body of the tongue against the soft palate, and you get k, as in sky. With voicing you get g, as in again.',
+  spec:S(R([tl('a','k','stem',1.2),tl('b','g','mod',1.2)],'velar stops'))},
+ {type:'stage',cap:'Now the letter x makes sense. The x of <i>box</i> is the sequence [ks], and the x of <i>exam</i> is [gz]. One letter, two sounds.',
+  say:'Now the letter x makes sense. The x of box stands for the two sounds k and s in sequence, and the x of exam for g and z.',
+  spec:S(R([tl('a','box','plain',1.4),tl('b','[ks]','aff',1.4)],'rhymes with socks'),R([tl('c','exam','plain',1.4),tl('d','[gz]','aff',1.4)],'compare eggs'))},
+ {type:'stage',cap:'The glottal fricatives [h] and [ɦ] have a stop counterpart too. Say <i>ah</i>, shut the folds, open them again with another <i>ah</i>.',
+  say:'The glottal fricatives h and its voiced partner have a stop counterpart as well. Say ah, close the folds, then open them again with another ah.',
+  spec:S(R([tl('a','ah','plain',1.2),tl('b','closure','stem',1.6),tl('c','ah','plain',1.2)],'a break in the airstream'))},
+ {type:'stage',cap:'This is the glottal stop [ʔ], the dropped <i>t</i> of <i>butter</i> and <i>bottle</i> in many accents. It must be voiceless: with no air passing, the folds cannot vibrate.',
+  say:'This is the glottal stop, the dropped t heard in butter and bottle in many British accents. It has to be voiceless, because with no air passing through, the folds cannot vibrate, just as a flag cannot flap without wind.',
+  spec:S(R([tl('a','butter','plain',1.6),tl('b','[ˈbʌʔə]','aff',2.2)],'the glottal stop'))},
+ Kit.vis({cap:'Stops and fricatives (table 1.2)',table:T12,
+  lines:[
+   {t:'Stops first: [p t k ʔ] voiceless, [b d g] voiced.',do:{row:[0,1]}},
+   {t:'Fricatives follow, in the same places.',do:{row:[2,3]}},
+   {t:'The glottal sounds are made in the larynx, not the mouth.',do:{hlcell:[[0,5],[2,5],[3,5]]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q15,Q16]})
+]},
+{title:'Still more fricatives',steps:[
+ {type:'stage',cap:'Put the blade on the inside or the edge of the upper teeth. Voiceless you get [θ], as in <i>thigh</i>; with voice, [ð], as in <i>thy</i>.',
+  say:'Put the blade of the tongue on the inside or the edge of the upper teeth. Without voice you get the first sound of thigh. With voice you get the first sound of thy.',
+  spec:S(R([tl('a','thigh','plain',1.5),tl('b','[θ]','stem',1.2)],'voiceless'),R([tl('c','thy','plain',1.4),tl('d','[ð]','mod',1.2)],'voiced'))},
+ {type:'stage',cap:'Spelling cannot tell these two apart: both are written <i>th</i>. The IPA must, so it uses the Greek theta for one and the Old English eth for the other.',
+  say:'Spelling cannot tell these two apart, since both are written t h. The phonetic alphabet must, so it uses the Greek letter theta for the voiceless one and the Old English letter eth for the voiced one.',
+  spec:S(R([tl('a','th','plain',1.2)],'one spelling'),R([tl('b','θ','aff',1),tl('c','ð','aff',1)],'two symbols'))},
+ {type:'stage',cap:'Stop sounds can be made on the teeth too: Spanish <i>t</i> and <i>d</i> are dental, and Southern Irish English uses dental stops for <i>th</i>.',
+  say:'Stops can also be made on the teeth. Spanish t and d are dental, and Southern Irish speakers use dental stops for the sounds spelled t h, which keeps them distinct from alveolar t and d.',
+  spec:S(R([tl('a','t̪','aff',1.2),tl('b','d̪','aff',1.2)],'dental stops'))},
+ {type:'stage',cap:'The first sound of <i>ship</i> is [ʃ]. English spells it <i>sh</i>, but also <i>ti</i> in <i>ration</i>, <i>si</i> in <i>mansion</i>, and <i>s</i> in <i>sure</i>.',
+  say:'The first sound of ship is written with an s h. English also spells it t i in ration, s i in mansion, and plain s in sure.',
+  spec:S(R([tl('a','sh','plain',1),tl('b','ti','plain',1),tl('c','si','plain',1),tl('d','s','plain',1)],'four spellings'),R([tl('e','[ʃ]','aff',1.4)],'one sound'))},
+ {type:'stage',cap:'The blade is drawn to where the tooth ridge meets the hard palate, so the place straddles both: <b>palatoalveolar</b>.',
+  say:'The blade is drawn to the place where the tooth ridge joins the hard palate, so the articulation straddles both. Sounds made there are called palatoalveolar.',
+  spec:S(R([tl('a','ridge','stem',1.4),tl('b','+','op',.8),tl('c','palate','stem',1.4)],'palatoalveolar'))},
+ {type:'stage',cap:'Add voice to [ʃ] and you get [ʒ], the sound of <i>measure</i> and <i>rouge</i>, and of French <i>Jean</i>. English spelling has no special way to write it.',
+  say:'Add voice to sh and you get the sound in the middle of measure, and at the end of rouge, and at the start of the French name Jean. English spelling has no special way of writing it.',
+  spec:S(R([tl('a','ʃ','stem',1.2),tl('b','→','op',.8),tl('c','ʒ','mod',1.2)],'ship, measure'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q17,Q18]})
+]},
+{title:'Affricates',steps:[
+ {type:'stage',cap:'One manner remains. Make a stop closure at the palatoalveolar place, but let the articulators come apart without a clean break.',
+  say:'One manner remains. Make a stop closure at the palatoalveolar place, but let the articulators come apart without separating cleanly.',
+  spec:S(R([tl('a','closure','stem',1.6),tl('b','release','mod',1.6)],'stage one'))},
+ {type:'stage',cap:'The outgoing air therefore makes strong friction at the same place, straight after the release. A stop and a fricative in rapid succession: an <b>affricate</b>.',
+  say:'The outgoing air therefore makes strong friction in the same place, straight after the release. A stop and a fricative in rapid succession: an affricate.',
+  spec:S(R([tl('a','stop','stem',1.2),tl('b','+','op',.8),tl('c','friction','mod',1.6)],'one sound, two phases'))},
+ {type:'stage',cap:'Voiceless it is [tʃ], as in <i>church</i>; voiced, [dʒ], as in <i>judge</i>.',
+  say:'Without voice the affricate is the sound in church. With voice it is the sound in judge.',
+  spec:S(R([tl('a','church','plain',1.6),tl('b','[tʃ]','aff',1.2)],'voiceless'),R([tl('c','judge','plain',1.5),tl('d','[dʒ]','aff',1.2)],'voiced'))},
+ {type:'stage',cap:'The symbols show their composition: [t] plus [ʃ], joined by a <b>tie bar</b> to mark one segment rather than two.',
+  say:'The symbols show how they are built: t plus sh, joined by a tie bar, which marks the whole thing as a single segment rather than a sequence of two.',
+  spec:S(R([tl('a','t','stem',1),tl('b','ʃ','stem',1),tl('c','tʃ','aff',1.6)],'joined into one'))},
+ {type:'stage',cap:'Strictly the stop element is palatoalveolar, not alveolar, so [t] and [d] are only an approximation. North America often writes [č] and [ǰ] instead.',
+  say:'Strictly speaking the stop part is palatoalveolar rather than alveolar, so writing t and d is an approximation. North American usage often writes the affricates with a single letter, c with a hacek, and j with a hacek.',
+  spec:S(R([tl('a','tʃ','aff',1.4)],'IPA'),R([tl('b','č','plain',1.2)],'North America'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q19,Q20]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Obstruents obstruct the air in the mouth: stops, fricatives, affricates.',
+  'Place and manner combine, and each combination may be voiced or voiceless.',
+  'Phonetic symbols stand for sounds, never for letters.']),
+ Kit.vis({cap:'The obstruents of the chapter (table 1.3)',table:T13,
+  lines:[
+   {t:'One row per place; the voiceless sound is written first, the voiced one second.',do:{row:[0,1,2,3,4,5,6]}},
+   {t:'Stops and fricatives exist at most places.',do:{hlcell:[[0,1],[0,2],[3,1],[3,2]]}},
+   {t:'Affricates are made only at the palatoalveolar place.',do:{hlcell:[[4,3]]}}]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P4,P5,P6]}),
+ Kit.finish({n:1,title:'How Are Sounds Made?',
+  ids:['c1q1','c1q2','c1q3','c1q4','c1q5','c1q6','c1q7','c1q8','c1q9','c1q10','c1q11','c1q12','c1q13','c1q14','c1q15','c1q16','c1q17','c1q18','c1q19','c1q20','c1p1','c1p2','c1p3','c1p4','c1p5','c1p6'],next:'../ch02/index.html'})
+]}
+];
+
+Kit.run({n:1,title:'How Are Sounds Made?',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

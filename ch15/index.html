@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Modes of Application · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.mg{display:block;width:100%;height:auto;overflow:visible}
+.mg .st{font:700 29px var(--serif);fill:var(--ink);text-anchor:middle}
+.mg .sy{font:600 11.5px var(--ui);fill:var(--ink);text-anchor:middle}
+.mg .sy.x{fill:var(--muted)}
+.mg .sy.hl{fill:var(--stem);font-weight:800}
+.mg .ln{font:600 9.5px var(--ui);fill:var(--muted);text-anchor:start}
+.mg .ft{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.mg .wd{fill:none;stroke:var(--stem);stroke-width:2;stroke-linecap:round}
+.mg .xm{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.mg .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.mg .st.hl{fill:var(--aff)}
+.mg .st.gone{fill:none}
+.mg .nt{font:700 12px var(--ui);text-anchor:start}
+.mg .nt.bad{fill:var(--bad)}
+.mg .nt.ok{fill:var(--ok)}
+.mg.cmp .st{font-size:26px}
+.mg.cmp .sy{font-size:11px}
+.mg.cmp .ln{display:none}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.kfig .mgs{margin-bottom:4px}
+.tt{display:block;width:100%;height:auto;overflow:visible}
+.tt .tn{font:700 19px var(--ui);fill:var(--stem)}
+.tt .tn.lo{fill:var(--mod)}
+.tt .sy{font:600 19px var(--serif);fill:var(--ink);text-anchor:middle}
+.tt .sy.hl{fill:var(--stem)}
+.tt .gs{font:500 11px var(--ui);fill:var(--muted);text-anchor:middle}
+.tt .str{font:700 15px var(--ui);fill:var(--mod)}
+.tt .assoc{stroke:var(--ink);stroke-width:1.8}
+.tt .assoc.dash{stroke-dasharray:4 4;stroke:var(--muted)}
+.tt .tlab{font:700 10px var(--ui);fill:var(--muted);text-anchor:start;letter-spacing:.4px}
+.tt .mk{font:700 13px var(--ui);fill:var(--mod)}
+.tt .mk.ok{fill:var(--ok)}
+.tt .nt{font:700 11.5px var(--ui);text-anchor:start}
+.tt .nt.bad{fill:var(--bad)}
+.tt .nt.ok{fill:var(--ok)}
+.pc{display:block;width:100%;height:auto;overflow:visible}
+.pc .pcv{fill:none;stroke:var(--stem);stroke-width:2.6;stroke-linecap:round}
+.pc .pcd{fill:var(--mod)}
+.pc .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5}
+.pc .mk{font:700 12px var(--ui);fill:var(--mod);text-anchor:middle}
+.pc .tlab{font:700 10px var(--ui);fill:var(--muted);letter-spacing:.4px}
+table.dv{max-width:100%}
+table.dv td{font:600 14px/1.35 var(--ui)}
+table.dv td:first-child{font:700 12px var(--ui);color:var(--stem)}
+table.dv th{font:700 11px var(--ui)}
+.seg2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.seg2 .chip{min-height:36px;padding:5px 11px;font-size:13px}
+.ctlrow{display:grid;grid-template-columns:94px 1fr;gap:6px;align-items:start;margin:8px 0 0}
+.ctlrow .gl{margin:7px 0 0;font-size:11.5px;line-height:1.2}
+.ctlrow .chips{margin:0}
+.cyc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;font:700 17px var(--serif)}
+.cyc span.b{color:var(--mod)}
+.cyc span.n{color:var(--muted);font:700 12px var(--ui)}
+.bd{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
+.bdrow{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,border-color .4s}
+.bdrow.on{opacity:1;transform:none}
+.bdrow.cur{border-color:var(--stem)}
+.bdtag{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--stem);color:#fff;font:700 14px/30px var(--ui);text-align:center}
+.bdrow.k-mod .bdtag{background:var(--mod)}
+.bdrow.k-bad .bdtag{background:var(--bad)}
+.bdrow.k-ok .bdtag{background:var(--ok)}
+.bdrow.k-plain .bdtag{background:var(--line);color:var(--ink)}
+.bdt{font:600 15.5px/1.35 var(--serif);color:var(--ink)}
+.bdt b{color:var(--stem)}
+.bdn{flex:none;font:600 11.5px var(--ui);color:var(--muted);align-self:center}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script src="../assets/kit.js"></script>
+<script>
+/* ---------- shared figure kit for chapters 13-16 ---------- */
+(function(){
+const el=Lesson.el;
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+/* ---------- metrical grid ---------- */
+function mg(o){
+  const syls=o.syls,n=syls.length,cmp=!!o.compact;
+  const W=cmp?196:380,H=o.H||(o.note?200:(cmp?142:170)),left=cmp?10:50,right=cmp?8:12,inner=W-left-right;
+  const step=n>1?Math.min(cmp?40:58,inner/(n-1)):0;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const baseY=H-52,rowH=32,Y=lv=>baseY-lv*rowH;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'mg'+(cmp?' cmp':''),role:'img','aria-label':o.alt||'Metrical grid'});
+  if(!cmp)['line 2','line 1','baseline'].forEach((t,k)=>{
+    const lv=2-k,y=Y(lv);
+    sv('line',{x1:left-8,y1:y,x2:W-right,y2:y,class:'gl'},svg);
+    const tx=sv('text',{x:2,y:y+3.5,class:'ln'},svg);tx.textContent=t;
+  });
+  const xm=(o.xm==null)?-1:o.xm, l1=o.l1||[], l2=o.l2==null?-1:o.l2, hl=o.hl||[];
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    if(i===xm){
+      const y=Y(0);
+      sv('path',{d:`M${x-6} ${y-11}L${x-14} ${y}L${x-6} ${y+11}`,class:'xm'},svg);
+      sv('path',{d:`M${x+6} ${y-11}L${x+14} ${y}L${x+6} ${y+11}`,class:'xm'},svg);
+      sv('text',{x,y:y+9,class:'st gone'},svg).textContent='*';
+    }else{
+      sv('text',{x,y:Y(0)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    }
+    if(l1.includes(i))sv('text',{x,y:Y(1)+9,class:'st'+(hl.includes(i)?' hl':'')},svg).textContent='*';
+    if(i===l2)sv('text',{x,y:Y(2)+9,class:'st'},svg).textContent='*';
+    const t=sv('text',{x,y:baseY+30,class:'sy'+(i===xm?' x':'')+(hl.includes(i)?' hl':'')},svg);t.textContent=s;
+  });
+  (o.feet||[]).forEach(f=>{
+    const a=f[0],b=f[f.length-1],x1=X(a)-15,x2=X(b)+15,y0=baseY+8;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0+9}Q${x1} ${y0+14} ${x1+6} ${y0+14}L${x2-6} ${y0+14}Q${x2} ${y0+14} ${x2} ${y0+9}L${x2} ${y0}`,class:'ft'},svg);
+  });
+  if(o.word){
+    const a=o.word[0],b=o.word[o.word.length-1],x1=X(a)-15,x2=X(b)+15,y0=Y(1)-13;
+    sv('path',{d:`M${x1} ${y0}L${x1} ${y0-9}Q${x1} ${y0-14} ${x1+6} ${y0-14}L${x2-6} ${y0-14}Q${x2} ${y0-14} ${x2} ${y0-9}L${x2} ${y0}`,class:'wd'},svg);
+  }
+  if(o.note){const t=sv('text',{x:2,y:16,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- stepped grid / figure widget ---------- */
+function msteps(o){
+  return {type:'widget',cap:`<span class="kt">${o.cap}</span>`,
+    say:o.cap+'. '+o.figs.map(f=>f.t).join(' '),
+    build(box){
+      const fig=el('div','kfig');box.append(fig);
+      const ul=el('ul','klines dot');o.figs.forEach(f=>ul.append(el('li','',f.t)));box.append(ul);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      const lis=[...ul.children];let timers=[];
+      const show=k=>{
+        lis.forEach((li,j)=>{li.classList.toggle('on',j<=k);li.classList.toggle('cur',j===k);});
+        fig.innerHTML='';const f=o.figs[k];
+        if(f.html)fig.innerHTML=f.html;
+        else if(f.gs){const wrap=el('div','mgs');f.gs.forEach((g,i)=>{const c=el('div','mgc');if(f.lab)c.append(el('p','mgl',f.lab[i]));c.append(g.draw?g.draw():mg(Object.assign({compact:true},g)));wrap.append(c);});fig.append(wrap);}
+        else if(f.g)fig.append(mg(f.g));
+        else if(f.tier)fig.append(tier(f.tier));
+        fig.style.opacity=1;
+      };
+      const reset=()=>{timers.forEach(clearTimeout);timers=[];lis.forEach(li=>li.classList.remove('on','cur'));fig.innerHTML='';};
+      const play=()=>{reset();const gap=o.gap||1600;
+        if(RM){show(o.figs.length-1);return;}
+        o.figs.forEach((f,k)=>timers.push(setTimeout(()=>{if(fig.isConnected)show(k);},250+k*gap)));};
+      a.onclick=play;b.onclick=()=>{reset();show(o.figs.length-1);};
+      play();
+    }};
+}
+
+/* ---------- tone tier ---------- */
+function tier(o){
+  const syls=o.syls,n=syls.length,W=o.W||380;
+  const gloss=o.gloss||null;
+  const H=o.H||(gloss?150:124);
+  const left=22,right=14,inner=W-left-right;
+  const step=n>1?Math.min(78,inner/(n-1)):60;
+  const x0=n===1?left+inner/2:left+(inner-step*(n-1))/2;
+  const X=i=>x0+i*step;
+  const toneY=34, sylY=90, glossY=118;
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'tt',role:'img','aria-label':o.alt||'Tone tier'});
+  sv('line',{x1:left-6,y1:toneY+6,x2:W-right,y2:toneY+6,class:'gl'},svg);
+  const tl=sv('text',{x:2,y:toneY+4,class:'tlab'},svg);tl.textContent=o.tlab||'tone';
+  if(o.slab){const sl=sv('text',{x:2,y:sylY+6,class:'tlab'},svg);sl.textContent=o.slab;}
+  const tones=o.tones||[];
+  tones.forEach((t,k)=>{
+    const x=X(t.x!=null?t.x:k);
+    const g=sv('text',{x,y:toneY,class:'tn'+(t.cls?' '+t.cls:''),'text-anchor':'middle'},svg);
+    g.textContent=t.t;
+    t._x=x;
+  });
+  (o.assoc||[]).forEach(([ti,si])=>{
+    const t=tones[ti];if(!t)return;const x1=t._x,x2=X(si);
+    sv('line',{x1,y1:toneY+8,x2,y2:sylY-16,class:'assoc'+(t.dash?' dash':'')},svg);
+  });
+  syls.forEach((s,i)=>{
+    const x=X(i);
+    const t=sv('text',{x,y:sylY,class:'sy'+(o.hl&&o.hl.includes(i)?' hl':''),'text-anchor':'middle'},svg);
+    t.textContent=s;
+    if(o.stress&&o.stress.includes(i)){sv('text',{x:x-2,y:sylY-16,class:'str','text-anchor':'middle'},svg).textContent='ˈ';}
+    if(gloss){const g=sv('text',{x,y:glossY,class:'gs','text-anchor':'middle'},svg);g.textContent=gloss[i]||'';}
+  });
+  (o.marks||[]).forEach(m=>{const x=X(m.x);const t=sv('text',{x,y:m.y||toneY-16,class:'mk '+(m.cls||''),'text-anchor':'middle'},svg);t.textContent=m.t;});
+  if(o.note){const t=sv('text',{x:2,y:H-6,class:'nt '+(o.bad?'bad':'ok')},svg);t.textContent=o.note;}
+  return svg;
+}
+
+/* ---------- pitch contour ---------- */
+function curve(o){
+  const W=o.W||380,H=o.H||110,pad=18;
+  const pts=o.pts||[[0,.5],[1,.5]];
+  const svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'pc',role:'img','aria-label':o.alt||'Pitch contour'});
+  sv('line',{x1:pad,y1:H-24,x2:W-pad,y2:H-24,class:'gl'},svg);
+  const X=t=>pad+t*(W-2*pad), Y=v=>H-28-v*(H-58);
+  let d='M'+X(pts[0][0])+' '+Y(pts[0][1]);
+  for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,e]=pts[i];const mx=(X(a)+X(c))/2;d+=`C${mx} ${Y(b)} ${mx} ${Y(e)} ${X(c)} ${Y(e)}`;}
+  sv('path',{d,class:'pcv'},svg);
+  (o.dots||[]).forEach(([t,v,lab])=>{sv('circle',{cx:X(t),cy:Y(v),r:3.4,class:'pcd'},svg);if(lab){const x=sv('text',{x:X(t),y:Y(v)-9,class:'mk','text-anchor':'middle'},svg);x.textContent=lab;}});
+  if(o.lab){const t=sv('text',{x:pad,y:14,class:'tlab'},svg);t.textContent=o.lab;}
+  return svg;
+}
+
+/* ---------- parameter engine (English stress and typology) ---------- */
+function eng(syls,p){
+  const vis=syls.map((_,i)=>i);
+  let hidden=-1;
+  if(p.xm==='L')hidden=vis.shift();
+  else if(p.xm==='R')hidden=vis.pop();
+  const feet=[];let i;
+  if(p.dir==='RL'){i=vis.length-1;while(i>=0){if(i-1>=0){feet.unshift([vis[i-1],vis[i]]);i-=2;}else{if(!p.noMono)feet.unshift([vis[i]]);i-=1;}}}
+  else{i=0;while(i<vis.length){if(i+1<vis.length){feet.push([vis[i],vis[i+1]]);i+=2;}else{if(!p.noMono)feet.push([vis[i]]);i+=1;}}}
+  const heads=feet.map(f=>p.head==='L'?f[0]:f[f.length-1]);
+  const main=heads.length?(p.end==='L'?Math.min(...heads):Math.max(...heads)):-1;
+  return {hidden,feet,heads,main,sec:heads.filter(h=>h!==main)};
+}
+function gspec(syls,r,o){
+  o=o||{};
+  return Object.assign({syls,l1:r.heads,l2:r.main<0?null:r.main,xm:r.hidden<0?null:r.hidden,feet:r.feet},o);
+}
+function machine(box,opts){
+  opts=opts||{};
+  const P={head:'L',dir:'RL',xm:'R',end:'R',noMono:false};
+  let lang=opts.targets?opts.targets[0]:null;
+  let syls=lang?lang.words[0].syls.slice():((opts.word||['as','pa','ra','gus']).slice());
+  const fig=el('div','kfig'),out=el('p','res'),ctl=el('div');
+  const top=el('div','chips'),words=el('div','chips');
+  if(opts.targets)box.append(top);
+  if(opts.presets){const pr=el('div','chips');opts.presets.forEach(x=>{const b=el('button','chip',x.name);
+    b.onclick=()=>{Object.assign(P,x.p);syls=x.word.slice();[...pr.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+    pr.append(b);});box.append(el('p','gl','Languages'),pr);}
+  if(opts.targets)box.append(el('p','gl','Words, with the stress the book prints'),words);
+  box.append(fig,out,ctl);
+  let segs=[];
+  function seg(label,key,options){
+    const row=el('div','ctlrow');row.append(el('p','gl',label));
+    const chips=el('div','chips seg2');
+    options.forEach(([val,txt])=>{const b=el('button','chip',txt);b.dataset.v=String(val);
+      b.onclick=()=>{P[key]=val;[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw();};
+      chips.append(b);});
+    row.append(chips);ctl.append(row);
+    segs.push(()=>{[...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.v===String(P[key])));});
+  }
+  seg('Foot head','head',[['L','Left-headed'],['R','Right-headed']]);
+  seg('Direction of footing','dir',[['RL','Right to left'],['LR','Left to right']]);
+  seg('Extrametricality','xm',[[null,'None'],['L','Left'],['R','Right']]);
+  seg('End Stress','end',[['L','Left'],['R','Right']]);
+  seg('One-syllable feet','noMono',[[false,'Allowed'],[true,'Not allowed']]);
+  function sync(){segs.forEach(f=>f());draw();}
+  function draw(){
+    const r=eng(syls,P);
+    fig.innerHTML='';
+    fig.append(mg(gspec(syls,r,{alt:'Metrical grid for '+syls.join('')})));
+    const nm=r.main<0?'none':'syllable '+(r.main+1)+' ('+syls[r.main]+')';
+    let t='Main stress: <b>'+nm+'</b>.';
+    if(r.hidden>=0)t+=' Hidden: <b>'+syls[r.hidden]+'</b>.';
+    if(r.sec.length)t+=' Secondary: '+r.sec.map(i=>'<b>'+(i+1)+'</b>').join(', ')+'.';
+    if(opts.targets){
+      const w=lang.words.find(x=>x.syls.join('')===syls.join(''))||lang.words[0];
+      const ok=r.main===w.main;
+      t+='<br>The book prints stress on syllable <b>'+(w.main+1)+'</b>. '+(ok?'Your settings match.':'These settings do not match.');
+      out.className='res '+(ok?'good':'bad');
+    }
+    out.innerHTML=t;
+    if(opts.targets){
+      const good=lang.words.filter(x=>eng(x.syls,P).main===x.main).length;
+      words.innerHTML='';
+      lang.words.forEach(x=>{const b=el('button','chip'+(x.syls.join('')===syls.join('')?' on':'')+(eng(x.syls,P).main===x.main?' done':''),x.label);
+        b.onclick=()=>{syls=x.syls.slice();draw();};words.append(b);});
+      out.innerHTML+='<br><b>'+good+' of '+lang.words.length+'</b> words in '+lang.name+' now match.';
+    }
+  }
+  if(opts.targets){
+    top.insertAdjacentElement('beforebegin',el('p','gl','Language'));
+    opts.targets.forEach((L,i)=>{const b=el('button','chip'+(i===0?' on':''),L.name);
+      b.onclick=()=>{lang=L;syls=L.words[0].syls.slice();[...top.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');sync();};
+      top.append(b);});
+  }
+  sync();
+}
+
+/* ---------- derivation table ---------- */
+function deriv(box,o){
+  const tb=el('table','tb kt-tab sm dv');
+  const head=el('thead'),hr=el('tr');o.head.forEach(h=>hr.append(el('th','',h)));head.append(hr);tb.append(head);
+  const body=el('tbody');
+  o.rows.forEach((r,ri)=>{const tr=el('tr','kr');r.forEach((c,ci)=>tr.append(el('td','',c)));body.append(tr);});
+  tb.append(body);box.append(tb);
+  const items=[...body.children];
+  const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');ctl.append(a,b);box.append(ctl);
+  let timers=[];const all=()=>items.forEach(tr=>tr.classList.add('on'));
+  const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(tr=>tr.classList.remove('on'));
+    if(RM){all();return;}
+    items.forEach((tr,k)=>timers.push(setTimeout(()=>tr.classList.add('on'),300+k*900)));};
+  a.onclick=play;b.onclick=()=>{timers.forEach(clearTimeout);all();};
+  play();
+}
+
+
+/* ---------- labelled board: text rows revealed in sequence ---------- */
+function board(o){
+  return {type:'widget',cap:o.cap?('<span class="kt">'+o.cap+'</span>'):'',
+    say:o.say||((o.cap?o.cap+'. ':'')+o.rows.map(r=>r.t).join(' ')),
+    build(box){
+      const wrap=el('div','bd');
+      const items=o.rows.map(r=>{const d=el('div','bdrow'+(r.k?' k-'+r.k:''));
+        if(r.tag)d.append(el('span','bdtag',r.tag));
+        const c=el('span','bdt');c.innerHTML=r.t;d.append(c);
+        if(r.note)d.append(el('span','bdn',r.note));
+        wrap.append(d);return d;});
+      box.append(wrap);
+      const ctl=el('div','kctl');const a=el('button','btn ghost','↻ Replay'),b=el('button','btn ghost','Show all');
+      ctl.append(a,b);box.append(ctl);
+      let timers=[];
+      const show=k=>{items.forEach((d,j)=>{d.classList.toggle('on',j<=k);d.classList.toggle('cur',j===k);});};
+      const all=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>{d.classList.add('on');d.classList.remove('cur');});};
+      const play=()=>{timers.forEach(clearTimeout);timers=[];items.forEach(d=>d.classList.remove('on','cur'));
+        if(RM){all();return;}
+        items.forEach((d,k)=>timers.push(setTimeout(()=>{if(wrap.isConnected)show(k);},300+k*(o.gap||1400))));};
+      a.onclick=play;b.onclick=all;play();
+    }};
+}
+
+window.FIG={mg,msteps,tier,curve,machine,eng,gspec,deriv,sv,board};
+})();
+
+/* ---------- reading voice: pick the best English voice, and let the reader change it ---------- */
+(function(){
+  const synth=window.speechSynthesis;
+  if(!synth) return;
+  let all=[],eng=[],chosen=null,manual=false;
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,
+    /microsoft (aria|jenny|natural|libby|sonia|guy)/i,/microsoft/i,/samsung/i];
+  function rank(v){
+    const n=v.name||'';
+    for(let i=0;i<PREF.length;i++) if(PREF[i].test(n)) return 1000-i*10+(v.localService?0:5);
+    if(/^en/i.test(v.lang||'')) return 500+(v.localService?0:20);
+    return 100;
+  }
+  window.__VOICE_RANK=rank;
+  function short(n){return (n||'').replace(/^(Microsoft|Google|Samsung)\s*/,'').slice(0,15);}
+  function apply(){
+    window.__VOICE={name:chosen?chosen.name:null,lang:chosen?chosen.lang:null,count:eng.length};
+    const b=document.getElementById('voicePick');
+    if(b){b.textContent='\uD83D\uDDE3 '+short(chosen?chosen.name:'voice');b.style.display=(eng.length>1?'':'none');}
+  }
+  function pick(){
+    all=synth.getVoices()||[];
+    eng=all.filter(v=>/^en/i.test(v.lang||''));
+    const pool=eng.length?eng:all;
+    if(!pool.length){chosen=null;apply();return;}
+    const sorted=pool.slice().sort((a,b)=>rank(b)-rank(a));
+    if(!manual||!chosen||pool.indexOf(chosen)<0) chosen=sorted[0];
+    apply();
+  }
+  window.__VOICE_POOL=()=>(eng.length?eng:all).map(v=>v.name);
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!chosen) pick();
+    try{
+      if(chosen){u.voice=chosen;u.lang=chosen.lang;}
+      const sp=(window.Lesson&&Lesson.app&&Lesson.app.speed)||1;
+      u.rate=Math.max(0.6,Math.min(1.6,0.98*sp));u.pitch=1;
+    }catch(e){}
+    return orig(u);
+  };
+  function buildBtn(){
+    const f=document.querySelector('footer');
+    if(!f||document.getElementById('voicePick'))return;
+    const b=document.createElement('button');b.id='voicePick';b.className='cb';
+    b.style.cssText='font:600 10.5px var(--ui);max-width:104px;padding:0 7px;line-height:1.15';
+    b.title='Change the reading voice';
+    b.onclick=()=>{
+      const pool=eng.length?eng:all;if(pool.length<2)return;
+      const i=pool.indexOf(chosen);chosen=pool[(i+1)%pool.length];manual=true;apply();
+      if(window.Lesson&&Lesson.app&&Lesson.app.narrate)Lesson.speak('This is '+chosen.name+'.');
+    };
+    f.insertBefore(b,document.getElementById('voice'));
+    apply();
+  }
+  pick();
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',pick);
+  setTimeout(pick,300);setTimeout(pick,1200);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(buildBtn,200));
+  else setTimeout(buildBtn,200);
+  setTimeout(buildBtn,900);
+
+  /* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+     The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+     Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+  let SECS=null;
+  if(window.Lesson&&Lesson.start){
+    const os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    const a=Lesson.app;let n=0;
+    for(let i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){const m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    const RealAudio=window.Audio;
+    window.Audio=function(src){
+      const u=String(src||'');
+      if(/\/audio\//.test(u)){
+        const m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          const k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:()=>Promise.reject(new Error('no clip')),pause(){},addEventListener(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+
+const {S,R,T,tl,chg,el}=Lesson;
+const {mg,msteps,tier,curve,machine,deriv,board}=FIG;
+
+const B=(cap,say,rows,gap)=>board({cap,say,rows,gap});
+const TF=o=>tier(o);
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+
+const Q1=Q('c15q1','What does it mean for a rule to apply cyclically?',
+ ['That it applies again and again in successively larger constituents, from the innermost out','That it applies once, in the largest domain','That it applies before every other rule'],0,
+ 'Cyclic application works outwards: the innermost constituent first, then the next layer, until the whole word or phrase is reached.',
+ ['','That is the non-cyclic mode, and some rules do apply that way.','Cyclicity is about domains, not about a position in an ordering.']);
+const Q2=Q('c15q2','Why can the grid of Sarah Jane Brown not be built in one go?',
+ ['Because the clash on Jane has no landing site on line 1','Because the phrase has three words','Because Brown is a monosyllable'],0,
+ 'Built all at once, the line-2 asterisk on Jane clashes with Brown but has nowhere on line 1 to move to, so the clash cannot be resolved.',
+ ['','Three words are no obstacle in themselves.','Being a monosyllable is not the problem; the missing landing site is.']);
+const Q3=Q('c15q3','What do the brackets in [[[Sarah] [Jane]] [Brown]] give us?',
+ ['The constituents that define the cyclic domains','The order of the words in the sentence','The stress pattern of each word'],0,
+ 'The bracketing is the morphosyntactic structure, and each pair of brackets is a domain in which the rules apply in turn.',
+ ['','Word order is given by the words themselves, not by the brackets.','Stress is the output of the rules, not the bracketing.']);
+const Q4=Q('c15q4','In Tiv, why can the floating L not associate to ve or se?',
+ ['Because the association line would cross the line from H to ye','Because those syllables are already toned','Because L cannot associate to a consonant'],0,
+ 'The No-Crossing constraint rules it out: an L linked to ve would have to cross the line joining H to ye.',
+ ['','ve and se are toneless at that point, which is exactly why L looks at them.',
+  'The syllables are the bearers; the obstacle is the crossing line.']);
+const Q5=Q('c15q5','Why can the floating L not associate to ye?',
+ ['Because ye already bears H, and Tiv forbids multiple association','Because ye is the first syllable','Because L must associate from right to left'],0,
+ 'One tone per bearer: ye is already associated, so the only remaining candidates are ve and se, and those would cross lines.',
+ ['','Position is irrelevant here.','Tiv associates left to right, as the Association Convention says.']);
+const Q6=Q('c15q6','What is refooting?',
+ ['A non-cyclic application of foot construction, left to right, once in the whole word','A second cyclic pass over the same constituent','The deletion of a foot'],0,
+ 'Footing applies cyclically inside constituents and then again, non-cyclically, across the whole word, this time from left to right.',
+ ['','It happens once, in the outermost domain.','Deleting a foot is Destressing, which comes later.']);
+const Q7=Q('c15q7','What does Destressing delete?',
+ ['A monomoraic degenerate foot that immediately precedes the head of another foot','Every degenerate foot','Any foot without a secondary stress'],0,
+ 'The rule is narrow: a one-syllable foot of a light syllable, sitting immediately before another foot\u2019s head, is removed.',
+ ['','A degenerate foot next to a non-clashing head survives, as in Winnipesaukee.','Secondary stress is not the trigger; position before a head is.']);
+const Q8=Q('c15q8','After refooting, which foot does Destressing remove in Winnipesaukee?',
+ ['The one-syllable foot on pe','The binary foot on Wi','The foot carrying the main stress'],0,
+ 'Left-to-right refooting leaves a monomoraic foot on the third syllable, pe, immediately before the head of the foot on sau, so Destressing removes it.',
+ ['','Wi is the head of a binary foot, so it is not degenerate.','The main stress is never the target.']);
+const Q9=Q('c15q9','Why must the word-bound Rhythm Rule in peregrinate be non-cyclic?',
+ ['Because its landing site depends on refooting and Destressing having applied first','Because the rule is exceptionless','Because it applies inside the stem'],0,
+ 'The asterisk retracts onto pe only because refooting and Destressing have already rearranged the grid, so the rule must follow them, outside the cycle.',
+ ['','Being exceptionless says nothing about where it applies.','It applies to the whole word, not inside a constituent.']);
+const Q10=Q('c15q10','Why is left-edge extrametricality needed in capitulate?',
+ ['Without it, retraction overshoots and gives *capitulate','Because the first syllable is always extrametrical','Because the word has four syllables'],0,
+ 'With the first element extrametrical, retraction stops on pi and gives capitulate. Without it the asterisk reaches the first syllable.',
+ ['','It is not universal: monomorphemic forms tend to avoid it.','Length alone does not force the setting.']);
+const Q11=Q('c15q11','What does moraic binarity limit?',
+ ['The number of moras in a foot: at most two','The number of syllables in a word','The number of feet in a word'],0,
+ 'A foot may contain at most two moras, so a foot with a long vowel plus another syllable is over the limit unless something changes.',
+ ['','Syllable count is not what the constraint counts.','The number of feet is set by footing, not by binarity.']);
+const Q12=Q('c15q12','Why does divinity shorten its vowel but algebra keep its long one?',
+ ['Shortening repairs the trimoraic foot; in algebra the melody has to be preserved','Because algebra is a loanword','Because divinity is longer'],0,
+ 'In di(v:i:ni)ty the foot is trimoraic and the vowel shortens. In (al.ge)bra shortening would destroy melodic material, so the violation stands.',
+ ['','Loanword status is not the issue here.','Both words have three syllables.']);
+const Q13=Q('c15q13','Why does tonic shorten its vowel but tonal keep it long?',
+ ['Because -ic is an exception to suffixal extrametricality, so tonic\u2019s foot would be trimoraic','Because tonal is a noun','Because the two words have different roots'],0,
+ 'Adjectives in -ic are stressed like verbs, with no extrametricality. The foot in tonic would hold three moras, so the vowel shortens.',
+ ['','Both are adjectives from the same root.','The root is the same in both.']);
+const Q14=Q('c15q14','What does the Principle of Strict Cyclicity say?',
+ ['Structure-changing cyclic rules apply only in environments derived in that cycle','Cyclic rules apply before non-cyclic ones','Only cyclic rules can change structure'],0,
+ 'A cyclic rule that changes structure needs an environment created in the same cycle, either by morphology or by an earlier phonological change.',
+ ['','That ordering is a consequence, not the principle.','Non-cyclic rules can change structure too.']);
+const Q15=Q('c15q15','Why do nightingale and Abraham escape Vowel Shortening?',
+ ['Their long vowels are already in the lexicon, so no derived environment exists','They are too long for the rule','They are borrowings'],0,
+ 'They are underived. Strict Cyclicity gives the rule no derived environment to apply in, so the vowel stays long.',
+ ['','Length does not block the rule.','Their etymology is not the explanation offered.']);
+const Q16=Q('c15q16','Why is non-cyclic accenting needed for Monongahela?',
+ ['The accent on the heavy second syllable is wiped out by cyclic conflation, so it must be reapplied','Because the word has no cyclic phase','Because its second syllable is light'],0,
+ 'Cyclically the heavy syllable is accented, but conflation removes the foot. Reapplying accenting outside the cycle restores the secondary stress.',
+ ['','Every word has the cyclic phase.','The second syllable is heavy, which is the whole point.']);
+const Q17=Q('c15q17','What is the independent evidence for non-cyclic accenting?',
+ ['Halicarnassus and ostentation, where a vowel would otherwise surface with no prominence','The existence of exceptions','The Rhythm Rule'],0,
+ 'In Halicarnassus the syllable car is accented cyclically and then lost to conflation; without non-cyclic accenting it would surface unstressed.',
+ ['','Exceptions show the rule fails sometimes, not that it applies twice.','The Rhythm Rule is a separate non-cyclic rule.']);
+const Q18=Q('c15q18','In originality, what must survive from the previous cycle?',
+ ['A trace of the primary stress, which is then interpreted as heaviness','The whole metrical structure','Nothing at all'],0,
+ 'Each cycle is built on a different plane, and syllables bearing a line-2 asterisk on an earlier plane count as heavy, so non-cyclic accenting stresses them.',
+ ['','Carrying the whole structure over gives the wrong stress.','Total loss gives *originality as well.']);
+const Q19=Q('c15q19','Why can the foot on (ori) not simply be kept in the second cycle?',
+ ['It creates a degenerate foot on gi and the wrong contour','Because feet cannot cross morpheme boundaries','Because origin has no feet'],0,
+ 'Keeping (ori) forces a one-syllable foot on gi, which gives the wrong pattern. The second cycle has to start afresh.',
+ ['','Feet cross boundaries freely in these words.','origin is footed in its own cycle.']);
+const Q20=Q('c15q20','Why is the extra word-final consonant not simply analysed as extrametrical?',
+ ['Extrametricality is a metrical device, and the consonant still obeys sonority sequencing','Because it is always a stop','Because it carries a mora'],0,
+ 'Extrametricality belongs to metrical counting, not to syllabification, and the consonant is not ignored by Sonority Sequencing.',
+ ['','The consonant can be a fricative, as in depth.','Whether it carries a mora is a separate question.']);
+const Q21=Q('c15q21','What is extraprosodicity?',
+ ['Special licensing powers at the edges of words, marked with angled brackets','A rule that deletes word-final consonants','A kind of foot'],0,
+ 'Word edges license material in ways the interior does not: metrical skipping in stress, extrasyllabicity in syllabification.',
+ ['','Nothing is deleted; the element is licensed.','It concerns edges, not feet.']);
+const Q22=Q('c15q22','Why does depth shorten the vowel of deep?',
+ ['Otherwise the rime would have three moras or a non-peripheral extra consonant','Because the suffix -th is stressed','Because [d] is voiced'],0,
+ 'The suffix adds an obstruent. Keeping the long vowel would give an illegitimate structure, so Vowel Shortening repairs it.',
+ ['','The suffix carries no stress.','Voicing plays no part in this account.']);
+const Q23=Q('c15q23','What problem does the cluster [p\u03b8] in depth raise?',
+ ['It does not fall in sonority, so it infringes Sonority Sequencing','It has three consonants','It cannot be pronounced'],0,
+ 'The profile of a syllable must rise and then fall. In [p\u03b8] there is no fall, so the fricative cannot be incorporated without more machinery.',
+ ['','The cluster has two consonants.','Pronounceability is not the criterion here.']);
+
+const P1=Q('c15p1','Which rule of the English stress algorithm applies both cyclically and non-cyclically?',
+ ['Accenting','Extrametricality','Line conflation'],0,
+ 'Accenting applies in every cycle and again outside it. Foot construction also does, as refooting.',
+ ['','Extrametricality is cyclic only.','Conflation is cyclic only.']);
+const P2=Q('c15p2','What is the order of the non-cyclic rules?',
+ ['Accenting, refooting, Destressing, Rhythm Rule','Refooting, accenting, Rhythm Rule, Destressing','Destressing, refooting, accenting, Rhythm Rule'],0,
+ 'The algorithm lists accenting first, then refooting, then Destressing, then the Rhythm Rule.',
+ ['','Accenting comes before refooting.','Destressing comes after refooting, and the Rhythm Rule last.']);
+const P3=Q('c15p3','What separates Winnipesaukee from Monongahela?',
+ ['The weight of the second syllable','The number of syllables','The position of the main stress'],0,
+ 'The second syllable is light in Winnipesaukee and heavy in Monongahela, which is why one takes initial secondary stress and the other does not.',
+ ['','Both have five syllables.','Both have main stress on the penult.']);
+const P4=Q('c15p4','Why does line conflation not remove the main stress?',
+ ['It deletes line 1, so the line-2 star becomes the head, and the foot bearing it survives','It deletes only secondary feet','It reapplies End Stress'],0,
+ 'Conflation removes the foot heads on line 1. The head of the word stays on line 2, and by the Faithfulness Condition its foot stays with it.',
+ ['','It deletes all the line-1 heads, secondary and main alike.','End Stress has already applied at that point.']);
+const P5=Q('c15p5','What does the cycle buy us in the Tiv analysis?',
+ ['The L is only ever offered association in its own cycle, where every candidate fails','It lets the L associate from right to left','It deletes the L'],0,
+ 'In the stem cycle the H takes ye. In the outer cycle the L finds no free bearer that does not cross lines, so it stays floating and downsteps.',
+ ['','Tiv associates left to right throughout.','The L survives: floating, and audible as downstep.']);
+const P6=Q('c15p6','In (40), what separates peregrination from originality?',
+ ['The position of the primary stress in the base word','The length of the words','The final suffix'],0,
+ 'péregrinate has initial stress and original has it on the second syllable, and that difference is carried through the word-internal cycle.',
+ ['','Both words have the same shape.','Both end in the same suffix.']);
+
+/* ================= chapter 15 · Modes of Application: The Cycle ================= */
+
+const SECTIONS=[
+{title:'The Tiv question',steps:[
+ B('Where chapter 14 left us','Chapter fifteen, Modes of Application: the cycle. Chapter fourteen ended with a question about Tiv. In the general past, the prefixal low tone does not associate to the first syllable. It stays floating and downsteps the high tone instead.',[
+  {t:'The general past is a floating <b>L</b> prefixed to the stem.',k:'plain'},
+  {t:'Association should link it to the first free syllable.',k:'plain'},
+  {t:'It does not. The result is downstep, not a falling contour.',k:'bad'}]),
+ B('What the convention predicts','The Association Convention says tones associate to vowels one to one, from left to right. Applied to the whole word, the L takes the first syllable and the stem H takes the second.',[
+  {t:'L to ye, H to ve: the convention\u2019s prediction.',k:'plain'},
+  {t:'That would give a falling tone on ye, and no downstep.',k:'bad'}]),
+ B('What actually happens','In the real form the L stays unassociated, and the H sits on the first syllable and is lowered: a downstep. The L is still there, doing its work from a distance.',[
+  {t:'The L remains <b>floating</b>.',k:'ok'},
+  {t:'The H is realised lower, and is still an H.',k:'ok'},
+  {t:'The answer to why needs the cycle.',k:'plain'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q5]})
+]},
+{title:'Building the grid in stages',steps:[
+ B('Two phrases from chapter 11','In Suzanne Morris the stress on the left moves leftwards to avoid a clash. In Sarah Jane Brown the same thing happens, but only if the grid is built in the right order.',[
+  {t:'<b>Suzanne Morris</b> becomes <b>Suzanne Morris</b>.',k:'plain'},
+  {t:'<b>Sarah Jane Brown</b> needs two stages.',k:'plain'}]),
+ B('All at once, it fails','Built in one go, the clash on Jane has nowhere to go. The clashing asterisk on line 2 has no landing site on line 1, so it cannot move.',[
+  {t:'The clash between Jane and Brown cannot be resolved.',k:'bad'},
+  {t:'Line 1 under Jane is empty: no landing site.',k:'bad'}]),
+ {type:'widget',cap:'Sarah Jane, then Brown',say:'Build the double first name first. Sarah Jane gets its own grid, with a phrase head. Then the surname is added, and now the clash has somewhere to go: the weaker asterisk moves left onto the column of Sa.',
+  build(box){FIG.msteps({cap:'Two stages',gap:1600,figs:[
+    {t:'Stage one: the double first name on its own.',g:{syls:['Sa','rah','Jane'],l1:[0,2],l2:2,note:'Sarah Jane'}},
+    {t:'Stage two: add Brown, with its own phrase head.',g:{syls:['Sa','rah','Jane','Brown'],l1:[0,2,3],l2:2,note:'the clash on Jane and Brown'}},
+    {t:'The weaker asterisk moves left, onto Sa.',g:{syls:['Sa','rah','Jane','Brown'],l1:[0,2,3],l2:2,hl:[0],note:'Sarah Jane Brown'}}]}).build(box);}},
+ B('Chinese boxes','The bracketing [[[Sarah] [Jane]] [Brown]] is the structure that made this possible. Each pair of brackets is a constituent, and the grid is built box by box, from the innermost outwards.',[
+  {t:'Words, then the double name, then the whole phrase.',k:'plain'},
+  {t:'Brown combines with the whole of Sarah Jane, not with Jane alone.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q2,Q3]})
+]},
+{title:'The cycle',steps:[
+ B('A name for the procedure','Applying rules in this order, constituent by constituent and then outwards, is called cyclic application, and the procedure is the cycle. The words carry an implication of repetition.',[
+  {t:'Innermost constituent first, then each layer outwards.',k:'ok'},
+  {t:'The largest domain is reached last.',k:'plain'}]),
+ B('Why cyclicity is worth having','The alternative is to apply every rule once, to the whole string. That fails for Sarah Jane Brown, and it will fail for Tiv. Cyclicity buys the grammar a way to respect structure.',[
+  {t:'One pass over everything cannot see the layers.',k:'plain'},
+  {t:'The cycle can.',k:'ok'}]),
+ Kit.quiz({cap:'Quick check',qs:[Q1]})
+]},
+{title:'Cyclic tone association',steps:[
+ B('Two layers inside one word','Tiv shows the same layering inside a word: the stem is the inner box, the tonal prefix the outer one. Cyclic domains are defined morphologically here, as they were syntactically in the phrase.',[
+  {t:'Inner layer: the stem <b>yevese</b>.',k:'plain'},
+  {t:'Outer layer: the prefix <b>L-</b>.',k:'plain'}]),
+ {type:'widget',cap:'The stem cycle',say:'First cycle, inside the stem. The high tone associates to ye, the leftmost syllable, as the Association Convention requires. Tiv allows only one tone per bearer, so ve and se stay toneless for now.',
+  build(box){box.append(TF({syls:['ye','ve','se'],tones:[{t:'H',x:0}],assoc:[[0,0]],tlab:'tone',slab:'stem',note:'after the first cycle'}));}},
+ {type:'widget',cap:'The outer cycle',say:'Second cycle, the prefix L looks for a bearer. It cannot take ye, because ye is already associated. It cannot take ve or se, because the line would cross the line joining the high tone to ye. So it stays floating, and floats mean downstep.',
+  build(box){box.append(TF({syls:['ye','ve','se'],tones:[{t:'L"',x:-0.45},{t:'H',x:0}],assoc:[[1,0]],tlab:'tone',slab:'word',note:'L stays floating: !y\u00e9v\u00e9s\u00e8'}));}},
+ B('The two prohibitions do the work','Multiple association is banned in Tiv, and crossing lines are banned everywhere. Between them they leave the L with no candidate, and the derivation reaches the right output without any special rule.',[
+  {tag:'ye',t:'already bears H: one tone per bearer',k:'plain'},
+  {tag:'ve, se',t:'a line there would cross the line to ye',k:'plain'},
+  {t:'So the L floats, and downstep follows.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q4,Q5]})
+]},
+{title:'Refooting',steps:[
+ B('A word with too many gaps','Winnipesaukee, abracadabra, Kalamazoo, hullabaloo, Tatamagouche. These are monomorphemic, so there is no word-internal cycle to help. The problem: two stressless syllables between the initial secondary stress and the main stress.',[
+  {t:'<b>Winnipesaukee</b>: Wi nni pe sau kee.',k:'plain'},
+  {t:'Right-to-left footing predicts a degenerate foot on Wi.',k:'bad'},
+  {t:'The second syllable is in fact stressless.',k:'bad'}]),
+ B('The cyclic procedures, in order','The cyclic phase ends with line conflation, which is why the surface has no secondary stresses to show for it.',[
+  {tag:'1',t:'Extrametricality',k:'plain'},
+  {tag:'2',t:'Accenting',k:'plain'},
+  {tag:'3',t:'Foot construction',k:'plain'},
+  {tag:'4',t:'End Stress',k:'plain'},
+  {tag:'5',t:'Line conflation',k:'plain'}]),
+ {type:'widget',cap:'Refooting, left to right',say:'Outside the cycle, footing applies again, and this time from left to right. That moves the degenerate foot from the first syllable to the third. The foot on sau is left alone, because the Free Element Condition protects material that is already built.',
+  build(box){FIG.msteps({cap:'Winnipesaukee, non-cyclic phase',gap:1600,figs:[
+    {t:'Cyclic phase over: conflation has removed the foot heads.',g:{syls:['Wi','nni','pe','sau','kee'],l2:3,note:'only the word head survives'}},
+    {t:'Refooting, left to right: (Wi nni) (pe) (sau kee).',g:{syls:['Wi','nni','pe','sau','kee'],feet:[[0,1],[2],[3,4]],l1:[0,2,3],l2:3,note:'degenerate foot now on pe'}},
+    {t:'Destressing deletes the one-syllable foot on pe.',g:{syls:['Wi','nni','pe','sau','kee'],feet:[[0,1],[3,4]],l1:[0,3],l2:3,hl:[0],note:'Winnipesaukee'}}]}).build(box);}},
+ B('The Free Element Condition','Refooting does not destroy the foot already built on sau, because that material is no longer free. Only metrically free elements may undergo metrical construction.',[
+  {t:'Built structure is protected.',k:'ok'},
+  {t:'The degenerate foot is the only thing refooting can move.',k:'plain'}]),
+ B('Destressing','Destressing deletes a monomoraic degenerate foot, one made of a single light syllable, when it immediately precedes the head of another foot.',[
+  {tag:'*',t:'a one-syllable foot of a light syllable',k:'plain'},
+  {tag:'\u2192 \u2205',t:'deleted when it sits just before another foot\u2019s head',k:'ok'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q6,Q7,Q8]})
+]},
+{title:'Stress retraction',steps:[
+ B('One syllable too far','Peregrinate has its main stress four syllables from the end, outside the three-syllable window. Verbs in -ate reject final stress and retract the asterisk, rather as the Rhythm Rule does in phrases.',[
+  {t:'<b>peregrinate</b>, not *peregrinate.',k:'plain'},
+  {t:'Retraction needs no clash: it happens in isolation too.',k:'plain'}]),
+ B('Why the rule must be non-cyclic','The asterisk can only land on pe because refooting and Destressing have already rearranged the grid. So the Rhythm Rule has to follow them, and that puts it outside the cycle.',[
+  {t:'Order: refooting, Destressing, then the Rhythm Rule.',k:'ok'},
+  {t:'Inside the cycle the landing site would not exist yet.',k:'plain'}]),
+ B('The more common pattern','Most -ate verbs retract only to the second syllable from the end: capitulate, hydrogenate, pontificate, matriculate, anticipate, negotiate, manipulate.',[
+  {t:'*capitulate is what the procedure gives unadjusted.',k:'bad'},
+  {t:'Left-edge extrametricality fixes it: <cap>itulate.',k:'ok'}]),
+ B('An untidy corner','Left-edge extrametricality is not universal: monomorphemic forms tend to avoid it, polymorphemic forms favour it. The book accepts the untidiness rather than pretend the English system is clean.',[
+  {t:'Monomorphemic: usually no left extrametricality.',k:'plain'},
+  {t:'Polymorphemic: often yes.',k:'plain'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]},
+{title:'Vowel shortening',steps:[
+ B('Long in the short form, short in the long one','divine against divinity, derive against derivative, extreme against extremity, profane against profanity. The long vowel of the shorter form matches a short vowel in the longer one.',[
+  {tag:'divine',t:'[a\u026a]',k:'plain'},
+  {tag:'divinity',t:'[\u026a]',k:'plain'},
+  {t:'Same pattern across the whole set.',k:'plain'}]),
+ B('A moraic limit on feet','Add a moraic dimension to foot binarity: a foot may contain at most two moras. di(v:i:ni)ty has three, so the vowel shortens and the foot comes back to two.',[
+  {t:'At most <b>two moras</b> per foot.',k:'ok'},
+  {t:'Shortening is the repair.',k:'plain'}]),
+ B('Why algebra keeps its vowel','In (al.ge)bra shortening would destroy melodic material. Preserving the melody is a powerful force in English, so the violation is allowed to stand.',[
+  {t:'divinity: shortening costs nothing important.',k:'ok'},
+  {t:'algebra: shortening would lose a vowel.',k:'bad'}]),
+ B('tonic against tonal','Both come from tone. tonic shortens, tonal does not, because -ic is an exception to suffixal extrametricality: adjectives in -ic are stressed like verbs, so the foot would otherwise hold three moras.',[
+  {tag:'-al',t:'extrametrical, so the foot stays bimoraic',k:'plain'},
+  {tag:'-ic',t:'not extrametrical, so the vowel must shorten',k:'plain'}]),
+ Kit.quiz({cap:'Three quick checks',qs:[Q11,Q12,Q13]})
+]},
+{title:'Strict cyclicity',steps:[
+ B('The exceptions','Obesity, hibernate, isolate, scenic, basic, phobic, cyclic keep long vowels. Rotary, notary, irony, decency are regularised by the suffix -y, which projects no stress bearer. Nightingale, Abraham, stevedore, dynamo, protocol and dozens more are the real exceptions.',[
+  {t:'Some are regular once -y is recognised.',k:'plain'},
+  {t:'The largest set is <b>underived</b>.',k:'ok'}]),
+ B('Why underived forms escape','A structure-changing cyclic rule only applies in an environment derived in that cycle. In nightingale nothing has been derived, so Vowel Shortening has no environment to apply in.',[
+  {t:'Derived environment: created by morphology or by a phonological change.',k:'plain'},
+  {t:'Underived: the rule simply does not apply.',k:'ok'}]),
+ B('The principle','Strict Cyclicity is one of the pillars of the theory. It explains the systematic exceptions. The idiosyncratic ones, in set a, still need brute-force exception marking.',[
+  {t:'Systematic exceptions: explained.',k:'ok'},
+  {t:'Idiosyncratic ones: marked in the lexicon.',k:'plain'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,Q15]})
+]},
+{title:'Non-cyclic accenting',steps:[
+ B('Stress on the second syllable','Monongahela, Valenciennes, Atascadero, Manantenina have their secondary stress on the second syllable, not the first. The difference from Winnipesaukee is the weight of that syllable.',[
+  {t:'<b>Monongahela</b>: the second syllable is heavy.',k:'plain'},
+  {t:'<b>Winnipesaukee</b>: the second syllable is light.',k:'plain'}]),
+ B('Conflation throws the accent away','Cyclically the heavy syllable is accented. But the accent clause runs inside the cycle, so conflation follows and removes the foot. Reapplying accenting outside the cycle brings it back, and Destressing then removes the initial degenerate foot.',[
+  {t:'Cyclic accent, then conflation: gone.',k:'plain'},
+  {t:'Non-cyclic accent: back again.',k:'ok'}]),
+ B('Independent evidence','Halicarnassus, ostentation, incarnation, incantation. In Halicarnassus the syllable car is accented cyclically and lost to conflation. Without non-cyclic accenting it would surface with no prominence at all.',[
+  {t:'car would be stressless: wrong.',k:'bad'},
+  {t:'Non-cyclic accenting rescues it.',k:'ok'}]),
+ B('The algorithm, updated','Cyclically: extrametricality, accenting, foot construction, End Stress, line conflation. Non-cyclically: accenting, refooting, Destressing, the Rhythm Rule.',[
+  {tag:'cyclic',t:'extrametricality, accenting, footing, End Stress, conflation',k:'plain'},
+  {tag:'non-cyclic',t:'accenting, refooting, Destressing, Rhythm Rule',k:'ok'}]),
+ B('Exceptions again','Non-cyclic accenting has its own exceptions: serendipity, epistemic, Conestoga, Transylvania, Pennsylvania, anecdote. Phonological rules have exceptions; this one is no different.',[
+  {t:'Cyclically, accenting never fails.',k:'plain'},
+  {t:'Non-cyclically, it has a fair number of exceptions.',k:'plain'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q16,Q17]})
+]},
+{title:'The word-internal cycle',steps:[
+ B('Two columns','Peregrination, classification, oxygenation, tergiversation against originality, compatibility, precipitation, equivocation. The second column has secondary stress on the second syllable; the first does not.',[
+  {t:'First column: initial secondary stress.',k:'plain'},
+  {t:'Second column: secondary stress on the second syllable.',k:'plain'}]),
+ B('The bases differ','Look at the bases: peregrinate has initial stress, original has it on the second syllable. The contrast is not accidental; it is the word-internal stress cycle at work.',[
+  {tag:'péregrinate',t:'stress on the first syllable',k:'plain'},
+  {tag:'original',t:'stress on the second syllable',k:'ok'}]),
+ B('Structure is not carried over','Keeping the foot on (ori) into the next cycle gives a degenerate foot on gi and the wrong contour. The word-internal cycle starts afresh each time.',[
+  {t:'Total preservation: wrong stress.',k:'bad'},
+  {t:'Total loss: wrong as well, in originality.',k:'bad'}]),
+ B('A trace, on its own plane','Each cycle is built on a different plane. Syllables that bear a line-2 asterisk on an earlier plane count as heavy, and non-cyclic accenting then stresses them. That is the half-way house.',[
+  {t:'Keep a trace of the earlier primary stress.',k:'ok'},
+  {t:'Read that trace as heaviness.',k:'ok'}]),
+ Kit.quiz({cap:'Two quick checks',qs:[Q18,Q19,P6]})
+]},
+{title:'The word-final syllable',steps:[
+ B('deep and depth','deep, five, dream, leave, feel, sleep, heal against depth, fifth, dreamt, left, felt, slept, health. Same number of syllables, different vowel length.',[
+  {tag:'deep',t:'a long vowel',k:'plain'},
+  {tag:'depth',t:'a short vowel and an extra consonant',k:'plain'}]),
+ B('One extra consonant at the edge','English rimes hold at most two moras, but a word-final consonant may be affiliated directly to the syllable node, outside the rime. Only one such consonant is licensed, and only at the right edge.',[
+  {t:'d[i:p] and d[ept] both work.',k:'plain'},
+  {t:'Two extra consonants do not.',k:'bad'}]),
+ B('Why not just call it extrametrical','Extrametricality is metrical, and syllabification is not. Worse, an extrametrical consonant should escape Sonority Sequencing, and this one does not.',[
+  {t:'The device would have to do non-metrical work.',k:'bad'},
+  {t:'And it makes the wrong prediction.',k:'bad'}]),
+ B('Extraprosodicity','Word edges have special licensing powers. Metrically that shows up as extrametricality, in syllabification as extrasyllabicity. The book calls the general property extraprosodicity and marks it with angled brackets.',[
+  {t:'<b>Extraprosodicity</b>: licensing at the edge of a word.',k:'ok'},
+  {t:'Marked with angled brackets, as extrametricality was.',k:'plain'}]),
+ B('Three failed parses','Keeping the long vowel in depth would give three options, and all three fail: a three-mora rime, a non-peripheral extra consonant, or extraprosodicity over two segments. Vowel Shortening repairs the structure.',[
+  {tag:'a',t:'three moras in the rime',k:'bad'},
+  {tag:'b',t:'the extra consonant is not peripheral',k:'bad'},
+  {tag:'c',t:'extraprosodicity covers two segments',k:'bad'}]),
+ B('One problem left','The cluster [p\u03b8] does not fall in sonority, so [\u03b8] cannot be incorporated without more machinery. It is a coronal obstruent, and coronal obstruents are allowed at the right edge. Chapter 16 supplies the analysis.',[
+  {t:'[p\u03b8] rises rather than falls.',k:'plain'},
+  {t:'Left for chapter 16.',k:'ok'}]),
+ Kit.quiz({cap:'Four quick checks',qs:[Q20,Q21,Q22,Q23]})
+]},
+{title:'Practice',steps:[
+ B('Two exercises from the book','Finnish assibilation turns [t] into [s] before a suffixal [i]: tilata \u2018to order\u2019 against tilasi \u2018ordered\u2019. Slovak has morphologically conditioned lengthening and a diphthongisation rule that fails in some loanwords. Both are left as exercises, with the data and the hint.',[
+  {tag:'Finnish',t:'is assibilation cyclic? Why does it fail in vete-nze?',k:'plain'},
+  {tag:'Slovak',t:'can cyclic status explain the loanwords that escape diphthongisation?',k:'plain'},
+  {t:'Neither is analysed here, because the book leaves both to you.',k:'plain'}]),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P4,P5,P6]}),
+ Kit.summary([
+  'Rules may apply cyclically, from the innermost constituent outwards, and the grid of a phrase is built in those stages.',
+  'Tiv downstep follows from cyclic tone association: in its own cycle the floating L has no bearer that would not cross lines.',
+  'English needs a non-cyclic phase too: refooting, Destressing, the Rhythm Rule and a second application of accenting.',
+  'Strict Cyclicity explains why underived forms keep their long vowels, and extraprosodicity explains the word-final consonant.']),
+ Kit.finish({n:15,title:'Modes of Application: The Cycle',ids:['c15q1','c15q2','c15q3','c15q4','c15q5','c15q6','c15q7','c15q8','c15q9','c15q10','c15q11','c15q12','c15q13','c15q14','c15q15','c15q16','c15q17','c15q18','c15q19','c15q20','c15q21','c15q22','c15q23','c15p1','c15p2','c15p3','c15p4','c15p5','c15p6'],next:'../ch16/index.html'})
+]}
+];
+
+Kit.run({n:15,title:'Modes of Application: The Cycle',sections:SECTIONS});
+
+window.__SECTIONS=SECTIONS;
+
+</script>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 5 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.chain span{font:600 15px var(--serif);padding:6px 10px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line)}
+.chain b{font:700 15px var(--ui);color:var(--muted)}
+.ipa{font:700 17px var(--serif)}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 5 · Vowel Sounds: Cardinal Vowels (Roca & Johnson 1999, ch. 5) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c5q1',q:'What is a cardinal vowel?',
+ o:['The vowel of the commonest English word','An idealized reference vowel, not exactly the vowel of any language','Any vowel that carries stress'],a:1,
+ why:'Cardinal vowels are idealized reference points, like the standard metre or the compass points. Real vowels only approximate them.',
+ no:['Cardinal vowels are not tied to English or to word frequency.','','Stress is not part of the definition; cardinal vowels are fixed articulatory targets.']};
+const Q2={id:'c5q2',q:'Which three vowels form the basic vowel system?',
+ o:['[e], [ɛ] and [ɔ]','[ə], [e] and [o]','[i], [u] and a low central [a]'],a:2,
+ why:'The basic system has the two high vowels and a central low vowel; adding [e] and [o] gives a five-vowel system.',
+ no:['Those are intermediate vowels, added to the basic triangle later.','Schwa and the mid vowels are not the basic three.','']};
+const P1={id:'c5p1',q:'What is reversed in the secondary cardinal vowels?',
+ o:['The lip rounding','The tongue height','Whether the vocal folds vibrate'],a:0,
+ why:'Secondary cardinal vowels have the same tongue position as the primary ones but the opposite lip action: [i] becomes [y], [u] becomes [ɯ].',
+ no:['','Height stays the same; [i] and [y] are both high.','Vocal fold vibration does not separate primary from secondary vowels; the lips do.']};
+const P2={id:'c5p2',q:'Which two parameters place a vowel in the vowel chart?',
+ o:['Voice and nasality','Height and backness (frontness)','Place and manner'],a:1,
+ why:'Height runs on the vertical axis and backness-frontness on the horizontal axis; rounding is a third parameter.',
+ no:['Those are used for consonants, not for locating vowels in the chart.','','Place and manner describe consonants; vowels use height and backness.']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c5q3',q:'What distinguishes a vowel from a consonant?',
+ o:['The airstream meets no obstacle in the central passage','The vocal folds vibrate','The mouth is open'],a:0,
+ why:'A consonant has a constriction or a blockage; in a vowel the air flows through the central passage unhindered.',
+ no:['','Most consonants are voiced too.','The mouth can be quite closed and still produce a vowel.']};
+const Q4={id:'c5q4',q:'Why are vowels harder to describe than consonants?',
+ o:['Because the tube is inside the mouth and cannot be observed directly','Because they are quieter','Because there are fewer of them'],a:0,
+ why:'A vowel is made by shaping a tube between the tongue and the roof of the mouth, and we have poor awareness of it.',
+ no:['','Loudness is not the issue.','There are far more vowel sounds than consonant letters.']};
+const Q5={id:'c5q5',q:'What does vowel quality depend on?',
+ o:['The size and shape of the tube the air passes through','The pitch of the voice','The speed of the airstream'],a:0,
+ why:'Vowels differ from each other only in quality, and quality is a function of the tube, which the tongue reshapes.',
+ no:['','Pitch is a separate matter.','Speed affects loudness and length, not quality.']};
+const Q6={id:'c5q6',q:'What does the recorder analogy explain?',
+ o:['That instruments of different sizes have different sound qualities','That speech needs extra air','That voicing comes from the larynx'],a:0,
+ why:'Recorders of different sizes are the same instrument with different qualities; vowels are the same mouth with different tube sizes.',
+ no:['','Extra air is the chapter 1 comparison.','Voice is a separate source of sound.']};
+const Q7={id:'c5q7',q:'Which two vowels are the basic cardinal points?',
+ o:['[i] and [ɑ]','[e] and [o]','[a] and [u]'],a:0,
+ why:'[i] is as high and front as a vowel can be, [ɑ] as low and back; every other cardinal vowel is placed from these two.',
+ no:['','[e] and [o] are intermediate vowels, placed later.','[a] is a corner vowel, but the pair of basic points is [i] and [ɑ].']};
+const Q8={id:'c5q8',q:'Why are the cardinal vowels artificial?',
+ o:['They are made by following articulatory instructions, and no language need have them','They were recorded by Daniel Jones','They are only used in English'],a:0,
+ why:'They are idealized reference points, like the standard metre kept in Paris: no real vowel is exactly a cardinal vowel.',
+ no:['','Jones recorded them, but that is not what makes them artificial.','They are used for every language.']};
+const Q9={id:'c5q9',q:'Who devised the vowel chart, and when?',
+ o:['Daniel Jones, in the early 1900s','Noam Chomsky, in the 1960s','Henry Sweet, in the 1850s'],a:0,
+ why:'The English phonetician Daniel Jones plotted vowels the way the cardinal points plot the horizon.',
+ no:['','Chomsky came much later, and not with this chart.','Sweet predates the chart.']};
+const Q10={id:'c5q10',q:'What are the two axial parameters of the vowel space?',
+ o:['Height on the vertical axis, backness on the horizontal','Rounding and nasality','Length and pitch'],a:0,
+ why:'Height and backness locate a vowel on the chart; rounding is the third parameter, added later.',
+ no:['','Rounding is a third parameter, not one of the two axes.','Length and pitch are not chart parameters.']};
+const Q11={id:'c5q11',q:'How are [e], [ɛ], [o] and [ɔ] defined?',
+ o:['Perceptually, at equal intervals between the corner vowels','By precise articulatory instructions','By their spelling'],a:0,
+ why:'No articulatory instructions can be given for them: they fill the perceptual space at regular intervals, a third of the way from one corner to the other.',
+ no:['','Only [i] and [ɑ] come with full articulatory instructions.','Spelling plays no part.']};
+const Q12={id:'c5q12',q:'Why is lip rounding used on the back vowels?',
+ o:['To compensate for the shallower cavity at the back of the mouth','Because back vowels are louder','Because the tongue cannot reach the back'],a:0,
+ why:'Pursing the lips reduces the opening and makes up for the smaller volume behind, so the tube sizes match those at the front.',
+ no:['','Loudness is not the reason.','The tongue reaches the back perfectly well.']};
+const Q13={id:'c5q13',q:'Which primary cardinal vowels are round?',
+ o:['[u], [o] and [ɔ]','[i], [e] and [ɛ]','All eight'],a:0,
+ why:'Rounding is restricted to the back set and increases with height: [ɑ] is unround, [ɔ] and [o] round, [u] the most round.',
+ no:['','The front vowels are unround in the primary set.','Only the back vowels but [ɑ] are round.']};
+const Q14={id:'c5q14',q:'Why are the cardinal vowels numbered?',
+ o:['To give each a fixed name for reference','To show their frequency','To rank them by difficulty'],a:0,
+ why:'Numbers 1 to 8 name the primary set and 9 to 16 the secondary, so a vowel can be referred to without ambiguity.',
+ no:['','Frequency is not what the numbers record.','Difficulty is not ranked.']};
+const Q15={id:'c5q15',q:'Why are diacritics used sparingly?',
+ o:['They add precision but encumber the transcription','They are not part of the IPA','They change the sound completely'],a:0,
+ why:'A diacritic marks a slight shift in height, backness or rounding, but too many make transcription hard to read.',
+ no:['','They are part of the IPA.','They mark small deviations, not new sounds.']};
+const Q16={id:'c5q16',q:'Why does the book write [æ] for cardinal vowel 4?',
+ o:['Because the IPA has no separate symbol for the central low vowel','Because [a] is reserved for English','Because [æ] is easier to type'],a:0,
+ why:'Cardinal 4 is a front [a]; the central low vowel of the basic system has no symbol of its own, so the book substitutes ash.',
+ no:['','[a] is used for the front vowel.','Typing convenience is not the reason; precision is.']};
+const Q17={id:'c5q17',q:'What is a quantum vowel?',
+ o:['One that can be articulated over a broad space with little perceptual effect','A vowel with no rounding','A vowel of the basic triangle'],a:0,
+ why:'[a], [i] and [u] stay recognisably themselves across a range of tongue positions, which is why they are so widespread.',
+ no:['','Rounding is a separate matter.','All three basic vowels are quantum vowels, but the label is about perceptual tolerance.']};
+const Q18={id:'c5q18',q:'How is the five-vowel system built?',
+ o:['By adding the intermediate [e] and [o] to the basic triangle','By adding [y] and [ø]','By adding schwa'],a:0,
+ why:'The basic three plus the mid vowels [e] and [o] give the common five-vowel system.',
+ no:['','Front rounded vowels belong to the secondary set.','Schwa is central, and not part of the five.']};
+const Q19={id:'c5q19',q:'Which secondary cardinal vowel corresponds to [u]?',
+ o:['[ɯ], the unrounded back high vowel','[y], the rounded front high vowel','[ɒ], the rounded back low vowel'],a:0,
+ why:'Secondary vowels reverse the lip action: [u] is round, so its secondary counterpart is unrounded, [ɯ], as in Turkish.',
+ no:['','[y] corresponds to [i].','[ɒ] corresponds to [ɑ].']};
+const Q20={id:'c5q20',q:'In which languages does [y] occur?',
+ o:['French and German: rue, früh','English only','Spanish and Italian'],a:0,
+ why:'[y] is the round counterpart of [i], standard in French rue and German früh, and absent from English.',
+ no:['','English has no front rounded vowels.','Spanish and Italian have no [y].']};
+const Q21={id:'c5q21',q:'Which secondary vowel is the round counterpart of [ɑ]?',
+ o:['[ɒ], in hot and loss','[ʌ], in up and cuff','[ɔ], in cot'],a:0,
+ why:'[ɑ] is the unround low back vowel, so its secondary partner is the round low back [ɒ], found in most accents of England.',
+ no:['','[ʌ] is the unround counterpart of [ɔ].','[ɔ] is a primary cardinal vowel, not a secondary one.']};
+const Q22={id:'c5q22',q:'What is schwa?',
+ o:['The central mid vowel [ə], the most neutral of all','A rounded front vowel','A kind of diacritic'],a:0,
+ why:'Schwa comes out with no tongue or lip movement, and it is the usual realization of stressless vowels in English.',
+ no:['','It is central and unround.','The word comes from Hebrew, but the sound is a vowel.']};
+const Q23={id:'c5q23',q:'Which central vowels does the chapter add?',
+ o:['[ɐ], [ə], [ɨ] and [ʉ]','[y], [ø] and [œ]','[ɒ] and [ʌ]'],a:0,
+ why:'The low central [ɐ], the mid [ə], and the high [ɨ] and [ʉ]: central vowels are not part of the cardinal inventory but are in common use.',
+ no:['','Those are front round vowels.','Those are back vowels.']};
+const Q24={id:'c5q24',q:'What is the difference between broad and narrow transcription?',
+ o:['Narrow is phonetically oriented, broad phonemically oriented','Broad uses more diacritics','Narrow is used only for vowels'],a:0,
+ why:'A narrow transcription records phonetic detail; a broad one records the phonemes, which is why English sea and French si are both [si].',
+ no:['','It is the other way round: diacritics belong to narrow transcription.','Both are used for consonants and vowels.']};
+const Q25={id:'c5q25',q:'What do RP and GA stand for?',
+ o:['Received Pronunciation and General American','Roman Phonetics and General Alphabet','Rounded Primary and Glottal Average'],a:0,
+ why:'RP is the socially determined British standard, once the BBC accent; GA is the North American standard with no strong regional traits.',
+ no:['','Neither is an alphabet.','Neither is a vowel category.']};
+const Q26={id:'c5q26',q:'Why is [ɶ] so rare?',
+ o:['Rounding a low vowel is physiologically hard and perceptually weak','Because it is hard to spell','Because no alphabet has a symbol for it'],a:0,
+ why:'The book calls its rarity evidence of its unnaturalness: lip rounding at a low tongue position is difficult and barely audible.',
+ no:['','Spelling is not the reason.','The IPA does have a symbol for it.']};
+const P3={id:'c5p3',q:'What separates [i] from [y]?',
+ o:['Rounding only','Height only','Backness only'],a:0,
+ why:'[y] is the secondary counterpart of [i]: same high front tongue position, but with the lips rounded.',
+ no:['','Both are high.','Both are front.']};
+const P4={id:'c5p4',q:'Which primary vowel does [œ] correspond to?',
+ o:['[ɛ]','[e]','[a]'],a:0,
+ why:'[œ] is the round counterpart of the mid-low front [ɛ], as in French coeur.',
+ no:['','[ø] corresponds to [e].','[ɶ] corresponds to [a].']};
+const P5={id:'c5p5',q:'What does the vowel chart plot?',
+ o:['Tongue position, in height and backness','Lip rounding','Vocal fold vibration'],a:0,
+ why:'The chart is a map of the vowel space: height on the vertical axis, frontness and backness on the horizontal.',
+ no:['','Rounding is a separate parameter, not a chart axis.','Voicing is not plotted.']};
+const P6={id:'c5p6',q:'Why does English sea differ from French si, though both are [si]?',
+ o:['The French vowel is closer to the cardinal [i]','The French vowel is longer','The English vowel is rounded'],a:0,
+ why:'English vowels deviate from the cardinal specimens, which is exactly why the French [i] sounds slightly different.',
+ no:['','Length is not the point being made.','Neither vowel is rounded.']};
+
+/* Spread the right answers over the three positions. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,1],[Q2,2],[Q3,0],[Q4,1],[Q5,2],[Q6,0],[Q7,1],[Q8,2],[Q9,0],[Q10,1],[Q11,2],[Q12,0],
+ [Q13,1],[Q14,2],[Q15,0],[Q16,1],[Q17,2],[Q18,0],[Q19,1],[Q20,2],[Q21,0],[Q22,1],[Q23,2],
+ [Q24,0],[Q25,1],[Q26,2],[P1,0],[P2,1],[P3,2],[P4,0],[P5,1],[P6,2]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const PRIM=['i','e','ɛ','a','ɑ','ɔ','o','u'];
+const SEC=['y','ø','œ','ɶ','ɒ','ʌ','ɤ','ɯ'];
+const CHART={W:520,H:390,deco:[Kit.VDECO],alt:'Vowel space chart with the cardinal vowels'};
+const T51={small:true,head:['','Front','Central','Back'],rows:[
+  ['High','i  y','ɨ  ʉ','ɯ  u'],
+  ['Mid high','e  ø','ə','ɤ  o'],
+  ['Mid low','ɛ  œ','ɜ','ʌ  ɔ'],
+  ['Low','æ  ɶ','ɐ  a','ɑ  ɒ']]};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 5 · Vowel Sounds: Cardinal Vowels</b> Open your mouth wide and let the air out: the tongue is low and back, and you get an <i>ah</i> vowel.',
+  say:'Chapter five, vowel sounds and cardinal vowels. Open your mouth wide and let the air out. The tongue is low and back, and you get an ah vowel.',
+  spec:S(R([tl('v','ɑ','stem',1.4)],'low and back: [ɑ], as in father'))},
+ {type:'stage',cap:'Push the tongue body high and forward, without touching the roof, and the vowel changes to <i>ee</i>: only the size of the tube changed.',
+  say:'Now push the body of the tongue high and forward, without touching the roof, and the vowel changes to ee. Only the size of the tube has changed.',
+  spec:S(R([tl('v','i','mod',1.4)],'high and front: [i], as in bee'))}
+]},
+{title:'What vowels are',steps:[
+ {type:'stage',cap:'In a consonant the airstream meets a constriction or a blockage. In a vowel there is no obstacle at all in the central passage.',
+  say:'In a consonant the airstream meets a constriction or a blockage. In a vowel there is no obstacle at all in the central passage.',
+  spec:S(R([tl('a','consonant','plain',1.8)],'obstacle'),R([tl('b','vowel','aff',1.4)],'no obstacle'))},
+ {type:'stage',cap:'The recorder analogy, second time round. Recorders come in sizes, and each size has its own sound quality, quite apart from the note played.',
+  say:'Think of recorders again. They come in sizes, and each size has its own sound quality, quite apart from the note you play on it.',
+  spec:S(R([tl('a','sopranino','plain',1.8),tl('b','tenor','plain',1.4)],'same instrument, different quality'))},
+ {type:'stage',cap:'Vowels differ from each other only in sound quality. But we have one instrument, the mouth, so the tube has to be reshaped while we play.',
+  say:'Vowels differ from each other only in sound quality. But we have just one instrument, the mouth, so the tube has to be reshaped as we play.',
+  spec:S(R([tl('a','one mouth','stem',1.6),tl('b','many qualities','mod',1.8)],'one instrument, many tubes'))},
+ {type:'stage',cap:'The roof of the mouth cannot move. The tongue can. Drawing it closer to or further from the roof changes the size of the tube.',
+  say:'The roof of the mouth cannot move, but the tongue can. Drawing it closer to or further from the roof changes the size of the tube, and so the vowel.',
+  spec:S(R([tl('a','roof','plain',1.2),tl('b','tongue','mod',1.4)],'the moving part'))},
+ {type:'stage',cap:'Say <i>ah</i>, as at the doctor’s. The mouth is as open as possible and the tongue as low as possible: that is why the doctor asks for it.',
+  say:'Say ah, as you do at the doctors. The mouth is as open as possible and the tongue as low as possible, which is exactly why the doctor asks for it.',
+  spec:S(R([tl('a','ah','stem',1.2)],'tongue low, mouth open'))},
+ {type:'stage',cap:'Now push the tongue as high and forward as it will go without touching. The result is <i>ee</i>. Push further and it stops being a vowel.',
+  say:'Now push the tongue as high and forward as it will go without touching the roof. The result is ee. Push any further and it stops being a vowel and becomes a consonant.',
+  spec:S(R([tl('a','ee','mod',1.2)],'tongue high, front'))},
+ {type:'stage',cap:'This is why vowels are hard to teach by self-exploration. The tube is inside the mouth, and our awareness of it is poor. X-rays would help, but not to the reader.',
+  say:'This is why vowels are hard to teach by self-exploration. The tube is inside the mouth, our awareness of it is poor, and X-rays would help but are not available to the reader.',
+  spec:S(R([tl('a','tube','stem',1.4),tl('b','hidden','plain',1.6)],'hard to observe'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q3,Q4,Q5,Q6]})
+]},
+{title:'The two basic cardinal vowels',steps:[
+ {type:'stage',cap:'In the early 1900s Daniel Jones plotted vowels the way the cardinal points plot the horizon: fix east and west, and everything else follows.',
+  say:'In the early nineteen hundreds, Daniel Jones plotted vowels the way the cardinal points plot the horizon. Fix east and west, and everything else follows.',
+  spec:S(R([tl('a','east','plain',1.2),tl('b','west','plain',1.2)],'two points fix the space'))},
+ {type:'stage',cap:'The two basic cardinal vowels are [i], high and front, and [ɑ], low and back. Both can be produced by following articulatory instructions.',
+  say:'The two basic cardinal vowels are i, high and front, and the ah vowel, low and back. Both can be produced simply by following articulatory instructions.',
+  spec:S(R([tl('a','i','stem',1.2)],'high, front'),R([tl('b','ɑ','stem',1.2)],'low, back'))},
+ {type:'stage',cap:'The lips follow automatically: spread for [i], neutral for [ɑ]. At this stage rounding is not part of the instructions at all.',
+  say:'The lips follow automatically: spread for i, and neutral for ah. At this stage rounding is not part of the instructions at all.',
+  spec:S(R([tl('a','spread','plain',1.4)],'[i]'),R([tl('b','neutral','plain',1.4)],'[ɑ]'))},
+ {type:'stage',cap:'The cardinal vowels are artificial: made by instruction, not copied from a language. They are reference points, like the standard metre kept in Paris.',
+  say:'The cardinal vowels are artificial. They are made by instruction, not copied from any language. They are reference points, like the standard metre kept in Paris.',
+  spec:S(R([tl('a','standard','stem',1.4),tl('b','metre','stem',1.4)],'idealized, not real'))},
+ {type:'stage',cap:'Real vowels drift. English vowels are famously far from the cardinal values, which is why [i] in <i>sea</i> and [i] in French <i>si</i> are not identical.',
+  say:'Real vowels drift. English vowels are famously far from the cardinal values, which is why the i of sea and the i of French si are not identical.',
+  spec:S(R([tl('a','sea','plain',1.2)],'English [i]'),R([tl('b','si','plain',1.2)],'French [i]'))},
+ {type:'stage',cap:'English is a bad place to illustrate vowels: some twenty vowels, and wide variation between accents. The book uses RP and GA as standards.',
+  say:'English is a bad place to illustrate vowels: it has some twenty of them, and wide variation between accents. The book uses RP and General American as its standards.',
+  spec:S(R([tl('a','RP','plain',1.2)],'British standard'),R([tl('b','GA','plain',1.2)],'North American'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q1,Q7,Q8,Q9]})
+]},
+{title:'The four corners',steps:[
+ {type:'stage',cap:'With [i] in the top left and [ɑ] in the bottom right, two corners remain: [a] at the bottom left and [u] at the top right.',
+  say:'With i in the top left and ah in the bottom right, two corners remain: a at the bottom left, and u at the top right.',
+  spec:S(R([tl('a','i','stem',1.2),tl('b','u','mod',1.2)],'high'),R([tl('c','a','plain',1.2),tl('d','ɑ','plain',1.2)],'low'))},
+ {type:'stage',cap:'Get [u] by sliding the tongue back while keeping it high, and purse the lips. Get [a] by lowering the tongue and bringing it forward.',
+  say:'Get u by sliding the tongue back while keeping it high, and purse the lips. Get a by lowering the tongue and bringing it forward.',
+  spec:S(R([tl('a','back','stem',1.2),tl('b','+','op',.8),tl('c','high','stem',1.2)],'[u]'))},
+ {type:'stage',cap:'Two parameters are now visible: height on the vertical axis, backness on the horizontal. [i] and [u] are high, [a] and [ɑ] low; [i] and [a] front, [u] and [ɑ] back.',
+  say:'Two parameters are now visible: height on the vertical axis, and backness on the horizontal. I and u are high, a and ah are low. I and a are front, u and ah are back.',
+  spec:S(R([tl('a','height','stem',1.4)],'vertical'),R([tl('b','backness','mod',1.4)],'horizontal'))},
+ {type:'stage',cap:'A third parameter appears with [u]: rounding. The lips are pursed, and the back of the mouth is shallow, so rounding makes up the difference.',
+  say:'A third parameter appears with u: rounding. The lips are pursed, and because the back of the mouth is shallow, rounding makes up the difference in volume.',
+  spec:S(R([tl('a','round','aff',1.4)],'[u]'),R([tl('b','spread','plain',1.4)],'[i]'))},
+ Kit.vis({cap:'The four corner vowels',graph:{...CHART,nodes:Kit.vnodes(['i','a','ɑ','u'],'leaf')},
+  lines:[
+   {t:'[i] is high and front.',do:{show:['i'],hl:['i']}},
+   {t:'[a] is low and front.',do:{show:['a'],off:['i'],hl:['a']}},
+   {t:'[ɑ] is low and back.',do:{show:['ɑ'],off:['a'],hl:['ɑ']}},
+   {t:'[u] is high and back, and rounded.',do:{show:['u'],off:['ɑ'],hl:['u']}}]}),
+ Kit.quiz({cap:'Quick checks',qs:[Q10,Q12,Q13]})
+]},
+{title:'The intermediate vowels',steps:[
+ {type:'stage',cap:'The remaining four primary vowels cannot be defined by instruction. They fill the perceptual space at regular intervals instead.',
+  say:'The remaining four primary vowels cannot be defined by instruction. They fill the perceptual space at regular intervals instead.',
+  spec:S(R([tl('a','i','plain',1),tl('b','?','plain',1),tl('c','?','plain',1),tl('d','ɑ','plain',1)],'two gaps to fill'))},
+ {type:'stage',cap:'[e] sounds a third of the way from [i] to [ɑ], and [ɛ] a third of the way from [ɑ] to [i].',
+  say:'E sounds a third of the way from i to ah, and the epsilon vowel a third of the way from ah back to i.',
+  spec:S(R([tl('a','i','plain',1),tl('b','e','mod',1),tl('c','ɛ','mod',1),tl('d','ɑ','plain',1)],'the front series'))},
+ {type:'stage',cap:'The back vowels work the same way: [o] a third from [u], and [ɔ] a third from [ɑ].',
+  say:'The back vowels work the same way. O is a third of the way from u, and the open o a third of the way from ah.',
+  spec:S(R([tl('a','u','plain',1),tl('b','o','mod',1),tl('c','ɔ','mod',1),tl('d','ɑ','plain',1)],'the back series'))},
+ {type:'stage',cap:'Rounding belongs to the back series, and increases with height: [ɑ] unround, [ɔ] and [o] round, [u] most of all.',
+  say:'Rounding belongs to the back series, and increases with height: ah is unround, the open o and o are round, and u is the most round of all.',
+  spec:S(R([tl('a','ɑ','plain',1),tl('b','ɔ','mod',1),tl('c','o','mod',1),tl('d','u','mod',1)],'rounding grows'))},
+ {type:'stage',cap:'The eight are numbered, so each can be named without ambiguity: [i] is 1, [u] is 8, and the rest in between.',
+  say:'The eight are numbered, so that each can be named without ambiguity: i is one, u is eight, and the rest come in between.',
+  spec:S(R([tl('a','1','plain',.6),tl('b','2','plain',.6),tl('c','3','plain',.6),tl('d','4','plain',.6),tl('e','5','plain',.6),tl('f','6','plain',.6),tl('g','7','plain',.6),tl('h','8','plain',.6)],'eight primary vowels'))},
+ Kit.vis({cap:'The eight primary cardinal vowels',graph:{...CHART,nodes:Kit.vnodes(PRIM,'leaf')},
+  lines:[
+   {t:'The front series runs down from [i].',do:{show:['i','e','ɛ','a'],hl:['i']}},
+   {t:'The back series runs down from [u].',do:{show:['u','o','ɔ','ɑ'],off:['i'],hl:['u']}},
+   {t:'Height and backness place every one of them.',do:{off:['u']}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q11,Q14]})
+]},
+{title:'Real vowels and diacritics',steps:[
+ {type:'stage',cap:'The cardinal vowels are idealized, so real vowels are always slightly off. English <i>sea</i> and French <i>si</i> are both [si], and still sound different.',
+  say:'The cardinal vowels are idealized, so real vowels are always slightly off. English sea and French si are both written the same way, and they still sound different.',
+  spec:S(R([tl('a','sea','plain',1.2),tl('b','si','plain',1.2)],'both [si]'))},
+ {type:'stage',cap:'The IPA offers diacritics for small deviations: a subscript mark for a little more or less height, and another for a little more or less backness.',
+  say:'The IPA offers diacritics for small deviations: a subscript mark for a little more or a little less height, and another for a little more or less backness.',
+  spec:S(R([tl('a','e̞','plain',1.2),tl('b','e̝','plain',1.2)],'lowered, raised'))},
+ {type:'stage',cap:'Diacritics add precision but encumber the page, so they are used sparingly: only where two similar sounds might be confused.',
+  say:'Diacritics add precision but encumber the page, so they are used sparingly: only where two similar sounds might be confused.',
+  spec:S(R([tl('a','precision','stem',1.4),tl('b','clarity','mod',1.4)],'a trade-off'))},
+ {type:'stage',cap:'That gives two styles. A narrow transcription records the phonetic detail; a broad one records the phonemes and stops there.',
+  say:'That gives two styles. A narrow transcription records the phonetic detail, and a broad one records the phonemes and stops there.',
+  spec:S(R([tl('a','narrow','stem',1.4)],'phonetic'),R([tl('b','broad','mod',1.4)],'phonemic'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q15,Q24,P6]})
+]},
+{title:'Vowel typology',steps:[
+ {type:'stage',cap:'Languages vary from one or two vowels to ten or twenty. A system of one or two is not very functional, though some North Caucasian languages are said to have two.',
+  say:'Languages vary from one or two vowels to ten or twenty. A system of one or two is not very functional, though some North Caucasian languages are said to have just two.',
+  spec:S(R([tl('a','2','plain',1)],'minimal'),R([tl('b','20','plain',1.2)],'English'))},
+ {type:'stage',cap:'The system usually taken as basic has three: the two high vowels [i] and [u], and a low central vowel between [a] and [ɑ].',
+  say:'The system usually taken as basic has three: the two high vowels i and u, and a low central vowel between a and ah.',
+  spec:S(R([tl('a','i','stem',1),tl('b','a','stem',1),tl('c','u','stem',1)],'the basic triangle'))},
+ {type:'stage',cap:'Adding the intermediate [e] and [o] gives the five-vowel system. In these systems the symbols are only approximations, used for typographical economy.',
+  say:'Adding the intermediate e and o gives the five vowel system. In those systems the symbols are only approximations, chosen for typographical economy.',
+  spec:S(R([tl('a','i','plain',1),tl('b','e','mod',1),tl('c','a','plain',1),tl('d','o','mod',1),tl('e','u','plain',1)],'five vowels'))},
+ {type:'stage',cap:'Why these vowels and not others? [a], [i] and [u] can each be made over a broad space with little effect on perception: they are <b>quantum vowels</b>.',
+  say:'Why these vowels and not others? A, i and u can each be made over a broad space with little effect on perception. They are called quantum vowels, because there is a perceptual leap between them.',
+  spec:S(R([tl('a','quantum','aff',1.6)],'a perceptual leap between them'))},
+ {type:'stage',cap:'The IPA has no symbol for the central low vowel of the basic system, so the book substitutes [æ], the ash, to keep the front and central vowels apart.',
+  say:'The IPA has no symbol for the central low vowel of the basic system, so the book substitutes ash, to keep the front and central vowels apart.',
+  spec:S(R([tl('a','æ','aff',1.2)],'ash, for the central low vowel'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q2,Q17,Q18,Q16]})
+]},
+{title:'Secondary cardinal vowels',steps:[
+ {type:'stage',cap:'Now reverse the lip action: round every primary vowel except the three back ones that are already round, and unround those three.',
+  say:'Now reverse the lip action. Round every primary vowel except the three back ones that are already round, and unround those three.',
+  spec:S(R([tl('a','lips','stem',1.4),tl('b','reversed','mod',1.6)],'eight more vowels'))},
+ {type:'stage',cap:'[y] is the round counterpart of [i]: French <i>rue</i>, German <i>früh</i>. Learners often replace it with the two sounds of English <i>cue</i>.',
+  say:'Y is the round counterpart of i: French rue, German früh. Learners often replace it with the two sounds of the English word cue, saying i then u.',
+  spec:S(R([tl('a','i','plain',1),tl('b','y','mod',1)],'same place, rounded'))},
+ {type:'stage',cap:'[ø] is the round counterpart of [e], as in French <i>feu</i>. [œ] is the round counterpart of [ɛ], as in French <i>coeur</i>.',
+  say:'The vowel in French feu is the round counterpart of e, and the one in coeur is the round counterpart of epsilon.',
+  spec:S(R([tl('a','ø','plain',1.2)],'for [e]'),R([tl('b','œ','plain',1.2)],'for [ɛ]'))},
+ {type:'stage',cap:'[ɶ], the round counterpart of [a], is truly rare: rounding a low vowel is hard, and the effect is faint. It is in the chart for completeness only.',
+  say:'The round counterpart of a is truly rare. Rounding a low vowel is hard, and the effect is faint, so the book includes it in the chart only for completeness.',
+  spec:S(R([tl('a','ɶ','plain',1.2)],'reported in one Bavarian dialect'))},
+ {type:'stage',cap:'Now the back set, unrounded. The round counterpart of [ɑ] is [ɒ], and it is common: <i>hot</i>, <i>loss</i>, in most accents of England.',
+  say:'Now the back set, unrounded. The round counterpart of ah is the vowel of hot and loss in most accents of England.',
+  spec:S(R([tl('a','ɒ','aff',1.2)],'[ɒ], in hot'))},
+ {type:'stage',cap:'[ʌ] is the unround counterpart of [ɔ], and [ɤ] the unround counterpart of [o]. Neither is a common English vowel now.',
+  say:'The vowel of up and cuff, as it used to be said, is the unround counterpart of the open o, and the unround counterpart of o is a separate vowel again.',
+  spec:S(R([tl('a','ʌ','plain',1.2)],'for [ɔ]'),R([tl('b','ɤ','plain',1.2)],'for [o]'))},
+ {type:'stage',cap:'[ɯ] is the unround counterpart of [u]. It occurs in Vietnamese, where it contrasts with [u], and in Turkish.',
+  say:'The unround counterpart of u occurs in Vietnamese, where it contrasts with u, and in Turkish.',
+  spec:S(R([tl('a','ɯ','aff',1.2)],'[ɯ], in Turkish'))},
+ Kit.vis({cap:'All sixteen cardinal vowels',graph:{...CHART,nodes:[...Kit.vnodes(PRIM,'leaf'),...Kit.vnodes(SEC,'mod')]},
+  lines:[
+   {t:'Eight primary vowels, 1 to 8.',do:{show:PRIM,hl:['i','u']}},
+   {t:'Eight secondary vowels, 9 to 16, with the lips reversed.',do:{show:SEC,off:['i'],hl:['y','ɯ']}},
+   {t:'Sixteen reference points in all.',do:{off:['y','ɯ']}}]}),
+ Kit.quiz({cap:'Quick checks',qs:[P1,Q19,Q20,Q21,Q26]})
+]},
+{title:'Central vowels',steps:[
+ {type:'stage',cap:'Retract a front vowel and advance a back vowel of the same height and they meet in the middle. The result is neither front nor back: it is central.',
+  say:'Retract a front vowel and advance a back vowel of the same height, and they meet in the middle. The result is neither front nor back: it is central.',
+  spec:S(R([tl('a','front','plain',1.2),tl('b','←','op',.8),tl('c','→','op',.8),tl('d','back','plain',1.2)],'meeting in the middle'))},
+ {type:'stage',cap:'Central vowels are not part of the official cardinal inventory, for historical reasons, but they are in the IPA chart and in common use.',
+  say:'Central vowels are not part of the official cardinal inventory, for historical reasons, but they are in the IPA chart and in common use.',
+  spec:S(R([tl('a','central','aff',1.6)],'outside the sixteen'))},
+ {type:'stage',cap:'The low central vowel is the [a] of the basic triangle. A slightly higher variety, [ɐ], is the vowel of <i>up</i> in current RP.',
+  say:'The low central vowel is the a of the basic triangle. A slightly higher variety is the vowel of up in current RP, usually mistranscribed with the symbol for the front vowel.',
+  spec:S(R([tl('a','ɐ','plain',1.2)],'[ɐ], in RP up'))},
+ {type:'stage',cap:'Above that sits the most neutral vowel of all, [ə], which comes out with no tongue or lip movement. It has its own name: <b>schwa</b>.',
+  say:'Above that sits the most neutral vowel of all, which comes out with no tongue or lip movement. It has its own name: schwa.',
+  spec:S(R([tl('a','ə','aff',1.2)],'[ə], schwa'))},
+ {type:'stage',cap:'The two high central vowels are [ɨ], unround, and [ʉ], round. [ɨ] is heard in some accents of English in <i>bit</i>, and [ʉ] in Swedish.',
+  say:'The two high central vowels are unrounded and rounded. The unrounded one is heard in some accents of English in bit, and the rounded one in Swedish.',
+  spec:S(R([tl('a','ɨ','plain',1.2)],'unround'),R([tl('b','ʉ','plain',1.2)],'round'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q22,Q23]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Vowels have no obstruction; the tongue shapes the tube.',
+  'Sixteen cardinal vowels: eight primary, eight secondary.',
+  '[i], [u] and a low [a] form the basic three-vowel system.']),
+ Kit.vis({cap:'The parametric table (table 5.1)',table:T51,
+  lines:[
+   {t:'Front, central and back, by height.',do:{row:[0,1,2,3]}},
+   {t:'Each cell holds the unrounded vowel first, the rounded one second.',do:{hlcell:[[0,1],[0,3]]}},
+   {t:'Schwa sits alone in the central mid row.',do:{hlcell:[[1,2]]}}]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P2,P3,P4,P5,Q25]}),
+ Kit.finish({n:5,title:'Vowel Sounds: Cardinal Vowels',
+  ids:['c5q1','c5q2','c5q3','c5q4','c5q5','c5q6','c5q7','c5q8','c5q9','c5q10','c5q11','c5q12','c5q13','c5q14','c5q15','c5q16','c5q17','c5q18','c5q19','c5q20','c5q21','c5q22','c5q23','c5q24','c5q25','c5q26','c5p1','c5p2','c5p3','c5p4','c5p5','c5p6'],next:'../ch06/index.html'})
+]}
+];
+
+Kit.run({n:5,title:'Vowel Sounds: Cardinal Vowels',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 2 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.w{font:700 19px var(--serif)}
+.mgs{display:flex;flex-wrap:wrap;gap:10px}
+.mgc{flex:1 1 44%;min-width:150px}
+.mgl{font:700 11px var(--ui);color:var(--muted);margin:0 0 2px;text-transform:uppercase;letter-spacing:.4px}
+.kt-tab{width:100%;table-layout:fixed;border-collapse:collapse}
+.kt-tab th{padding:4px 2px;font-size:10px;line-height:1.15;font-weight:700;overflow-wrap:normal;hyphens:none}
+.kt-tab.sm td{padding:5px 2px;font-size:13px;overflow-wrap:anywhere}
+.kt-tab.sm td:first-child{font-size:10.5px;line-height:1.2;overflow-wrap:break-word}
+.rule{font:700 18px var(--serif);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;text-align:center}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget}=Lesson;
+
+/* Chapter 2 · Introducing Phonology: Assimilation (Roca & Johnson 1999, ch. 2) */
+
+/* ---------- voice: pick the best installed English voice, and let the reader switch ---------- */
+const VOICE=(()=>{
+  const syn=window.speechSynthesis;
+  if(!syn) return {attach(){},name(){return 'no speech synthesis'}};
+  const PREF=[/Google UK English Female/i,/Google US English/i,/Google UK English Male/i,
+              /Microsoft (Aria|Jenny|Natural)/i,/Microsoft/i,/Samsung/i,/Samantha/i,/Karen/i,/Moira/i];
+  let voices=[],cur=null,idx=0;
+  const eng=()=>syn.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const score=v=>{for(let i=0;i<PREF.length;i++)if(PREF[i].test(v.name))return 100-i*6;
+    let s=0;if(!v.localService)s+=20;if(/natural|neural|enhanced|premium/i.test(v.name))s+=12;return s;};
+  const rank=()=>eng().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  function paint(){
+    const b=document.querySelector('#vpick');if(!b)return;
+    b.hidden=!cur;if(!cur)return;
+    b.textContent='🗣 '+(voices.length>1?(idx+1)+'/'+voices.length:'');
+    b.title='Voice: '+cur.name+(voices.length>1?' (tap to change)':'');
+    b.setAttribute('aria-label','Narration voice: '+cur.name+(voices.length>1?'. Tap to change voice.':''));
+  }
+  function pick(keep){
+    voices=rank();
+    if(!voices.length){cur=null;paint();return;}
+    let i=0;
+    if(keep&&cur){const k=voices.findIndex(v=>v.name===cur.name);if(k>=0)i=k;}
+    idx=i;cur=voices[idx];paint();
+  }
+  const orig=syn.speak.bind(syn);
+  syn.speak=u=>{try{if(cur&&!u.voice)u.voice=cur;}catch(e){}u.pitch=1;if(u.rate>1.2)u.rate=1;return orig(u);};
+  function attach(){
+    const f=document.querySelector('footer'),v=document.querySelector('#voice');
+    if(!f||!v||document.querySelector('#vpick'))return;
+    const b=document.createElement('button');b.className='cb';b.id='vpick';b.hidden=true;
+    b.onclick=()=>{if(voices.length<2)return;idx=(idx+1)%voices.length;cur=voices[idx];paint();
+      if(Lesson.app.narrate)Lesson.speak('This is '+cur.name);};
+    v.insertAdjacentElement('afterend',b);pick();
+  }
+  if(syn.addEventListener)syn.addEventListener('voiceschanged',()=>pick(true));
+  setTimeout(()=>pick(true),250);setTimeout(()=>pick(true),1200);
+  return {attach,pick,name:()=>cur?cur.name:'none'};
+})();
+
+/* ---------- keep every tile's text inside its tile ---------- */
+(function(){
+  function fit(){
+    document.querySelectorAll('#stageHost .tile').forEach(t=>{
+      const inn=t.querySelector('.in');if(!inn)return;
+      const avail=t.clientWidth-8;if(avail<10)return;
+      let fs=parseFloat(t.style.fontSize)||20,guard=0;
+      while(inn.getBoundingClientRect().width>avail&&fs>8&&guard++<80){fs-=0.5;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  }
+  setInterval(fit,400);
+  document.addEventListener('click',()=>setTimeout(fit,700),true);
+  window.__fitTiles=fit;
+})();
+
+/* ---------- questions kept from the first build ---------- */
+const Q1={id:'c2q1',q:'Why is tha[p] pen called REGRESSIVE assimilation?',
+ o:['The sound changes to match the sound that follows it','The sound changes to match the sound before it','The voicing changes instead of the place'],a:0,
+ why:'In regressive assimilation a sound takes on features of the following segment; the progressive type copies the preceding one.',
+ no:['','That describes the opposite, progressive assimilation (as in cubs and cups).','Here the place changes: alveolar [t] becomes bilabial [p].']};
+const Q2={id:'c2q2',q:'Which hypothesis fits five tons, five or six and five days?',
+ o:['The v is voiceless before any consonant','The v is voiceless before a voiceless obstruent','The v is voiceless whenever the word is in a phrase'],a:1,
+ why:'Only following voiceless obstruents (as in five tons) trigger devoicing; the voiced v survives elsewhere.',
+ no:['Five days has a following consonant, [d], yet the v stays voiced.','','Five or six is also in a phrase, yet the v stays voiced.']};
+const P1={id:'c2p1',q:'Why is [p̪] not a phoneme in English, per the book?',
+ o:['It is too hard to pronounce','It is spelled differently from p','Swapping it for [p] never changes the word, unlike cub or cuff'],a:2,
+ why:'A phoneme is a unit of explicit contrast shown by minimal pairs such as cup/cub and cup/cuff; [p̪] makes none.',
+ no:['Difficulty is not the criterion; contrast is.','Spelling is not the criterion either.','']};
+const P2={id:'c2p2',q:'In the rule p → p̪ / __ f, what is the environment?',
+ o:['The change p → p̪','The position immediately before f','The whole word cupful'],a:1,
+ why:'A rule has a focus (the change) and an environment (the trigger). Here the trigger is a following f.',
+ no:['That is the focus: the change itself.','','The environment is only the local context, not the whole word.']};
+
+/* ---------- new questions ---------- */
+const Q3={id:'c2q3',q:'What happens to the p and b of cup-final and cab-fare?',
+ o:['They stay bilabial','They become labiodental before f and v','They become voiceless'],a:1,
+ why:'In ordinary speech the stop takes the labiodental place of the following f or v. The book writes the result [p̪] and [b̪].',
+ no:['They are bilabial in cup and cab alone, but not there.','','The voicing does not change here; the place does.']};
+const Q4={id:'c2q4',q:'Why does lip-service keep a bilabial [p]?',
+ o:['Because [p] before [s] is hard to pronounce','Because the hypothesis that stops avoid the middle of words fails','Because the word is a compound'],a:1,
+ why:'If bilabials were uncomfortable inside words, the p of lip-service would shift too. It does not, so that hypothesis is abandoned.',
+ no:['No difficulty is reported there; the p stays exactly as in lip.','','Cab-fare is a compound too, and its b does shift.']};
+const Q5={id:'c2q5',q:'What is a hypothesis, in the sense used here?',
+ o:['An idea that explains a body of data','A proven fact about speech','A rule of the language'],a:0,
+ why:'The book uses the term for an idea put forward to explain data, which is then tested against further data.',
+ no:['','A hypothesis is not proven; that is why it has to be tested.','A rule is the formal result, once the explanation has been found.']};
+const Q6={id:'c2q6',q:'Why does the stop copy the place of the following stop?',
+ o:['Because the language forbids two places in a row','Because one articulatory gesture serves both consonants','Because the second stop is stronger'],a:1,
+ why:'Keeping the first stop bilabial would need two gestures: lip closure, then lip to teeth. Assimilation leaves just one.',
+ no:['It is not a prohibition; it is a saving of effort.','','Strength is not at issue; the place of the next stop is.']};
+const Q7={id:'c2q7',q:'In tha[p] pen, which place does the t of that take?',
+ o:['Bilabial, from the following [p]','Velar, from the following [k]','Alveolar, as in careful speech'],a:0,
+ why:'The alveolar stop takes the bilabial place of the p that follows it. In slow, careful speech the [t] survives.',
+ no:['','[k] follows in that can, not in that pen.','Alveolar is the basic form; casual speech changes it.']};
+const Q8={id:'c2q8',q:'Why is that table unchanged?',
+ o:['Because the following stop is alveolar too, so assimilation is vacuous','Because [t] never assimilates','Because the word table begins with a vowel'],a:0,
+ why:'The rule still applies, but it has no visible effect: alveolar stays alveolar. The book calls this a vacuous application.',
+ no:['','[t] assimilates freely before bilabials and velars.','Table begins with [t], an alveolar stop.']};
+const Q9={id:'c2q9',q:'Where does PROGRESSIVE assimilation show up in the book?',
+ o:['In that pen, before a following stop','In cubs and cups, after the preceding sound','In five tons, before a voiceless obstruent'],a:1,
+ why:'Progressive assimilation copies the preceding segment: the plural is [z] after a voiced sound and [s] after a voiceless one.',
+ no:['That is regressive: the following stop triggers the change.','','That is also regressive, and it involves voice rather than place.']};
+const Q10={id:'c2q10',q:'Why is the v of five tons devoiced?',
+ o:['Because it is followed by a voiceless obstruent','Because it is at the end of a word','Because the phrase is casual'],a:0,
+ why:'The voicelessness of [t] spreads leftward to the v, which surfaces as [f]. The book calls this voice assimilation.',
+ no:['','Word-final v stays voiced in five said alone.','Casual speech alone does not devoice it: five days is casual too.']};
+const Q11={id:'c2q11',q:'Hypothesis A says v is voiced only in isolation. Which data refute it?',
+ o:['five tons','five or six','five days'],a:1,
+ why:'Five or six is a phrase, not isolation, and the v is fully voiced there. So Hypothesis A fails.',
+ no:['That is the case the hypothesis was built to explain.','','Five days is the test for Hypothesis B, not for A.']};
+const Q12={id:'c2q12',q:'Hypothesis B says v is devoiced before any consonant. Which data refute it?',
+ o:['five or six','five tons','five days'],a:2,
+ why:'In five days a consonant follows, yet the v stays voiced. So devoicing cannot be triggered by any consonant.',
+ no:['A vowel follows there, so B makes no prediction about it.','That is the case B explains successfully.','']};
+const Q13={id:'c2q13',q:'Which pairs does the book use for voice assimilation?',
+ o:['[f]–[v], [s]–[z] and [tʃ]–[dʒ]','[p]–[b] and [t]–[d]','[i]–[ɪ] and [u]–[ʊ]'],a:0,
+ why:'The chapter lists fife/five, loose/lose and etch/edge: two fricative pairs and one affricate pair.',
+ no:['','Stops are used for place assimilation, not for this case.','Those are vowels, and they are not part of this chapter.']};
+const Q14={id:'c2q14',q:'What is the signifier of a linguistic sign?',
+ o:['Its meaning','Its sound shape','Its spelling'],a:1,
+ why:'A sign joins a signifier, a sound shape, to a signified, a meaning. The link between the two is arbitrary.',
+ no:['That is the signified.','','Spelling is a later, secondary representation of the sound.']};
+const Q15={id:'c2q15',q:'Why does the book assume two signs for bank?',
+ o:['Because it has two spellings','Because one sign has one signifier and one signified, and bank has two meanings','Because it is a loanword'],a:1,
+ why:'A financial institution and a river side are two signifieds, so the book posits two signs, not one sign with two meanings.',
+ no:['The spelling is the same for both.','','Etymology plays no part in the argument.']};
+const Q16={id:'c2q16',q:'What does Occam’s razor say?',
+ o:['Entities must not be multiplied beyond necessity','The simplest theory is always the true one','Every word needs its own sign'],a:0,
+ why:'William of Occam’s dictum asks us to keep things simple unless there is good reason not to.',
+ no:['','Simplicity is a working principle, not a guarantee of truth.','The razor argues the opposite: do not multiply signs without need.']};
+const Q17={id:'c2q17',q:'Which form of the word is stored in the lexicon?',
+ o:['The labiodental [p̪]','The basic form, cu/p/','Every variant, one entry each'],a:1,
+ why:'One alternative is construed as basic, on grounds of frequency, generality and intuition, and that one goes into the lexical entry.',
+ no:['That is a derived variant, produced by the rule.','','That would multiply signs, which the chapter argues against.']};
+const Q18={id:'c2q18',q:'Why is /p/ chosen as the lexical sound of cup?',
+ o:['Because it is the oldest pronunciation','Because it appears in isolation and is what speakers think they say','Because it is easier to pronounce'],a:1,
+ why:'The basic form is the one that turns up when the word is said alone, and the one speakers believe they are producing.',
+ no:['History is not the criterion used here.','','Ease motivates the assimilation, not the choice of lexical form.']};
+const Q19={id:'c2q19',q:'What do slashes mark?',
+ o:['A lexical representation, as in /p/','A phonetic representation, as in [p]','A spelling'],a:0,
+ why:'Lexical sounds go in slashes and phonetic sounds in square brackets; the convention must be kept scrupulously.',
+ no:['','Square brackets mark the phonetic level.','Spelling is not transcribed at all in this notation.']};
+const Q20={id:'c2q20',q:'What is the focus of a rule?',
+ o:['The change itself, as in p → p̪','The context that triggers the change','The word the rule applies to'],a:0,
+ why:'The focus formalises the change; the environment formalises the trigger, and the two are separated by a slash.',
+ no:['','That is the environment.','A rule is stated independently of any single word.']};
+const Q21={id:'c2q21',q:'What is the relation between the lexical and the phonetic level?',
+ o:['Rules change lexical representations into phonetic ones','They are two names for the same thing','The phonetic level is stored and the lexical one is derived'],a:0,
+ why:'The lexicon stores the basic form; rules deflect it on the way to pronunciation, which is what a derivation displays.',
+ no:['','They are distinct levels of representation.','It is the other way round: the lexical form is the stored one.']};
+const Q22={id:'c2q22',q:'What does a derivation show?',
+ o:['The step-by-step passage from lexical to phonetic form','The history of a word','The list of all words in the lexicon'],a:0,
+ why:'A derivation writes the underlying form, applies the rules line by line, and ends with the phonetic transcription.',
+ no:['','Etymology is not what a derivation records.','That is the lexicon, not a derivation.']};
+const Q23={id:'c2q23',q:'Which level is the business of phonetics?',
+ o:['The lexical level','The phonetic, surface level','Both levels and the rules'],a:1,
+ why:'Phonetics describes the physical sounds: articulatorily, acoustically and perceptually. Phonology looks after the lexical level and the rules.',
+ no:['That level is abstract, and belongs to phonology.','','Phonology covers the lexical level and the rules.']};
+const Q24={id:'c2q24',q:'What is a minimal pair?',
+ o:['Two words that differ in one sound and in meaning','Two pronunciations of the same word','Two sounds that never contrast'],a:0,
+ why:'Cup and cub, cup and cuff: the single difference in sound carries a difference in meaning, which is what makes the sounds phonemes.',
+ no:['','That is an alternation, not a minimal pair.','A minimal pair is precisely a case of contrast.']};
+const P3={id:'c2p3',q:'Which of these is regressive assimilation?',
+ o:['that pen → tha[p] pen','cups → cup[s]','five → five'],a:0,
+ why:'The [t] copies a feature of the sound that follows it, which is what regressive means.',
+ no:['','Cups copies the preceding sound, so it is progressive.','Nothing assimilates when the word stands alone.']};
+const P4={id:'c2p4',q:'What does a vacuous application of a rule mean?',
+ o:['The rule applies but changes nothing','The rule cannot apply','The rule applies twice'],a:0,
+ why:'In that table the stop is already alveolar, so the change has no visible effect: the process is vacuous.',
+ no:['','That would be a rule that fails its environment.','Nothing in the chapter is about applying a rule twice.']};
+const P5={id:'c2p5',q:'Phonology is concerned with…',
+ o:['the lexical level and the rules','only the physical sounds','only spelling'],a:0,
+ why:'Phonetics takes the surface level; phonology takes the lexical level and the rules that connect the two.',
+ no:['','That is phonetics.','Spelling is not a level of phonological representation.']};
+const P6={id:'c2p6',q:'What is an allophone?',
+ o:['A contextual variant of a phoneme','A minimal pair','A lexical entry'],a:0,
+ why:'[p] and [p̪] are both allophones of /p/: variants of one phoneme, each in its own context.',
+ no:['','A minimal pair shows contrast between phonemes.','A lexical entry is a stored item, not a variant.']};
+
+const Q25={id:'c2q25',q:'What are alternants?',
+ o:['Two different words with the same meaning','The variant forms that take part in an alternation','The rules that produce the variants'],a:1,
+ why:'Alternation is the phenomenon; the elements involved in it, such as cu[p] and cu[p̪], are the alternants.',
+ no:['Those are synonyms, not alternants.','','The rules are what produce the alternants, not what they are.']};
+/* Spread the right answers over the three positions. */
+function reorder(q,to){
+  if(q.a===to)return q;
+  const rest=[0,1,2].filter(i=>i!==q.a),order=rest.slice();
+  order.splice(to,0,q.a);
+  q.o=order.map(i=>q.o[i]);q.no=order.map(i=>q.no[i]);q.a=to;return q;
+}
+[[Q1,1],[Q2,2],[Q3,1],[Q4,0],[Q5,2],[Q6,1],[Q7,0],[Q8,2],[Q9,1],[Q10,0],[Q11,1],[Q12,2],
+ [Q13,0],[Q14,2],[Q15,1],[Q16,0],[Q17,2],[Q18,1],[Q19,0],[Q20,2],[Q21,1],[Q22,0],[Q23,2],[Q24,1],[Q25,0],
+ [P1,0],[P2,2],[P3,1],[P4,0],[P5,1],[P6,2]].forEach(([q,to])=>reorder(q,to));
+
+/* ---------- figures ---------- */
+const T1={small:true,head:['Phrase','t or d is','Written'],rows:[
+  ['that pen','bilabial','tha[p] pen'],
+  ['that box','bilabial','tha[p] box'],
+  ['red pen','bilabial','re[b] pen'],
+  ['red box','bilabial','re[b] box'],
+  ['that can','velar','tha[k] can'],
+  ['red gate','velar','re[g] gate'],
+  ['that table','alveolar','tha[t] table'],
+  ['red door','alveolar','re[d] door']]};
+const T2={small:true,head:['Phrase','Following sound','v is'],rows:[
+  ['five tons','voiceless [t]','[f] voiceless'],
+  ['lose ten-nil','voiceless [t]','[s] voiceless'],
+  ['edge trimmer','voiceless [t]','[tʃ] voiceless'],
+  ['five or six','a vowel','[v] voiced'],
+  ['lose eight-nil','a vowel','[z] voiced'],
+  ['five days','voiced [d]','[v] voiced'],
+  ['lose data','voiced [d]','[z] voiced'],
+  ['fridge door','voiced [d]','[dʒ] voiced']]};
+const T3={small:true,head:['','cup','cupful'],rows:[
+  ['Underlying level','cu/p/','cu/p/ful'],
+  ['Labiodentalization','NA','p → p̪'],
+  ['Phonetic level','cu[p]','cu[p̪]ful']]};
+const SIGN={W:520,H:270,alt:'A linguistic sign joins a sound shape to a meaning',
+  nodes:[{id:'sg',x:260,y:44,t:'Sign',k:'cat',w:140,h:52},
+         {id:'sr',x:130,y:150,t:'Signifier',sub:'the sound',w:180,h:70},
+         {id:'sd',x:390,y:150,t:'Signified',sub:'the meaning',w:180,h:70},
+         {id:'cup',x:130,y:236,t:'[kʌp]',k:'plain',w:120,h:38},
+         {id:'gloss',x:390,y:236,t:'‘cup’',k:'plain',w:120,h:38}],
+  edges:[{id:'e_r',a:'sg',b:'sr'},{id:'e_d',a:'sg',b:'sd'},{id:'e_c',a:'sr',b:'cup'},{id:'e_g',a:'sd',b:'gloss'}]};
+const FLOW={W:520,H:330,alt:'Lexical representation feeds rules, which give the phonetic representation',
+  nodes:[{id:'lx',x:260,y:50,t:'Lexical',sub:'cu/p/',k:'cat',w:200,h:70},
+         {id:'ru',x:260,y:170,t:'Rules',sub:'p → p̪ / __ f',w:220,h:70},
+         {id:'ph',x:260,y:290,t:'Phonetic',sub:'cu[p̪]ful',k:'cat',w:210,h:70}],
+  edges:[{id:'a1',a:'lx',b:'ru',arrow:true},{id:'a2',a:'ru',b:'ph',arrow:true}]};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ {type:'stage',cap:'<b>Chapter 2 · Introducing Phonology: Assimilation</b> The word <i>cup</i> is one word, but its <i>p</i> is not always pronounced the same.',
+  say:'Chapter two, introducing phonology. The word cup is one word, but its last sound is not always pronounced the same way.',
+  spec:S(R([tl('c','cu','stem',1.4),tl('p','p','stem',1)],'cup, said alone: bilabial [p]'))},
+ {type:'stage',cap:'Before the labiodental <i>f</i> of <i>cupful</i>, the <i>p</i> becomes labiodental. A neighbour has contaminated it: <b>assimilation</b>.',
+  say:'Before the labiodental f of cupful, the p becomes labiodental too. A neighbouring sound has contaminated it, and that is assimilation.',
+  spec:S(R([tl('c','cu','stem',1.4),tl('p','p̪','mod',1),tl('f','ful','aff',1.4,{enter:'right'})],'cupful: [p̪] is labiodental, like f'))}
+]},
+{title:'From bilabial to labiodental',steps:[
+ {type:'stage',cap:'Three parameters describe an obstruent: place of articulation, manner of articulation, and voice. This chapter works on place and voice.',
+  say:'Three parameters describe an obstruent: where it is made, how it is made, and whether the vocal folds vibrate. This chapter works on the first and the third.',
+  spec:S(R([tl('a','place','stem',1.6),tl('b','manner','stem',1.6),tl('c','voice','mod',1.4)],'three parameters'))},
+ {type:'stage',cap:'English has a voiceless and a voiced stop at each of three places: [p b], [t d], [k g]. Now look at what happens before [f] and [v].',
+  say:'English has a voiceless and a voiced stop at each of three places: p and b, t and d, k and g. Now look at what happens to p and b before f and v.',
+  spec:S(R([tl('a','p  b','stem',1.6),tl('b','t  d','stem',1.6),tl('c','k  g','stem',1.6)],'bilabial, alveolar, velar'))},
+ {type:'stage',cap:'In <i>cup-final</i> and <i>cab-fare</i>, in <i>cupful</i> and <i>subvert</i>, the p and b are not bilabial. They are labiodental, like the sound that follows.',
+  say:'In cup-final and cab-fare, and in cupful and subvert, the p and b are not bilabial. They are labiodental, like the sound that follows them.',
+  spec:S(R([tl('a','cup-final','plain',2.2),tl('b','[p̪]','mod',1.2)],'labiodental'),R([tl('c','cab-fare','plain',2.2),tl('d','[b̪]','mod',1.2)],'labiodental'))},
+ {type:'stage',cap:'There is no official IPA letter for these, so the book adopts ad hoc symbols: [p̪] for the voiceless stop and [b̪] for the voiced one.',
+  say:'There is no official symbol for these sounds, so the book adopts two symbols of its own: p with a dental diacritic for the voiceless stop, and b with the same diacritic for the voiced one.',
+  spec:S(R([tl('a','[p̪]','aff',1.4)],'voiceless'),R([tl('b','[b̪]','aff',1.4)],'voiced'))},
+ {type:'stage',cap:'A first hypothesis: bilabial stops are uncomfortable inside words. Test it on <i>lip-service</i>, <i>laptop</i>, <i>lapdog</i>, <i>sob-story</i>, <i>adoptive</i>.',
+  say:'A first hypothesis: perhaps bilabial stops are uncomfortable in the middle of words. Test it on lip-service, laptop, lapdog, sob-story and adoptive.',
+  spec:S(R([tl('a','lip-service','plain',2.4)],'the p stays bilabial'))},
+ {type:'stage',cap:'There the p and b stay firmly bilabial. The hypothesis fails, so it is abandoned and another is tried: the neighbour is doing the work.',
+  say:'In all of those the p and b stay firmly bilabial. So the hypothesis fails, and the chapter abandons it and looks at the neighbour instead.',
+  spec:S(R([tl('a','hypothesis','bad',1.8),tl('b','→','op',.8),tl('c','abandoned','plain',1.8)],'and try again'))},
+ {type:'stage',cap:'Try the experiment: say <i>cupful</i> with a full bilabial [p]. It feels awkward and sounds stilted, because it needs two gestures: lip closure, then lip to teeth.',
+  say:'Try the experiment. Say cupful with a full bilabial p. It feels awkward and sounds stilted, because it needs two gestures one after the other: a closure of both lips, then a movement of the lower lip to the teeth.',
+  spec:S(R([tl('a','lips','stem',1.4),tl('b','→','op',.8),tl('c','teeth','mod',1.4)],'two gestures'),R([tl('d','one gesture','ok',2)],'if the stop goes labiodental'))},
+ {type:'stage',cap:'So the articulation is simplified: the usually bilabial stop is contaminated by the labiodentality of its neighbour. That is <b>assimilation</b>, and it abounds in every language.',
+  say:'So the articulation is simplified. The usually bilabial stop is contaminated by the labiodental quality of its neighbour. That is assimilation, and it is everywhere in language.',
+  spec:S(R([tl('a','assimilation','aff',2.4)],'one sound contaminated by its neighbour'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q3,Q4,Q5,Q6]})
+]},
+{title:'Total place assimilation',steps:[
+ {type:'stage',cap:'The last sounds of <i>that</i> and <i>red</i> are alveolar stops. Now say <i>that pen</i>, <i>that box</i>, <i>red pen</i>, <i>red box</i>.',
+  say:'The last sounds of that and red are alveolar stops. Now say that pen, that box, red pen, red box.',
+  spec:S(R([tl('a','that','stem',1.6),tl('b','pen','aff',1.4)],'tha[p] pen'),R([tl('c','red','stem',1.2),tl('d','box','aff',1.4)],'re[b] box'))},
+ {type:'stage',cap:'Casually, the t and d are bilabial there: tha[p] pen, tha[p] box, re[b] pen, re[b] box. Slowly and carefully, the alveolar [t] and [d] survive.',
+  say:'In casual speech the t and d come out bilabial there: thap pen, thap box, reb pen, reb box. In slow, careful speech the alveolar t and d survive.',
+  spec:S(R([tl('a','slow','plain',1.4),tl('b','tha[t] pen','stem',2.2)],'careful'),R([tl('c','casual','plain',1.4),tl('d','tha[p] pen','mod',2.2)],'everyday'))},
+ {type:'stage',cap:'Now with <i>that can</i>, <i>that gate</i>, <i>red can</i>, <i>red gate</i>: the stop is velar. It has taken the place of the stop that follows.',
+  say:'Now try that can, that gate, red can, red gate. The stop is velar there. It has taken the place of the stop that follows it.',
+  spec:S(R([tl('a','tha[k] can','mod',2.2)],'velar'),R([tl('b','re[g] gate','mod',2.2)],'velar'))},
+ Kit.vis({cap:'Place assimilation in three sets',table:T1,
+  lines:[
+   {t:'Before a bilabial, the alveolar stop becomes bilabial.',do:{row:[0,1,2,3]}},
+   {t:'Before a velar, it becomes velar.',do:{row:[4,5],offrow:[0,1,2,3]}},
+   {t:'Before an alveolar, nothing audible happens: the process is vacuous.',do:{row:[6,7],offrow:[4,5]}}]}),
+ {type:'stage',cap:'The rule is therefore: an alveolar stop takes the place of articulation of the stop that immediately follows it. This is <b>regressive</b> assimilation: the trigger comes after.',
+  say:'So the rule is this. An alveolar stop takes the place of articulation of the stop that immediately follows it. This is regressive assimilation, because the trigger comes after the sound that changes.',
+  spec:S(R([tl('a','trigger','mod',1.6),tl('b','←','op',1),tl('c','change','stem',1.6)],'regressive: the change looks right'))},
+ {type:'stage',cap:'In <b>progressive</b> assimilation the copy goes the other way: the plural is [z] after a voiced sound and [s] after a voiceless one, as in <i>cubs</i> and <i>cups</i>.',
+  say:'In progressive assimilation the copy runs the other way. The plural is z after a voiced sound and s after a voiceless one, as in cubs and cups.',
+  spec:S(R([tl('a','cubs','plain',1.4),tl('b','[z]','stem',1.2)],'voiced before'),R([tl('c','cups','plain',1.4),tl('d','[s]','stem',1.2)],'voiceless before'))},
+ {type:'stage',cap:'Why is the alveolar articulation called basic, rather than the bilabial or velar one? Because it appears when no consonant follows: <i>that</i> alone, or <i>that apple</i>.',
+  say:'Why call the alveolar articulation the basic one, rather than the bilabial or the velar? Because it is what appears when no consonant follows: that on its own, or that apple.',
+  spec:S(R([tl('a','that','plain',1.4),tl('b','[t]','stem',1.2)],'alone'),R([tl('c','that apple','plain',1.8),tl('d','[t]','stem',1.2)],'before a vowel'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q7,Q8,Q9]})
+]},
+{title:'Voice assimilation',steps:[
+ {type:'stage',cap:'Assimilation is not only about place. Take the voiced fricatives and affricates that end <i>five</i>, <i>lose</i> and <i>edge</i>.',
+  say:'Assimilation is not only about place. Take the voiced fricatives and the voiced affricate that end five, lose and edge.',
+  spec:S(R([tl('a','five','plain',1.4),tl('b','lose','plain',1.4),tl('c','edge','plain',1.4)],'all end in a voiced sound'))},
+ {type:'stage',cap:'In <i>five tons</i>, <i>lose ten-nil</i> and <i>edge trimmer</i> the last sound of the first word is not voiced at all. It is [f], [s] and [tʃ].',
+  say:'In five tons, lose ten-nil and edge trimmer, the last sound of the first word is not voiced at all. It comes out as f, s and the voiceless affricate.',
+  spec:S(R([tl('a','five tons','plain',2),tl('b','[f]','mod',1.2)],'devoiced'),R([tl('c','edge trim','plain',2.2),tl('d','[tʃ]','mod',1.2)],'devoiced'))},
+ {type:'stage',cap:'Hypothesis A: these sounds are voiced only when the word stands alone. Test it on <i>five or six</i>, <i>lose eight-nil</i>, <i>edge of the world</i>.',
+  say:'Hypothesis A says these sounds are voiced only when the word is said on its own. Test it on five or six, lose eight-nil, and edge of the world.',
+  spec:S(R([tl('a','A','bad',.8),tl('b','voiced alone','bad',3.2)],'hypothesis A'))},
+ {type:'stage',cap:'All three are phrases, and in all three the sound is fully voiced. Hypothesis A fails. Modify it minimally: hypothesis B, devoiced before any consonant.',
+  say:'All three are phrases, and in all three the sound is fully voiced. So hypothesis A fails. Modify it as little as possible: hypothesis B, devoiced before any consonant.',
+  spec:S(R([tl('a','B','bad',.8),tl('b','any consonant','bad',2.6)],'hypothesis B'))},
+ {type:'stage',cap:'Test B on <i>five days</i>, <i>lose data</i>, <i>fridge door</i>. A consonant follows in each, and the sound is still voiced. Hypothesis B fails too.',
+  say:'Test B on five days, lose data and fridge door. A consonant follows in every one, and the sound is still voiced. Hypothesis B fails as well.',
+  spec:S(R([tl('a','five days','plain',1.8),tl('b','[v]','stem',1.2)],'voiced'),R([tl('c','lose data','plain',1.8),tl('d','[z]','stem',1.2)],'voiced'))},
+ {type:'stage',cap:'What separates the two groups is the kind of consonant that follows: only a voiceless obstruent devoices the sound before it. That is assimilation of voice.',
+  say:'What separates the two groups is the kind of consonant that follows. Only a voiceless obstruent devoices the sound before it. This is assimilation of voice.',
+  spec:S(R([tl('a','voiceless','mod',1.8),tl('b','→','op',.8),tl('c','devoice','stem',1.6)],'the trigger'))},
+ Kit.vis({cap:'Testing two hypotheses',table:T2,
+  lines:[
+   {t:'Before a voiceless obstruent, the voiced sound is devoiced.',do:{row:[0,1,2]}},
+   {t:'Before a vowel, it stays voiced: hypothesis A is refuted.',do:{row:[3,4],offrow:[0,1,2]}},
+   {t:'Before a voiced consonant it also stays voiced: hypothesis B is refuted.',do:{row:[5,6,7],offrow:[3,4]}}]}),
+ {type:'stage',cap:'The same process shows up in <i>five to five</i>, <i>nose to nose</i>, <i>edge to edge</i>. Assimilation can work on any phonetic parameter, though manner is rare.',
+  say:'The same process shows up in five to five, nose to nose, and edge to edge. Assimilation can work on any phonetic parameter, though assimilation of manner is much rarer.',
+  spec:S(R([tl('a','five to five','plain',2.4)],'both sides devoiced'),R([tl('b','edge-edge','plain',2.6)],'the same again'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q10,Q11,Q12,Q13]})
+]},
+{title:'The organization of language',steps:[
+ {type:'stage',cap:'All languages have words, and we build phrases and sentences out of them. How words combine is the business of <b>syntax</b>.',
+  say:'All languages have words, and we build phrases and sentences out of them. The way words combine is the business of syntax.',
+  spec:S(R([tl('a','words','stem',1.4),tl('b','→','op',.8),tl('c','phrases','mod',1.4)],'syntax'))},
+ {type:'stage',cap:'Words and sentences also have meaning, which is the business of <b>semantics</b>. <i>Children love sweets</i> means what it does because of the meanings of its words.',
+  say:'Words and sentences also carry meaning, and that is the business of semantics. Children love sweets means what it does because of the meanings of child, love and sweet.',
+  spec:S(R([tl('a','child','plain',1.2),tl('b','love','plain',1.2),tl('c','sweet','plain',1.4)],'the meanings combine'))},
+ {type:'stage',cap:'But why does <i>child</i> mean child? Because it does. The link between a sound shape and a meaning is arbitrary: Saussure’s <i>l’arbitraire du signe</i>.',
+  say:'But why does the word child mean child? Because it does. The link between a sound shape and a meaning is arbitrary. Saussure called this the arbitrariness of the sign.',
+  spec:S(R([tl('a','[tʃaɪld]','stem',1.8),tl('b','⇔','op',1),tl('c','‘child’','aff',1.6)],'an arbitrary link'))},
+ Kit.vis({cap:'The linguistic sign',graph:SIGN,
+  lines:[
+   {t:'A sign joins a sound shape to a meaning.',do:{show:['sg']}},
+   {t:'The signifier is the sound shape.',do:{show:['sr','cup'],edge:['e_r','e_c'],hl:['sr']}},
+   {t:'The signified is the meaning.',do:{show:['sd','gloss'],edge:['e_d','e_g'],off:['sr','cup'],hl:['sd']}},
+   {t:'One sign has one signifier and one signified.',do:{off:['sd','gloss']}}]}),
+ {type:'stage',cap:'So <i>bank</i> is two signs, not one sign with two meanings: the financial institution and the river side. And <i>pal</i> and <i>mate</i> are two signs, not one with two sound shapes.',
+  say:'So bank is two signs, not one sign with two meanings: the financial institution and the side of a river. And pal and mate are two signs, not one sign with two sound shapes, even though they mean the same.',
+  spec:S(R([tl('a','bank','plain',1.4)],'two meanings, two signs'),R([tl('b','pal','plain',1.2),tl('c','mate','plain',1.2)],'two shapes, two signs'))},
+ {type:'stage',cap:'Why resist multiplying signs? First, economy: Occam’s razor, entities must not be multiplied beyond necessity. Second, intuition: <i>cup</i> feels like one word in all its contexts.',
+  say:'Why resist multiplying signs? First, economy: Occam’s razor tells us not to multiply entities beyond necessity. Second, intuition: cup feels like one and the same word in all its contexts.',
+  spec:S(R([tl('a','Occam','stem',1.2),tl('b','+','op',.8),tl('c','intuition','mod',1.4)],'two reasons'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q14,Q15,Q16]})
+]},
+{title:'Basic and derived forms',steps:[
+ {type:'stage',cap:'The set of all the signs in a language is its <b>lexicon</b>. Each item in it is a lexical entry, and what the entry holds about sound is its lexical representation.',
+  say:'The set of all the signs in a language is its lexicon. Each item in it is a lexical entry, and the information the entry holds about sound is its lexical representation.',
+  spec:S(R([tl('a','lexicon','stem',1.6)],'all the signs'),R([tl('b','entry','mod',1.4)],'one item'),R([tl('c','representation','plain',2)],'its sound'))},
+ {type:'stage',cap:'The entry for <i>cup</i> says its last sound is /p/; for <i>that</i>, /t/; for <i>five</i>, /v/. One basic form is stored for each sign.',
+  say:'The entry for cup says its last sound is p; for that, t; for five, v. One basic form is stored for each sign.',
+  spec:S(R([tl('a','cu/p/','stem',1.4),tl('b','tha/t/','stem',1.4),tl('c','fi/v/','stem',1.4)],'one basic form each'))},
+ {type:'stage',cap:'The lexical representation is not always what you hear. You do not hear that /p/ in <i>cupful</i>, that /t/ in <i>that pen</i>, or that /v/ in <i>five tons</i>.',
+  say:'The lexical representation is not always what you hear. You do not hear that p in cupful, that t in that pen, or that v in five tons.',
+  spec:S(R([tl('a','stored','stem',1.4),tl('b','≠','op',1)],'cu/p/'),R([tl('c','heard','mod',1.4)],'cu[p̪]'))},
+ {type:'stage',cap:'The convention is strict: lexical sounds go in slashes, /p/, and phonetic sounds in square brackets, [p]. The two levels must never be confused.',
+  say:'The convention is strict. Lexical sounds go between slashes, as p, and phonetic sounds between square brackets, as p. The two levels must never be confused.',
+  spec:S(R([tl('a','/p/','lex',1.2)],'lexical'),R([tl('b','[p]','aff',1.2)],'phonetic'))},
+ {type:'stage',cap:'Stated in prose, the three rules are short. /p/ is realized as [p̪] before /f/. /t/ takes the place of the stop that follows. /v/ is devoiced before a voiceless obstruent.',
+  say:'Stated in prose, the three rules are short. P is realized as the labiodental stop before f. T takes the place of the stop that follows it. V is devoiced before a voiceless obstruent.',
+  spec:S(R([tl('a','/p/','lex',1),tl('b','→ [p̪] / __ /f/','plain',3.2)],'rule one'),R([tl('c','/v/','lex',1),tl('d','→ [f] / __ voiceless','plain',3.6)],'rule three'))},
+ Kit.quiz({cap:'Quick checks',qs:[Q17,Q18,Q19]})
+]},
+{title:'Rules and derivations',steps:[
+ {type:'stage',cap:'Statements like these can be read as regulators of our behaviour, not only as observations. They monitor and guide what we say, and so they are <b>rules</b>.',
+  say:'Statements like these can be read as regulators of our behaviour, not only as observations of it. They monitor and guide what we say, and so they are rules.',
+  spec:S(R([tl('a','observation','plain',1.8),tl('b','→','op',.8),tl('c','rule','aff',1.2)],'from description to regulation'))},
+ {type:'stage',cap:'A rule works like a road diversion sign: it sends the lexical form off its direct route, and the phonetic form arrives changed.',
+  say:'A rule works like a road diversion sign. It sends the lexical form off its direct route, and the phonetic form arrives at the end changed.',
+  spec:S(R([tl('a','lexical','stem',1.4),tl('b','⇢','op',1),tl('c','phonetic','mod',1.4)],'diverted on the way'))},
+ Kit.vis({cap:'Lexical forms, rules, phonetic forms',graph:FLOW,
+  lines:[
+   {t:'The lexicon stores the basic form.',do:{show:['lx']}},
+   {t:'A rule applies if its environment is met.',do:{show:['ru'],edge:['a1'],hl:['ru']}},
+   {t:'The output is the phonetic form.',do:{show:['ph'],edge:['a2'],off:['ru'],hl:['ph']}},
+   {t:'With no environment, no rule: cup stays cu[p].',do:{off:['ph']}}]}),
+ {type:'stage',cap:'A <b>derivation</b> writes this out: the underlying form, then each rule with its result, then the phonetic transcription. <i>NA</i> marks a rule that does not apply.',
+  say:'A derivation writes this out in full: the underlying form, then each rule with its result, then the phonetic transcription. Where a rule does not apply, the table writes not applicable.',
+  spec:S(R([tl('a','underlying','stem',1.6)],'cu/p/'),R([tl('b','rule','mod',1.2)],'NA or p → p̪'),R([tl('c','phonetic','aff',1.6)],'cu[p] or cu[p̪]'))},
+ Kit.vis({cap:'A derivation for cup and cupful',table:T3,
+  lines:[
+   {t:'Both forms start from the same lexical /p/.',do:{row:[0]}},
+   {t:'In cupful, and only there, the rule applies.',do:{row:[1]}},
+   {t:'The phonetic forms differ, as they should.',do:{row:[2]}}]}),
+ {type:'stage',cap:'Rules are as much part of the sound component as the lexicon is. We must learn them: they are part of why languages, and accents within a language, sound different.',
+  say:'Rules are as much part of the sound component as the lexicon is. We have to learn them, and they are part of why different languages, and different accents, sound different.',
+  spec:S(R([tl('a','lexicon','stem',1.4),tl('b','+','op',.8),tl('c','rules','mod',1.4)],'both must be learned'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q21,Q22]})
+]},
+{title:'Formalizing rules',steps:[
+ {type:'stage',cap:'Formalism is shorthand that lets the eye take in the whole picture at once. It also forces precision, which prose does not.',
+  say:'Formalism is shorthand that lets the eye take in the whole picture at once. It also forces us to be more precise than ordinary prose does.',
+  spec:S(R([tl('a','prose','plain',1.6),tl('b','→','op',.8),tl('c','formalism','aff',2)],'shorthand, and rigour'))},
+ {type:'stage',cap:'Start with two lines, one in slashes and one in brackets, and dots for irrelevant material: .p f. above, .p̪ f. below.',
+  say:'Start with two lines, the first in slashes and the second in brackets, with dots on either side for material that does not matter.',
+  spec:S(R([tl('a','. p f .','lex',2.6)],'lexical'),R([tl('b','. p̪ f .','aff',2.6)],'phonetic'))},
+ {type:'stage',cap:'An arrow between the lines says becomes. Then the two lines can be merged, and the dots dropped, since they mark material that is irrelevant by definition.',
+  say:'An arrow between the lines says becomes. Then the two lines can be merged, and the dots dropped, since they mark material that is irrelevant by definition.',
+  spec:S(R([tl('a','p f','stem',1.2),tl('b','→','op',.8),tl('c','p̪ f','mod',1.2)],'merged'))},
+ {type:'stage',cap:'The f now appears on both sides. It is not being changed: it is the context in which the change happens. The p is what changes.',
+  say:'The f now appears on both sides. It is not being changed. It is the context in which the change happens, while the p is what changes.',
+  spec:S(R([tl('a','p','mod',1),tl('b','→','op',.8),tl('c','p̪','mod',1),tl('d','/ __ f','plain',2.2)],'focus, then environment'))},
+ {type:'stage',cap:'So the rule splits in two: the <b>focus</b> formalizes the change, and the <b>environment</b> formalizes the trigger, separated by a slash.',
+  say:'So the rule splits into two parts. The focus formalizes the change, and the environment formalizes the trigger. A slash separates them.',
+  spec:S(R([tl('a','focus','stem',1.2),tl('b','p → p̪','plain',2)],'the change'),R([tl('c','environment','mod',3.4),tl('d','__ f','plain',1.4)],'the trigger'))},
+ {type:'stage',cap:'The standard format is p → p̪ / __ f. Read it as: p becomes p̪ when it comes immediately before f.',
+  say:'The standard format is, p becomes the labiodental stop, in the environment of a following f. Read the rule as, p becomes p labiodental when it comes immediately before f.',
+  spec:S(R([tl('a','p → p̪ / __ f','aff',4.2)],'the standard format'))},
+ Kit.quiz({cap:'Quick check',qs:[Q20]})
+]},
+{title:'Phonemes and levels',steps:[
+ {type:'stage',cap:'Why is the labiodental stop not a phoneme of English, while [p], [b] and [f] are? Because cu[p], cu[b] and cu[f] are different words, and cu[p̪] is not.',
+  say:'Why is the labiodental stop not a phoneme of English, while p, b and f are? Because cup, cub and cuff are different words, and the labiodental cup is not a word at all.',
+  spec:S(R([tl('a','cup','plain',1.2),tl('b','cub','plain',1.2),tl('c','cuff','plain',1.2)],'three words, three phonemes'))},
+ {type:'stage',cap:'A <b>phoneme</b> is a unit of explicit sound contrast. A <b>minimal pair</b>, two words differing in one sound, grants phonemic status to the sounds that differ.',
+  say:'A phoneme is a unit of explicit sound contrast. A minimal pair, two words that differ in one sound, grants phonemic status to the sounds that differ.',
+  spec:S(R([tl('a','cu/p/','stem',1.4)],'against'),R([tl('b','cu/b/','mod',1.4)],'one sound apart'))},
+ {type:'stage',cap:'Each contextual variant of a phoneme is an <b>allophone</b>: [p] and [p̪] are both allophones of /p/.',
+  say:'Each contextual variant of a phoneme is an allophone. So p and the labiodental stop are both allophones of the phoneme p.',
+  spec:S(R([tl('a','/p/','lex',1.2)],'one phoneme'),R([tl('b','[p]','aff',1),tl('c','[p̪]','aff',1)],'two allophones'))},
+ {type:'stage',cap:'Modern usage prefers <b>alternation</b> for the phenomenon, and <b>alternants</b> for the forms involved: cu[p] and cu[p̪] are alternants.',
+  say:'Modern usage prefers the word alternation for the phenomenon, and alternants for the forms involved. So cup with a plain p and cup with a labiodental p are alternants.',
+  spec:S(R([tl('a','cu[p]','plain',1.6),tl('b','~','op',.8),tl('c','cu[p̪]','plain',1.6)],'alternants'))},
+ {type:'stage',cap:'The two levels have names: the lexical or underlying level, where /p/ is stored, and the phonetic or surface level, where [p] and [p̪] appear.',
+  say:'The two levels have names. The lexical, or underlying, level, where the p is stored. And the phonetic, or surface, level, where the plain p and the labiodental p appear.',
+  spec:S(R([tl('a','lexical','stem',1.6),tl('b','phonetic','mod',1.6)],'underlying and surface'))},
+ {type:'stage',cap:'But listing the two levels does not say where each variant occurs. Only a rule can express that distribution, and that is why the rules are needed.',
+  say:'But listing the two levels does not say where each variant occurs. Only a rule can express that distribution, and that is why the rules are needed.',
+  spec:S(R([tl('a','levels','plain',1.4),tl('b','+','op',.8),tl('c','rules','aff',1.4)],'both are needed'))},
+ Kit.quiz({cap:'Two quick checks',qs:[Q24,Q25]})
+]},
+{title:'Phonetics and phonology',steps:[
+ {type:'stage',cap:'Phonetics describes sounds three ways: articulatorily, acoustically and perceptually. It tells you that the p of cupful is labiodental.',
+  say:'Phonetics describes sounds in three ways: articulatorily, in terms of the organs; acoustically, in terms of the air; and perceptually, in terms of what the ear hears. It tells you that the p of cupful is labiodental.',
+  spec:S(R([tl('a','articulatory','stem',1.8),tl('b','acoustic','stem',1.6),tl('c','perceptual','stem',1.8)],'three ways of describing'))},
+ {type:'stage',cap:'Phoneticians call the articulatory cause <b>coarticulation</b>: the overlap of gestures. Phonologists call the same thing assimilation.',
+  say:'Phoneticians call the articulatory cause coarticulation, the overlap of neighbouring gestures. Phonologists call the same thing assimilation.',
+  spec:S(R([tl('a','coarticulation','plain',2.4)],'phonetics'),R([tl('b','assimilation','aff',2)],'phonology'))},
+ {type:'stage',cap:'In terms of the model, phonetics looks after the surface level only. The lexical level and the rules are left over, and they need a discipline of their own: <b>phonology</b>.',
+  say:'In terms of the model, phonetics looks after the surface level only. That leaves the lexical level and the rules, and they need a discipline of their own: phonology.',
+  spec:S(R([tl('a','phonetics','stem',1.6)],'the surface'),R([tl('b','phonology','mod',1.6)],'the lexical level and the rules'))},
+ {type:'stage',cap:'The division of labour pays. Phonetics studies what can be measured; phonology studies what is hypothesized, such as the stored /p/ that nobody can observe.',
+  say:'The division of labour pays off. Phonetics studies what can be measured, and phonology studies what has to be hypothesized, such as the stored p that nobody can observe.',
+  spec:S(R([tl('a','measurable','stem',1.8)],'phonetics'),R([tl('b','hypothesized','mod',1.8)],'phonology'))},
+ {type:'stage',cap:'The rule itself is a hypothesis too: one way of formalizing the facts, not the only possible one. Chapter 19 will offer an alternative to rules and derivations.',
+  say:'The rule itself is a hypothesis as well: one way of formalizing the facts, not the only possible one. Chapter nineteen will offer an alternative to rules and derivations.',
+  spec:S(R([tl('a','rules','plain',1.4),tl('b','…','op',.8),tl('c','constraints','plain',2)],'another way, later'))},
+ Kit.quiz({cap:'Quick check',qs:[Q23]})
+]},
+{title:'Wrap-up',steps:[
+ Kit.summary([
+  'Assimilation: a sound copies a neighbour’s place or voice.',
+  'Each word stores one basic form; rules derive the spoken form.',
+  'A rule has a focus and an environment: p → p̪ / __ f.']),
+ {type:'stage',cap:'One last look at the whole model: lexical representations, rules, and phonetic representations, with phonetics on the surface and phonology on the other two.',
+  say:'One last look at the whole model. Lexical representations, rules, and phonetic representations, with phonetics on the surface level and phonology on the other two.',
+  spec:S(R([tl('a','lexicon','stem',1.4),tl('b','→','op',.8),tl('c','rules','mod',1.2),tl('d','→','op',.8),tl('e','surface','aff',1.4)],'the sound component'))},
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P4,P5,P6]}),
+ Kit.finish({n:2,title:'Introducing Phonology: Assimilation',
+  ids:['c2q1','c2q2','c2q3','c2q4','c2q5','c2q6','c2q7','c2q8','c2q9','c2q10','c2q11','c2q12','c2q13','c2q14','c2q15','c2q16','c2q17','c2q18','c2q19','c2q20','c2q21','c2q22','c2q23','c2q24','c2q25','c2p1','c2p2','c2p3','c2p4','c2p5','c2p6'],next:'../ch03/index.html'})
+]}
+];
+
+Kit.run({n:2,title:'Introducing Phonology: Assimilation',sections:SECTIONS});
+VOICE.attach();
+</script>
+</body>
+</html>

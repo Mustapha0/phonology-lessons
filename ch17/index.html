@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 17 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vbtn{padding:6px 9px;font-size:12px;line-height:1.1;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);
+  font:600 12.5px var(--ui);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:86vw;text-align:center}
+.toast.on{opacity:.95}
+.mx{font:600 12px var(--ui);text-align:center;min-width:26px}
+.mx.hd{color:var(--muted);font-weight:700}
+.lexfig{margin:8px 0 0}
+.lexfig .tb{width:100%}
+.note{font:600 12px var(--ui);color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<script>
+/* ---------------------------------------------------------------------------
+   Narration, part 1: voice choice.
+   The shared lesson.js speaks through the browser's speech synthesis with
+   whatever voice the device happens to default to, which on Android is often a
+   poor low-quality voice. Here we pick the best English voice the device has,
+   in a documented preference order, and let the reader switch between the
+   English voices on offer. Nothing in lesson.js or kit.js is changed: we wrap
+   speechSynthesis.speak so every utterance, wherever it is created, is spoken
+   with the chosen voice at a natural rate and pitch.
+   --------------------------------------------------------------------------- */
+(function(){
+  var synth=window.speechSynthesis;
+  if(!synth)return;
+  var PREF=[
+    /Google UK English Female/i,
+    /Google US English/i,
+    /Google UK English Male/i,
+    /Microsoft (Aria|Jenny|Sonia|Libby|Natasha|Zira|Hazel)/i,
+    /Microsoft (Guy|Ryan|Davis|George|Mark)/i,
+    /Samsung/i,
+    /Natural/i
+  ];
+  var all=[],list=[],cur=null,idx=0,btn=null;
+  function isEN(v){return /^en([-_]|$)/i.test(v.lang||'');}
+  function rank(v){
+    for(var i=0;i<PREF.length;i++)if(PREF[i].test(v.name||''))return i;
+    if(v.localService===false)return PREF.length;      /* network voices sound better */
+    if(/^en[-_]GB/i.test(v.lang))return PREF.length+1;
+    if(/^en[-_]US/i.test(v.lang))return PREF.length+2;
+    return PREF.length+3;
+  }
+  function refresh(){
+    all=synth.getVoices()||[];
+    var en=all.filter(isEN).slice().sort(function(a,b){
+      return rank(a)-rank(b)||String(a.name).localeCompare(String(b.name));
+    });
+    if(!en.length){return;}
+    list=en;
+    var k=cur?en.indexOf(cur):-1;
+    if(k>=0){idx=k;}else{idx=0;cur=en[0];}
+    window.__voice=cur;window.__voiceList=en;
+    paint();
+  }
+  function short(n){
+    n=String(n||'voice');
+    return n.replace(/^(Google|Microsoft|Samsung)\s+/i,'').replace(/\s+(English|United States|United Kingdom)$/i,'')
+            .replace(/\s*\(.*\)$/,'').split(/\s+/).slice(0,2).join(' ');
+  }
+  function paint(){
+    if(!btn)return;
+    btn.textContent='Voice'+(list.length>1?' '+(idx+1)+'/'+list.length:'');
+    btn.title=cur?cur.name+' · '+cur.lang+' · tap to change':'Default device voice';
+    btn.setAttribute('aria-label','Narration voice: '+(cur?cur.name:'device default')+'. Tap to change.');
+  }
+  function toast(msg){
+    var t=document.querySelector('.toast');
+    if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
+    t.textContent=msg;t.classList.add('on');
+    clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},2400);
+  }
+  /* every utterance, from wherever it comes, gets the chosen voice */
+  var realSpeak=synth.speak.bind(synth);
+  synth.speak=function(u){
+    try{
+      if(cur){u.voice=cur;u.lang=cur.lang;}
+      u.pitch=1;
+      if(typeof u.rate==='number')u.rate=Math.min(1.6,Math.max(0.9,u.rate));
+    }catch(e){}
+    return realSpeak(u);
+  };
+  window.__voicePick=function(){
+    if(list.length<2)return;
+    idx=(idx+1)%list.length;cur=list[idx];window.__voice=cur;paint();
+    toast('Voice: '+cur.name);
+    try{synth.cancel();}catch(e){}
+    try{
+      var u=new SpeechSynthesisUtterance('This is the voice for the chapter.');
+      u.voice=cur;u.lang=cur.lang;u.rate=0.98;u.pitch=1;
+      realSpeak(u);
+    }catch(e){}
+  };
+  window.__say=function(text){
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      u.rate=0.95*synthRate();
+      synth.speak(u);
+    }catch(e){}
+  };
+  function synthRate(){try{return Math.min(1.6,Math.max(0.75,Lesson.app?Lesson.app.speed:1));}catch(e){return 1;}}
+  /* The framework's own narration button reads the on-screen caption, which is full
+     of notation. Ours reads the step's spoken text instead, and keeps the same
+     pressed state and speed behaviour. */
+  window.__voiceMount=function(){
+    var head=document.querySelector('.head');
+    if(!head||btn)return;
+    btn=document.createElement('button');
+    btn.className='menu vbtn';btn.type='button';
+    btn.onclick=window.__voicePick;
+    head.appendChild(btn);
+    refresh();paint();
+    var vb=document.querySelector('#voice');
+    if(vb){
+      vb.onclick=function(){
+        var app=Lesson.app;app.narrate=!app.narrate;
+        vb.setAttribute('aria-pressed',app.narrate);
+        try{synth.cancel();}catch(e){}
+        if(!app.narrate)return;
+        var st=(window.__SECTIONS&&window.__SECTIONS[app.sec]&&window.__SECTIONS[app.sec].steps[app.step])||null;
+        var txt=st?(st.say||Lesson.strip(st.cap||'')):'';
+        if(txt)window.__say(txt);
+      };
+    }
+  };
+  if(typeof synth.addEventListener==='function'){synth.addEventListener('voiceschanged',refresh);}
+  refresh();
+  var tries=0,t=setInterval(function(){refresh();if(list.length||++tries>20)clearInterval(t);},250);
+})();
+</script>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget,el}=Lesson;
+
+/* Chapter 17 · Aspects of Lexical Representation: Underspecification, Markedness
+   and Feature Geometry (Roca & Johnson 1999, ch. 17, printed pp. 498-542) */
+
+/* ---------- small helpers ---------- */
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+function vis(o){
+  if(o.table&&o.lines){
+    const n=o.table.rows.length,all=Array.from({length:n},(_,k)=>k);
+    o.lines=o.lines.map(function(l){
+      const d=Object.assign({},l.do||{});
+      if(d.row||d.hlrow||d.offrow||d.hlcell||d.dimcell)d.row=all;
+      return Object.assign({},l,{do:d});
+    });
+  }
+  const v=Kit.vis(o);if(o.say)v.say=o.say;return v;
+}
+function pts(cap,list,say){const v=Kit.pts(cap,list);if(say)v.say=say;return v;}
+function tbl(head,rows,small){
+  const t=el('table','tb kt-tab'+(small===false?'':' sm'));
+  const th=el('thead'),hr=el('tr');head.forEach(h=>hr.append(el('th','',h)));th.append(hr);t.append(th);
+  const b=el('tbody');const trs=rows.map(r=>{const tr=el('tr','kr on');r.forEach(c=>tr.append(el('td','',c)));b.append(tr);return tr;});
+  t.append(b);return {el:t,trs};
+}
+
+/* ---------- the existing figures, kept ---------- */
+const RUS={W:520,H:330,alt:'Voice spreads leftward over a sonorant that has no voice value',
+ nodes:[{id:'c1',x:110,y:240,t:'C',sub:'obstruent',k:'plain',w:120,h:62},{id:'r',x:260,y:240,t:'R',sub:'sonorant',k:'plain',w:120,h:62},{id:'c2',x:410,y:240,t:'C',sub:'obstruent',k:'plain',w:120,h:62},
+  {id:'v',x:410,y:55,t:'[−voice]',k:'cat',w:120,h:46},{id:'d',x:260,y:55,t:'[+voice]',sub:'default',k:'mod',w:120,h:62}],
+ edges:[{id:'a1',a:'v',b:'c2'},{id:'a2',a:'v',b:'c1',arrow:true,style:'new',curve:55,label:'spreads',lx:75,ly:4},{id:'a3',a:'d',b:'r'}]};
+const GEO=Kit.tree({id:'r',t:'Root',k:'cat',kids:[
+  {id:'la',t:'Laryngeal',k:'cat',kids:[{id:'vo',t:'[+voice]'}]},
+  {id:'pl',t:'Place',k:'cat',kids:[{id:'lb',t:'[labial]'},{id:'co',t:'[coronal]'},{id:'do',t:'[dorsal]'}]}]},
+  {W:520,gapY:104,alt:'Feature geometry: root with Laryngeal and Place class nodes'});
+
+/* ---------- interactive: a word's lexical entry and what s-Voicing does ---------- */
+const LEX=[
+ {w:'basin',lex:'s is marked [−voice]',rule:'s-Voicing is blocked',out:'ba[s]in',ok:false,
+  why:'The value is already there, so the rule would have to change structure in a form that is not derived. Strict Cyclicity stops it.'},
+ {w:'raisin',lex:'s has no value for voice',rule:'s-Voicing supplies [+voice]',out:'rai[z]in',ok:true,
+  why:'With nothing in the lexicon to change, the rule builds structure instead, and Strict Cyclicity allows building anywhere.'},
+ {w:'Caucasian',lex:'s has no value; the suffix makes the environment derived',rule:'s-Voicing applies cyclically',out:'Cauca[z]ian',ok:true,
+  why:'The vowel that triggers the rule is created by the suffix -ian, so the environment is derived in that cycle.'},
+ {w:'mousy',lex:'s has no value, and -y is a non-cyclic suffix',rule:'s-Voicing cannot reach it',out:'mou[s]y',ok:false,
+  why:'A cyclic rule does not apply inside a domain made by a non-cyclic suffix, so the s stays voiceless.'}
+];
+function lexLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig'),out=el('p','res');
+  box.append(el('p','gl','Words from the chapter: tap one'),chips,fig,out);
+  let cur=null;
+  LEX.forEach((x,i)=>{const b=el('button','chip',x.w);
+    b.onclick=()=>{cur=x;[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');draw();};
+    chips.append(b);});
+  function draw(){
+    fig.innerHTML='';
+    const rows=[['Lexicon',cur.lex],['The rule',cur.rule],['Surface',cur.out]];
+    const f=tbl(['Stage','What happens'],rows);
+    if(cur.ok)f.trs[2].classList.add('on');
+    fig.append(f.el);
+    out.className='res';
+    out.innerHTML=(cur.ok?'<b>'+cur.out+'</b>. ':'<b>'+cur.out+'</b>. ')+cur.why;
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- interactive: the four vowel tables of radical underspecification ---------- */
+const VOW=['i','e','a','o','u'];
+const MATS=[
+ {name:'Full specification',note:'Every value of every feature, as in the book\'s table (20). Five features, five vowels, twenty-five values.',
+  rows:[['High','+','−','−','−','+'],['Low','−','−','+','−','−'],['Back','−','−','+','+','+'],['Round','−','−','−','+','+'],['ATR','+','+','−','+','+']]},
+ {name:'After markedness',note:'Table (21): the universal statements in (19) make many values predictable, so the lexicon can leave them out and a default rule fills them in.',
+  rows:[['High','+','−','','','+'],['Low','','−','+','−',''],['Back','−','−','','+','+'],['Round','','','','',''],['ATR','','','','','']]},
+ {name:'Strip the whole /i/ column',note:'Table (23): radical economy takes every value out of one vowel, here /i/, on the grounds that each was redundant for it.',
+  rows:[['High','','−','','−','+'],['Low','','−','+','−',''],['Back','','−','','+','+'],['Round','','','','',''],['ATR','','','','','']]},
+ {name:'Redundancy-free',note:'Table (24): if a value is redundant for /i/ it is redundant everywhere, so it goes from every column. The vowels stay distinct because each pair differs in at least one remaining feature.',
+  rows:[['High','','−','','−',''],['Low','','','+','',''],['Back','','','','+','+'],['Round','','','','',''],['ATR','','','','','']]}
+];
+function matrixLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig'),out=el('p','note');
+  box.append(el('p','gl','The lexicon gets smaller, one step at a time'),chips,fig,out);
+  MATS.forEach((m,i)=>{const b=el('button','chip',m.name);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw(i);};
+    chips.append(b);});
+  function draw(i){
+    const m=MATS[i];fig.innerHTML='';
+    const f=tbl(['',...VOW],m.rows);
+    f.el.querySelectorAll('tbody td').forEach(td=>{td.classList.add('mx');if(!td.textContent)td.textContent='·';});
+    f.el.querySelectorAll('tbody tr').forEach(tr=>tr.children[0].classList.add('hd'));
+    fig.append(f.el);out.innerHTML=m.note;
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- questions (the four original IDs keep their wording) ---------- */
+const Q1={id:'c17q1',q:'Why does raisin have [z] but basin has [s]?',
+ o:['Raisin is the longer word','Raisin\'s s has no voice value, so s-Voicing fills it in; basin\'s is marked [−voice]','Basin is spelled with an s only'],a:1,
+ why:'Filling in a missing value is structure-building and may apply in underived words; changing a marked [−voice] would break Strict Cyclicity.',
+ no:['Length of the word is irrelevant.','','Spelling is never the criterion in phonology.']};
+const Q2={id:'c17q2',q:'Why are Russian sonorants transparent to voice assimilation?',
+ o:['They are deleted before obstruents','They are always voiceless','They have no lexical voice value, so the spread crosses nothing'],a:2,
+ why:'Because sonorants are unspecified for voice, no association lines cross; a default rule then makes them [+voice].',
+ no:['Sonorants are not deleted; they surface.','Sonorants are normally voiced, not voiceless.','']};
+const Q3={id:'c17q3',q:'What is a class node such as Place?',
+ o:['A distinctive feature','A label for features that behave as a group','A kind of segment'],a:1,
+ why:'Class nodes such as Place and Laryngeal group features that spread together; they are not features themselves, so the book writes them without brackets.',
+ no:['Class nodes do not correspond to features; that is why they carry no brackets.','','Segments are the root; class nodes sit below it as groupings.']};
+const P1={id:'c17p1',q:'What does the Russian default rule do?',
+ o:['Gives sonorants [+voice]','Gives obstruents [+voice]','Gives sonorants [−voice]'],a:0,
+ why:'The rule fills in [+voice] on sonorants, which is why sonorants can be unspecified underlyingly.',
+ no:['','Obstruents contrast in voice, so they are specified lexically.','Sonorants are normally voiced; [−voice] would be marked.']};
+const P2={id:'c17p2',q:'What does Contrast-Restricted Underspecification leave unspecified?',
+ o:['Every feature','Only features of vowels','Values that are not contrastive in the environment'],a:2,
+ why:'Only values that implement a lexical contrast are specified; predictable values are filled in by default rules.',
+ no:['That would be maximal, not contrast-restricted, underspecification.','It is not limited to vowels.','']};
+
+const Q4={id:'c17q4',q:'What makes an environment "derived" for the Principle of Strict Cyclicity?',
+ o:['It contains a long vowel','It results from a morphological process, or in some cases from a phonological change','It sits at the edge of the word'],a:1,
+ why:'Strict Cyclicity lets a structure-changing cyclic rule act only where the environment came about in that cycle, normally through affixation.',
+ no:['Length is part of the environment for s-Voicing, but it is not what makes the environment derived.','','Being peripheral matters for extrametricality, not for cyclicity.']};
+const Q5={id:'c17q5',q:'Which forms show that s-Voicing is cyclic rather than merely regular?',
+ o:['Words made with non-cyclic suffixes never voice the s, even when the environment is met','Words with cyclic suffixes do voice it','Words with long vowels voice it'],a:0,
+ why:'Mousy, pricy, icy, juicy and saucy keep [s] before -y and -ish, suffixes the book treats as non-cyclic, so a cyclic rule cannot reach them.',
+ no:['','That is consistent with cyclicity but does not test it: the environment is derived there anyway.','Length is part of the environment, not evidence about the block.']};
+const Q6={id:'c17q6',q:'What does the Sonorant Voicing Default rule do?',
+ o:['It supplies [+voice] to a sonorant that has no value for voice','It devoices sonorants next to obstruents','It makes sonorants syllabic'],a:0,
+ why:'The rule takes an empty matrix and fills in [+voice], so it builds structure rather than changing it.',
+ no:['','That would contradict the universal tendency the default expresses.','Syllabicity is decided by sonority sequencing, not by this rule.']};
+const Q7={id:'c17q7',q:'Why is *[+high, +low] treated as inviolable while *[+nasal] is not?',
+ o:['Because high and low are physically incompatible, while nasals are merely disfavoured','Because no language has nasals','Because high vowels are rarer'],a:0,
+ why:'The book says only two of its markedness statements rest on sheer physics; the rest are preferences languages respect to different degrees.',
+ no:['','Most languages have nasals, which is exactly why the ban is violable.','Rarity follows from markedness; it is not the ground for it.']};
+const Q8={id:'c17q8',q:'What does Radical Underspecification do with the maximally underspecified segment?',
+ o:['It removes every feature value from it, and the same values from every other segment in the class','It removes one feature from every segment','It adds a diacritic to it'],a:0,
+ why:'If a value is redundant for that segment, the argument goes, it is redundant everywhere; the segments stay distinct because each pair differs in at least one remaining feature.',
+ no:['','That is not radical: the whole column is stripped.','No diacritics are involved.']};
+const Q9={id:'c17q9',q:'Why does the Gooniyandi pattern defeat Radical Underspecification?',
+ o:['Because both values of [anterior] must be specified word-medially, so neither value is lexically empty','Because Gooniyandi has no coronal consonants','Because the language has no assimilation'],a:0,
+ why:'Word-initial coronals vary freely, which shows they are unspecified, but word-medial coronals transmit their [anterior] value, which shows they are specified.',
+ no:['','It has both anterior and non-anterior coronals.','It has coronal assimilation, and that is exactly the evidence.']};
+const Q10={id:'c17q10',q:'What does the Redundancy Rule Ordering Constraint require?',
+ o:['That a redundancy rule apply immediately before the first ordinary rule that refers to its output','That redundancy rules apply last of all','That redundancy rules apply only in derived environments'],a:0,
+ why:'Radical Underspecification needs this to keep feature binarity where a structure-changing rule applies; the Russian default rule and Voice Assimilation are the test case.',
+ no:['','They come before, not after.','That is Strict Cyclicity, a different principle.']};
+const Q11={id:'c17q11',q:'What does Contrast-restricted Underspecification leave out of the lexicon?',
+ o:['Values that are predictable from the pattern of neutralization','Every value redundant for the maximally underspecified segment','Only values of place features'],a:0,
+ why:'It keeps both values wherever they implement a lexical contrast, as with voice in Russian obstruents, and leaves out the rest.',
+ no:['','That is the radical programme.','It is not limited to place.']};
+const Q12={id:'c17q12',q:'Why do class nodes such as Laryngeal and Place carry no square brackets?',
+ o:['Because they are not features: they label groups of features that behave alike','Because they are features of a special kind','Because they are optional'],a:0,
+ why:'The book writes them without brackets to show they have no individual phonetic reference; they name classes of features.',
+ no:['','They are not features at all.','They are not optional decorations; they group features.']};
+const Q13={id:'c17q13',q:'What is the claim behind putting [+consonantal] and [+sonorant] at the root?',
+ o:['That they never spread on their own: when they spread, they drag the rest of the features with them','That they are the rarest features','That they are always binary'],a:0,
+ why:'Total assimilation, as in in-legal becoming illegal, moves the whole set; the root features are never autonomous.',
+ no:['','They are the most fundamental features, not the rarest.','Binarity is a separate question.']};
+const Q14={id:'c17q14',q:'Why does the book consider a geometry in which vowels and consonants share place features?',
+ o:['Because it lets the place of a vowel be seen as the source of the place of a preceding consonant, as in impress and impression','Because it is simpler to draw','Because vowels have no place features of their own'],a:0,
+ why:'In the older tree a front high vowel is [dorsal] and a palatal is [coronal], so palatalization could not be expressed as assimilation; sharing C-place and V-place fixes that.',
+ no:['','Simplicity of drawing is not an argument.','Vowels do have place, but under V-place rather than C-place.']};
+const Q15={id:'c17q15',q:'What does the Khalkha Mongolian pattern show about [round]?',
+ o:['That it may be monovalent: /i/ must have no [labial] node to be transparent to rounding harmony','That rounding is not a feature','That /i/ is [+round]'],a:0,
+ why:'High round vowels block the spread while /i/ does not, so /i/ cannot carry [labial, −round]; making [round] privative removes the contradiction.',
+ no:['','Rounding is a feature; the question is its valency.','If /i/ were [+round] it would itself be a rounding vowel.']};
+const Q16={id:'c17q16',q:'What is the difference between a redundancy rule and an ordinary rule in the book\'s formulation?',
+ o:['A redundancy rule can only fill a gap; an ordinary rule changes a value that is already there','A redundancy rule is optional','A redundancy rule applies only to vowels'],a:0,
+ why:'That is why the default is written with an empty matrix: the input has no value at all, so the rule builds rather than changes.',
+ no:['','Both apply whenever their environment is met.','Redundancy rules apply to every class of segment.']};
+const P3={id:'c17p3',q:'Which rule fills in a value that the lexicon leaves blank?',
+ o:['The Sonorant Voicing Default','Velar Softening','Vowel Shift'],a:0,
+ why:'The default takes an empty matrix and supplies [+voice]; the others change values that are already there.',
+ no:['','Velar Softening turns an existing stop into a fricative.','Vowel Shift changes an existing vowel quality.']};
+const P4={id:'c17p4',q:'In Russian, why can obstruents not be left unspecified for voice while sonorants can?',
+ o:['Because voice is contrastive in obstruents but not in sonorants','Because obstruents are more frequent','Because sonorants are always voiceless'],a:0,
+ why:'Contrast-restricted underspecification leaves out only non-contrastive values, and that is exactly the difference between the two classes.',
+ no:['','Frequency is not the criterion.','Sonorants are normally voiced, which is why their voice is predictable.']};
+const P5={id:'c17p5',q:'What is a complement rule?',
+ o:['A rule that supplies a feature value missing from the maximally underspecified segment','A rule that deletes a feature','A rule that reverses another rule'],a:0,
+ why:'Each value stripped from the maximally underspecified segment gives rise to one, so the surface representation ends up fully specified.',
+ no:['','Nothing is deleted from the surface representation.','No rule is reversed.']};
+
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 17 · Aspects of Lexical Representation</b> In <i>Caucasus</i> the s is voiceless…',
+   'Chapter 17, Aspects of Lexical Representation. In the word Caucasus the s is voiceless.',
+   S(R([tl('a','Cauca','stem',1.6),tl('b','s','stem',1),tl('c','us','stem',1.2)],'Caucasus: [s]'))),
+ st('…but in <i>Caucasian</i> it is voiced, [z]. Between vowels, a rule voices s.',
+   'But in the related word Caucasian the same s is voiced. Between vowels, a rule of the language voices s.',
+   S(R([tl('a','Cauca','stem',1.6),tl('b','z','mod',1),tl('c','ian','aff',1.2)],'Caucasian: [z]'))),
+ st('Many words of the same shape keep a voiceless s, so the rule is not simply applying everywhere. The lexicon must be recording something different about them.',
+   'Many words of the same shape keep a voiceless s, so the rule is not simply applying everywhere. Something in the lexicon must be recording a difference between them.',
+   S(R([tl('a','basin','bad',1.4),tl('b','vs','op',0.6),tl('c','raisin','ok',1.6)],'same shape, different result'))),
+ st('This chapter is about what the lexicon records: which feature values are stored, which are left blank, and how the blanks are filled in on the way to the surface.',
+   'This chapter is about what the lexicon records: which feature values are stored, which are left blank, and how the blanks get filled in on the way to the surface.',
+   S(R([tl('a','lexicon','stem',1.8),tl('b','→','op',0.6),tl('c','rules','mod',1.4),tl('d','→','op',0.6),tl('e','surface','stem',1.6)],'stored form to spoken form')))
+]},
+{title:'Strict cyclicity',steps:[
+ st('The rule needs a long vowel or diphthong before the s and a vowel after it. Short vowels do not trigger it, and a following consonant blocks it.',
+   'The rule needs a long vowel or a diphthong before the s, and a vowel after it. A short vowel does not trigger it, and a following consonant blocks it.',
+   S(R([tl('a','V: s V','ok',2.2)],'voices: miser, Moses, music'),R([tl('b','V s V','bad',2.2)],'does not: assembly, pussy'),R([tl('c','V: s C','bad',2.2)],'does not: wastrel, pastry'))),
+ vis({cap:'The three environments of s-Voicing',
+   say:'Three environments. After a long vowel or diphthong and before a vowel, s voices, as in miser, magnesium, Moses and music. After a short vowel and before a vowel it stays voiceless, as in assembly, misogyny, pussy and philosophy. Before a consonant it also stays voiceless, as in wastrel, pastry, maestro and Easter.',
+   table:{small:true,head:['Environment','Examples','Voices?'],rows:[
+    ['long vowel or diphthong before, vowel after','miser, magnesium, Moses, music','yes'],
+    ['short vowel before, vowel after','assembly, misogyny, pussy, philosophy','no'],
+    ['short vowel before, consonant after','wastrel, pastry, maestro, Easter','no']]},
+   lines:[
+    {t:'s-Voicing: s becomes voiced between vowels, after a long vowel or diphthong.',do:{}},
+    {t:'These forms voice the s.',do:{row:[0],hlrow:[0]}},
+    {t:'These keep it voiceless although a vowel follows.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'And here a consonant follows, so the rule cannot apply.',do:{row:[2],offrow:[1],hlrow:[2]}}]}),
+ st('Now the exceptions: basin, mason, isolate, Isocrates, isosceles, rhesus, Croesus, lucid, Lucy, license, recent, recess, decent. Every one of them meets the environment and none of them voices.',
+   'Now the exceptions. Basin, mason, isolate, Isocrates, isosceles, rhesus, Croesus, lucid, Lucy, license, recent, recess and decent all meet the environment, and none of them voices the s.',
+   S(R([tl('a','basin, mason, isolate','bad',3.4),tl('b','rhesus, Croesus, lucid','bad',3.4)],'the s stays voiceless'),R([tl('c','Lucy, license, recent, recess, decent','bad',5.2)],''))),
+ st('Look at where the s sits. In the voicing forms it is the last segment of a morpheme, with the vowel supplied by the next morpheme. In the exceptions it is inside a single morpheme.',
+   'Look at where the s sits. In the forms that voice, the s ends a morpheme and the following vowel comes from the next morpheme. In the exceptions the s is inside one morpheme.',
+   S(R([tl('a','Cauca|s|ian','ok',2.6)],'s at a morpheme boundary'),R([tl('b','ba|sin|','bad',2.2)],'s inside one morpheme'))),
+ st('That distribution is the clue. A structure-changing cyclic rule applies only in an environment derived in that cycle: this is the Principle of Strict Cyclicity, met in chapter 15.',
+   'That distribution is the clue. A cyclic rule that changes structure applies only where its environment was derived in that cycle. That is the Principle of Strict Cyclicity, which the book introduced in chapter 15.',
+   S(R([tl('a','Strict Cyclicity:','stem',3.4)],'change only where the environment is derived'),R([tl('b','ba|sin|: not derived, so blocked','bad',4.2)],''))),
+ st('The other test is affixation. Mousy, pricy, icy, juicy and saucy keep the s before -y; placing, splicing, voicing, sprucing and piecing keep it before -ing. The -ish forms behave the same way.',
+   'The other test is affixation. Mousy, pricy, icy, juicy and saucy keep the s before the suffix y, and placing, splicing, voicing, sprucing and piecing keep it before ing. The forms in ish behave the same way.',
+   S(R([tl('a','mousy, pricy, icy','bad',2.8),tl('b','juicy, saucy, nicish','bad',3)],'non-cyclic suffixes: the rule cannot reach the s'))),
+ st('Those suffixes are the ones chapter 16 treats as non-cyclic, and a cyclic rule may not apply inside a domain they create. So the failures are not accidents: they are what cyclicity predicts.',
+   'Those suffixes are the ones chapter 16 treats as non-cyclic, and a cyclic rule may not apply inside a domain they create. So the failures are not accidents: they are exactly what cyclicity predicts.',
+   S(R([tl('a','cyclic rule','mod',2),tl('b','×','bad',0.6),tl('c','non-cyclic domain','stem',2.8)],'the rule stops at the boundary'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q1,Q5]})
+]},
+{title:'Lexical underspecification',steps:[
+ vis({cap:'The forms that break the pattern',
+   say:'These are the awkward forms: raisin, reason, season, Eisenhower, poison, Susan, laser, quasar, Jesus, daisy, Joseph and aphasia. In every one the s is inside a single morpheme, and yet it voices.',
+   table:{small:true,head:['Word','Word','Word'],rows:[
+    ['raisin','reason','season'],['Eisenhower','poison','Susan'],['laser','quasar','Jesus'],['daisy','Joseph','aphasia']]},
+   lines:[
+    {t:'Every s here is morpheme-internal, and every one voices.',do:{row:[0],hlrow:[0]}},
+    {t:'Strict Cyclicity should have blocked the rule in all of them.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'So either the rule is not cyclic, or these words are not what they seem.',do:{row:[2,3],offrow:[1],hlrow:[2,3]}}]}),
+ st('The book takes the second way out. Suppose the s of raisin carries no lexical value for voice at all, while the s of basin is marked voiceless.',
+   'The book takes the second way out. Suppose the s of raisin carries no lexical value for voice at all, while the s of basin is marked voiceless.',
+   S(R([tl('a','raisin: s = [ ]','ok',2.8)],'nothing to change'),R([tl('b','basin: s = [−voice]','bad',3)],'a value that would have to change'))),
+ st('That difference does the work. Applying the rule to a blank creates structure, which Strict Cyclicity permits anywhere. Applying it to a marked value would change structure in an underived form, which Strict Cyclicity forbids.',
+   'That difference does the work. Applying the rule to a blank creates structure, and creating structure is allowed anywhere. Applying it to a marked value would change structure in a form that is not derived, and that is what Strict Cyclicity forbids.',
+   S(R([tl('a','create','ok',1.6),tl('b','vs','op',0.7),tl('c','change','bad',1.8)],'only changing is restricted'))),
+ vis({cap:'Basin and raisin side by side',
+   say:'Here are the two words from the lexicon to the surface. Basin has the value minus voice in the lexicon, so the rule is blocked and the s stays voiceless. Raisin has no value, so the rule supplies one and the s surfaces voiced.',
+   table:{head:['','basin','raisin'],rows:[
+    ['Lexicon','[−voice]','[ ]'],
+    ['s-Voicing','blocked by Strict Cyclicity','applies: fills the gap'],
+    ['Surface','ba[s]in','rai[z]in']]},
+   lines:[
+    {t:'Basin carries a value, so the rule would have to change it.',do:{hlcell:[[0,1]]}},
+    {t:'Strict Cyclicity blocks that, and the s stays voiceless.',do:{hlcell:[[1,1]],dimcell:[[1,2]]}},
+    {t:'Raisin carries nothing, so the rule builds the value.',do:{hlcell:[[1,2]],dimcell:[[1,1]]}},
+    {t:'The two surfaces follow from one rule and two lexical entries.',do:{hlrow:[2]}}]}),
+ {type:'widget',cap:'<span class="kt">Try it: four words, one rule</span>',
+  say:'Tap a word to see what its lexical entry contains, what the rule does with it, and what surfaces.',
+  build:lexLab},
+ st('The gain is economy. One rule explains both the alternation between Caucasus and Caucasian and the numerical skew: many more morpheme-internal s\'s keep their voice than lose it, because the voiceless ones are the marked entries.',
+   'The gain is economy. One rule explains both the alternation between Caucasus and Caucasian and the imbalance between the two sets: many more morpheme-internal s sounds voice than stay voiceless, because the voiceless ones are the marked entries.',
+   S(R([tl('a','one rule','mod',1.8)],'alternation and frequency skew'),R([tl('b','few marked entries','stem',3.2)],'the exceptions'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q4,Q16]})
+]},
+{title:'Russian transparency',steps:[
+ st('Russian obstruent clusters agree in voice, whether the cluster is inside a word or straddles two words: gorod becomes gorotka, and ot ozera becomes od banka.',
+   'In Russian, neighbouring obstruents agree in voice, whether the cluster is inside a word or straddles two words. Gorod becomes gorotka, and ot ozera becomes od banka.',
+   S(R([tl('a','gorod','stem',1.4),tl('b','→','op',0.7),tl('c','gorotka','mod',1.8)],'devoicing before a voiceless stop'),R([tl('d','ot ozera','stem',1.8),tl('e','→','op',0.7),tl('f','od banka','mod',1.8)],'voicing before a voiced stop'))),
+ vis({cap:'Russian voice assimilation',say:'Russian obstruent clusters agree in voice. Voice spreads leftward from the right obstruent. The sonorant in the middle has no voice value, so nothing is crossed. Later a default rule gives the sonorant plus voice.',
+   graph:RUS,
+   lines:[
+    {t:'Russian obstruent clusters agree in voice.',do:{show:['c1','r','c2']}},
+    {t:'Voice spreads leftward from the right obstruent.',do:{show:['v'],edge:['a1'],hl:['v']}},
+    {t:'The sonorant has no voice value, so nothing is crossed.',do:{edge:['a2'],off:['v'],hl:['r']}},
+    {t:'Later a default rule gives the sonorant [+voice].',do:{show:['d'],edge:['a3'],off:['r']}}]}),
+ st('Sonorants do not take part. They do not trigger the assimilation (pesna, tri, ot nravov), they do not undergo it (on pojet, Mtsensk, mstitel\'nost\'), and they do not block it (ot mgli becomes od mgli).',
+   'Sonorants take no part in it. They do not trigger the assimilation, as in pesna, tri and ot nravov. They do not undergo it, as in on pojet, Mtsensk and mstitelnost. And they do not block it: ot mgli becomes od mgli.',
+   S(R([tl('a','trigger','bad',1.8),tl('b','undergo','bad',1.8),tl('c','block','bad',1.4)],'sonorants do none of the three'))),
+ st('Blocking is the interesting one. If a sonorant were [+voice], the spreading line from the right obstruent would have to cross the sonorant\'s own line, and No-Crossing forbids that.',
+   'Blocking is the interesting one. If a sonorant carried plus voice, the spreading line from the right obstruent would have to cross the sonorant\'s own line, and the No-Crossing constraint forbids that.',
+   S(R([tl('a','[+voice]','bad',1.4),tl('b','×','bad',0.6),tl('c','crossing lines','bad',2.4)],'what a specified sonorant would force'))),
+ st('Devoicing the sonorant first would avoid the crossing, but it would produce a voiceless sonorant, against the universal tendency for sonorants to be voiced. So the book leaves sonorants without a voice value in the lexicon.',
+   'Devoicing the sonorant first would avoid the crossing, but it would give a voiceless sonorant, against the universal tendency for sonorants to be voiced. So the book leaves sonorants with no voice value in the lexicon.',
+   S(R([tl('a','sonorant = [ ]','ok',2.6)],'unspecified, so transparent'))),
+ vis({cap:'The representation that makes transparency automatic',
+   say:'With the sonorant unspecified, the voice feature of the right obstruent reaches the left obstruent without crossing anything, and the sonorant is not there as far as voice is concerned.',
+   table:{head:['','i / z /','Mtsenska'],rows:[
+    ['obstruent','[+voice] → spreads',''],
+    ['sonorant','[ ] no value','transparent'],
+    ['obstruent','[−voice]','receives the spread'],
+    ['surface','i[s]','Mtsenska']]},
+   lines:[
+    {t:'The sonorant has no line for voice, so nothing can be crossed.',do:{hlrow:[1]}},
+    {t:'The spread goes straight through it to the obstruent on the left.',do:{hlrow:[2]}},
+    {t:'And the sonorant surfaces voiced all the same, by default.',do:{hlrow:[3]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q2,Q6]})
+]},
+{title:'Markedness and defaults',steps:[
+ st('That default is a separate rule. Chapter 14 gave default tones to toneless vowels in Shona and Tiv; here a default rule supplies voice to sonorants.',
+   'That default is a separate rule. Chapter 14 gave default tones to toneless vowels in Shona and Tiv; here a default rule supplies voice to sonorants.',
+   S(R([tl('a','[ ]','plain',0.8),tl('b','→','op',0.7),tl('c','[+voice]','ok',1.6)],'/ [+sonorant]  the Sonorant Voicing Default'))),
+ st('The rule is written with an empty matrix on the left, which keeps it visibly apart from rules that change an existing value. It builds structure; it never alters it.',
+   'The rule is written with an empty matrix on the left. That keeps it visibly apart from rules that change an existing value: it builds structure, and never alters it.',
+   S(R([tl('a','[ ] → [+voice]','ok',3)],'a redundancy rule, not a change'))),
+ st('Where does such a rule come from? From markedness. Some feature combinations are less natural than others, and the unnatural ones are the ones languages avoid.',
+   'Where does such a rule come from? From markedness. Some feature combinations are less natural than others, and the unnatural ones are the ones languages tend to avoid.',
+   S(R([tl('a','natural','ok',1.8),tl('b','vs','op',0.7),tl('c','marked','bad',1.8)],'the ranking behind the defaults'))),
+ vis({cap:'Some markedness statements (19)',
+   say:'A selection of the book\'s markedness statements. Vowels cannot be high and low at once, or non-high and non-low at once, or low and front, or low and round. Consonants cannot be dorsal, or labial, or non-anterior, or lateral, or round. And segments cannot be nasal and obstruent.',
+   table:{small:true,head:['Statement','In words'],rows:[
+    ['*[+high, +low]','vowels cannot be high and low at once'],
+    ['*[−high, −low]','vowels cannot be non-high and non-low at once'],
+    ['*[+low, −back]','vowels cannot be low and front'],
+    ['*[+low, +round]','vowels cannot be low and round'],
+    ['*[+nasal, −sonorant]','nasals cannot be obstruents'],
+    ['*[+sonorant, −voice]','sonorancy and voice cannot disagree'],
+    ['*[dorsal]','consonants cannot be dorsal'],
+    ['*[+lateral]','consonants cannot be lateral']]},
+   lines:[
+    {t:'Each statement is a prohibition on a feature or a combination.',do:{row:[0],hlrow:[0]}},
+    {t:'Most are relative: they say what is preferred, not what is impossible.',do:{row:[1,2],offrow:[0],hlrow:[1,2]}},
+    {t:'Only two are inviolable, because they rest on physics.',do:{row:[3],offrow:[1,2],hlrow:[3]}},
+    {t:'The one about sonorancy and voice is what drives the default rule.',do:{row:[5],offrow:[3],hlrow:[5]}}]}),
+ st('So *[+sonorant, −voice] yields the implication: if a segment is a sonorant, then it is voiced. Each constraint gives implications of this shape, the way "not both day and night" gives "if it is day, it is not night".',
+   'So the ban on sonorant and voiceless together yields an implication: if a segment is a sonorant, then it is voiced. Every constraint gives implications of this shape, the way not both day and night gives: if it is day, it is not night.',
+   S(R([tl('a','*[+son, −voice]','bad',3)],'the constraint'),R([tl('b','+sonorant → +voice','ok',3.2)],'the implication, and the default rule'))),
+ st('The same logic ranks sounds. [a] is the most unmarked vowel, which is why it is the first vowel children produce and the commonest in inventories; [p] and [t] are the unmarked consonants, hence papa and tata the world over.',
+   'The same logic ranks sounds. The vowel a is the most unmarked, which is why it is the first vowel children produce and the commonest in the world\'s inventories. P and t are the unmarked consonants, which is why papa and tata turn up in child language everywhere.',
+   S(R([tl('a','[a]','ok',1.2),tl('b','[p] [t]','ok',1.6)],'the unmarked core'),R([tl('c','everything else','bad',2.6)],'learned later, and marked'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q7,P3]})
+]},
+{title:'Radical underspecification',steps:[
+ st('Take economy seriously and the lexicon should carry as little as possible. Radical Underspecification takes it to the limit, while keeping every lexical entry distinct.',
+   'Take economy seriously, and the lexicon should carry as little as possible. Radical Underspecification takes that to the limit, while keeping every lexical entry distinct.',
+   S(R([tl('a','fewest values','ok',2.4),tl('b','+','op',0.7),tl('c','distinct entries','stem',2.6)],'the two demands'))),
+ st('Start from a five-vowel system, the commonest in the world: i, e, a, o, u. Written out in full it needs five features and twenty-five values.',
+   'Start from a five-vowel system, the commonest in the world: i, e, a, o, u. Written out in full it needs five features and twenty-five values.',
+   S(R([tl('a','i e a o u','stem',2.6)],'five vowels'),R([tl('b','high, low, back, round, ATR','mod',5)],'five features'))),
+ {type:'widget',cap:'<span class="kt">Watch the lexicon shrink</span>',
+  say:'Tap through the four tables to watch the lexicon shrink: full specification, then after markedness, then with the whole i column stripped, then with every redundant value removed.',
+  build:matrixLab},
+ st('Markedness prunes first: the statements of (19) make many values predictable, so a default rule can supply them and the lexicon can leave them out. That is table (21).',
+   'Markedness prunes first. The statements we just met make many values predictable, so a default rule can supply them and the lexicon can leave them out. That is the second table.',
+   S(R([tl('a','table (21)','mod',2.2)],'values that markedness makes predictable')  )),
+ st('Then the radical step: take every value out of one vowel, say i. If those values were redundant for i, the argument runs, they are redundant everywhere, so they go from every column. That is table (24).',
+   'Then the radical step: take every value out of one vowel, say i. If those values were redundant for i, the argument runs, they are redundant everywhere, so they go from every column. That is the last table.',
+   S(R([tl('a','i','bad',1),tl('b','e a o u','stem',2.4)],'one column emptied, the rest follow'))),
+ st('Nothing is lost, because every pair of vowels still differs in at least one remaining feature. The surface is filled in by complement rules: one for each value missing from the empty vowel.',
+   'Nothing is lost, because every pair of vowels still differs in at least one remaining feature. The surface is then filled in by complement rules: one for each value missing from the empty vowel.',
+   S(R([tl('a','[ ] → [+high]','plain',2.2),tl('b','[ ] → [−low]','plain',2.2)],'complement rules (25)'),R([tl('c','[ ] → [−back]','plain',2.2),tl('d','[ ] → [−round]','plain',2.4)],''))),
+ st('Which vowel gets emptied is not free choice. In many languages one segment of each class behaves asymmetrically: it is the epenthetic vowel, or it is transparent to harmony. In a system like this one, that is i.',
+   'Which vowel gets emptied is not free choice. In many languages one segment of each class behaves asymmetrically: it is the epenthetic vowel, or it is transparent to harmony. In a system like this one, that is i.',
+   S(R([tl('a','epenthetic','ok',1.8),tl('b','transparent','ok',1.8)],'the asymmetric segment'),R([tl('c','= the empty one','mod',2.4)],''))),
+ st('Among consonants the same role falls to coronals, which is why the book\'s markedness statements single them out as the unmarked place.',
+   'Among consonants the same role falls to coronals, which is why the book\'s markedness statements single them out as the unmarked place of articulation.',
+   S(R([tl('a','coronal','ok',1.6),tl('b','labial','bad',1.6),tl('c','dorsal','bad',1.6)],'unmarked to marked'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q8,P5]})
+]},
+{title:'Problems for radical underspecification',steps:[
+ st('The theory makes a strong prediction: in every class, one value of each feature is lexically empty. Gooniyandi, an Australian language, contradicts it.',
+   'The theory makes a strong prediction: in every class, one value of each feature is lexically empty. Gooniyandi, an Australian language, contradicts it.',
+   S(R([tl('a','prediction:','stem',2.4),tl('b','one value empty','bad',3)],'in every class, for every feature'))),
+ vis({cap:'Gooniyandi coronals',
+   say:'Word-initial coronals vary freely between the anterior and the non-anterior pronunciation: duwu or its retroflex counterpart, for cave; langija or its retroflex counterpart, for midday. But when another coronal follows in the same word, the variation stops: diripindi, he entered, never becomes the retroflex-initial form.',
+   table:{small:true,head:['Word','Meaning','Behaviour'],rows:[
+    ['duwu ~ ḍuwu','cave','free variation word-initially'],
+    ['langija ~ ḷangija','midday','free variation word-initially'],
+    ['diripindi (*ḍiripindi)','he entered','no variation: a coronal follows'],
+    ['dili (*ḍili)','flame, light','no variation: a coronal follows']]},
+   lines:[
+    {t:'Word-initially the value for anterior is simply not there.',do:{row:[0,1],hlrow:[0,1]}},
+    {t:'That is why the two pronunciations are both possible.',do:{}},
+    {t:'A following coronal supplies its own value, by assimilation.',do:{row:[2,3],offrow:[0,1],hlrow:[2,3]}},
+    {t:'So word-medial coronals must be specified, and the radical prediction fails.',do:{offrow:[2,3]}}]}),
+ st('The conclusion is unavoidable. Word-initial coronals are unspecified for [anterior], word-medial ones are specified. Both values are therefore lexically present, which is exactly what radical economy forbids.',
+   'The conclusion is unavoidable. Word-initial coronals are unspecified for the feature anterior, and word-medial ones are specified. Both values are therefore present in the lexicon, which is exactly what radical economy forbids.',
+   S(R([tl('a','word-initial: [ ]','ok',2.6)],'unspecified'),R([tl('b','word-medial: [+ant] / [−ant]','bad',4.2)],'specified, both values'))),
+ st('There is a second problem, and it is about ordering. The Russian default rule has to apply after Voice Assimilation, or the sonorant would block the spread.',
+   'There is a second problem, and it is about ordering. The Russian default rule has to apply after Voice Assimilation, or the sonorant would block the spread.',
+   S(R([tl('a','Voice Assimilation','mod',2.4),tl('b','then','op',0.7),tl('c','the default','mod',1.8)],'the order the analysis needs'))),
+ st('But the Redundancy Rule Ordering Constraint says a redundancy rule applies immediately before the first ordinary rule that mentions its output. Voice Assimilation mentions [+voice], so the default should come first, and then the sonorant does block the spread.',
+   'But the Redundancy Rule Ordering Constraint says a redundancy rule applies immediately before the first ordinary rule that mentions its output. Voice Assimilation mentions plus voice, so the default should come first, and then the sonorant does block the spread.',
+   S(R([tl('a','the default','bad',1.8),tl('b','then','op',0.7),tl('c','Voice Assimilation','bad',2.6)],'what the constraint requires, and what it breaks'))),
+ st('The constraint cannot simply be dropped: it is what keeps features binary at the point where a changing rule applies. Underspecification in effect offers a third value, blank, and the constraint closes that hole.',
+   'The constraint cannot simply be dropped: it is what keeps features binary at the point where a changing rule applies. Underspecification in effect offers a third value, blank, and the constraint closes that hole.',
+   S(R([tl('a','[+F]','plain',1.2),tl('b','[−F]','plain',1.2),tl('c','[ ]','bad',1)],'two values, plus the blank the theory adds'))),
+ st('The two are independent, and languages multiply the possibilities: Mohawk\'s epenthetic i differs from its maximally unspecified vowel, Hindi has two epenthetic vowels, and Basque has an e that is lexical in one suffix and epenthetic in another.',
+   'The two are independent, and languages multiply the possibilities. In Mohawk the epenthetic i differs from the maximally unspecified vowel. Hindi has two epenthetic vowels, i before certain clusters and schwa elsewhere. And Basque has an e that is lexical in one suffix and epenthetic in another.',
+   S(R([tl('a','Mohawk','stem',1.4),tl('b','Hindi','stem',1.2),tl('c','Basque','stem',1.4)],'epenthesis and underspecification pull apart'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]},
+{title:'Contrast-restricted underspecification',steps:[
+ st('The alternative keeps the economy but changes the criterion. Leave a value out only when it is predictable from the pattern of neutralization in the language.',
+   'The alternative keeps the economy but changes the criterion. Leave a value out only when it is predictable from the pattern of neutralization in the language.',
+   S(R([tl('a','economy','stem',1.8),tl('b','+','op',0.7),tl('c','contrast','mod',1.8)],'the two demands, in that order'))),
+ st('On that criterion Gooniyandi behaves: anterior is contrastive word-medially, so it is specified there. And Russian behaves: voice is contrastive in obstruents and not in sonorants, so only sonorants are blank.',
+   'On that criterion Gooniyandi behaves: anterior is contrastive word-medially, so it is specified there. And Russian behaves: voice is contrastive in obstruents and not in sonorants, so only sonorants are blank.',
+   S(R([tl('a','Gooniyandi: specified where contrastive','ok',4.4)],''),R([tl('b','Russian: blank where predictable','ok',4)],''))),
+ vis({cap:'The two theories on the same two languages',
+   say:'Radical underspecification empties one segment of each class and then every matching value elsewhere. Contrast-restricted underspecification specifies a value wherever it carries a contrast. Gooniyandi and Russian are the test cases, and both favour the second.',
+   table:{small:true,head:['','Radical','Contrast-restricted'],rows:[
+    ['What is left out','everything redundant for the empty segment','only non-contrastive values'],
+    ['Gooniyandi [anterior]','predicts one value is empty','specified word-medially: correct'],
+    ['Russian [voice]','same prediction for every class','specified in obstruents only: correct'],
+    ['Cost','largest saving','smaller saving, more contrast']]},
+   lines:[
+    {t:'Radical saves the most, and pays for it in accuracy.',do:{row:[0,3],hlrow:[0]}},
+    {t:'On Gooniyandi it predicts the wrong lexicon.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'On Russian it predicts too little.',do:{row:[2],offrow:[1],hlrow:[2]}},
+    {t:'The restricted theory keeps both values wherever they contrast.',do:{row:[3],offrow:[2],hlrow:[3]}}]}),
+ st('The name needs care. Contrast-restricted means restricted by contrast, not restricted to contrast: contrast sets the limit on what may be left out.',
+   'The name needs care. Contrast-restricted means restricted by contrast, not restricted to contrast: contrast sets the limit on what may be left out.',
+   S(R([tl('a','restricted BY contrast','ok',3)],'not "restricted to contrast"'))),
+ st('The book does not declare a winner. Both theories have defects, and the matter is left open at the end of the chapter, with the geometry of features as the next thing to get straight.',
+   'The book does not declare a winner. Both theories have defects, and the matter is left open at the end of the chapter, with the geometry of features as the next thing to get straight.',
+   S(R([tl('a','radical','bad',1.8),tl('b','?','op',1),tl('c','contrast-restricted','bad',3)],'still debated'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q11,P4]})
+]},
+{title:'Feature dependencies and geometry',steps:[
+ st('Features are not a flat list. Some only make sense inside others: [±distributed] and [±anterior] subdivide coronals, [±round] belongs to labials, and [±high], [±low], [±back] belong to dorsals.',
+   'Features are not a flat list. Some only make sense inside others: distributed and anterior subdivide coronals, round belongs to labials, and high, low and back belong to dorsals.',
+   S(R([tl('a','[coronal]','stem',1.8),tl('b','→','op',0.6),tl('c','[±dist] [±ant]','mod',3)],'dependents of coronal'),R([tl('d','[dorsal]','stem',1.8),tl('e','→','op',0.6),tl('f','[±high] [±low] [±back]','mod',4)],'dependents of dorsal'))),
+ vis({cap:'The web of dependencies (34)',
+   say:'The full set of dependencies. Root holds continuant, strident, nasal and lateral as direct dependents. Laryngeal holds voice. Place holds labial, coronal, dorsal and radical, and each of those holds its own dependents.',
+   table:{small:true,head:['Node','Direct dependents'],rows:[
+    ['Root: [+cons, +son]','[+cont], [+strid], [+nasal], [+lat], Laryngeal, Place'],
+    ['Laryngeal','[+voice] (with the other laryngeal features)'],
+    ['Place','[labial], [coronal], [dorsal], [radical]'],
+    ['[labial]','[±round]'],
+    ['[coronal]','[±distributed], [±anterior]'],
+    ['[dorsal]','[±high], [±low], [±back]'],
+    ['[radical]','[±ATR]']]},
+   lines:[
+    {t:'The root is the conjunction of consonantal and sonorant.',do:{row:[0],hlrow:[0]}},
+    {t:'Laryngeal groups the voice features.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'Place groups the place features, each with its own dependents.',do:{row:[2],offrow:[1],hlrow:[2]}},
+    {t:'Every line in the tree is a claim about which features can spread together.',do:{row:[3,4,5,6],offrow:[2],hlrow:[4]}}]}),
+ vis({cap:'Feature geometry',say:'The tree itself: a root, with Laryngeal and Place below it, and the place features below Place.',
+   graph:GEO,
+   lines:[
+    {t:'Features form a web of dependencies: the geometry.',do:{show:['r']}},
+    {t:'Class nodes group features: Laryngeal holds voice.',do:{show:['la','vo'],hl:['la']}},
+    {t:'Place holds [labial], [coronal], [dorsal].',do:{show:['pl','lb','co','do'],off:['la'],hl:['pl']}},
+    {t:'Assimilation can spread a whole Place node.',do:{}}]}),
+ st('The root is [+consonantal, +sonorant]. The claim is that these two never spread on their own: when they move, they drag every other feature with them, which is total assimilation.',
+   'The root is consonantal and sonorant. The claim is that these two never spread on their own: when they move, they drag every other feature with them, which is total assimilation.',
+   S(R([tl('a','in-legal','stem',1.6),tl('b','→','op',0.6),tl('c','illegal','mod',1.6)],'the nasal takes the whole place node'),R([tl('d','in-regular','stem',1.8),tl('e','→','op',0.6),tl('f','irregular','mod',1.8)],''))),
+ st('Laryngeal and Place are class nodes, and the book writes them without brackets to show they are not features. Each has no individual phonetic reference; each names a set of features that behave alike.',
+   'Laryngeal and Place are class nodes, and the book writes them without brackets to show they are not features. Each has no individual phonetic reference; each names a set of features that behave alike.',
+   S(R([tl('a','Laryngeal','mod',2)],'groups the voice features'),R([tl('b','Place','mod',1.4)],'groups the place features'))),
+ st('The larynx does more than voice. It also produces aspiration and glottalization, and the book lists four features for it: spread glottis, constricted glottis, stiff vocal folds and slack vocal folds.',
+   'The larynx does more than voice. It also produces aspiration and glottalization, and the book lists four features for it: spread glottis, constricted glottis, stiff vocal folds and slack vocal folds.',
+   S(R([tl('a','spread glottis','stem',2.4),tl('b','constricted glottis','stem',2.8)],'aspiration, glottalization'),R([tl('c','stiff / slack vocal folds','mod',3.4)],'voice'))),
+ st('The geometry also carries redundancies of its own: anything below a node implies the nodes above it. Those implications are not extra statements in the grammar, because the tree already contains them.',
+   'The geometry also carries redundancies of its own: anything below a node implies the nodes above it. Those implications are not extra statements in the grammar, because the tree already contains them.',
+   S(R([tl('a','[+anterior]','plain',2)],'implies [coronal], Place, Root'),R([tl('b','[+round]','plain',1.8)],'implies [labial], Place, Root'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q3,Q12,Q13]})
+]},
+{title:'Vowels, consonants and privative features',steps:[
+ st('One relation the older tree cannot express: a following high front vowel palatalizes a coronal consonant. Impress gives impression, race gives racial, Christ gives Christian.',
+   'One relation the older tree cannot express: a following high front vowel palatalizes a coronal consonant. Impress gives impression, race gives racial, and Christ gives Christian.',
+   S(R([tl('a','impress','stem',1.6),tl('b','→','op',0.6),tl('c','impression','mod',2)],'s becomes sh'),R([tl('d','race','stem',1.2),tl('e','→','op',0.6),tl('f','racial','mod',1.4)],''))),
+ st('The wish is to call this assimilation. But in the older geometry a front high vowel is dorsal, high and front, while a palatal is coronal and non-anterior: the two share nothing, so nothing can spread.',
+   'The wish is to call this assimilation. But in the older geometry a front high vowel is dorsal, high and front, while a palatal is coronal and non-anterior. The two share nothing, so nothing can spread.',
+   S(R([tl('a','vowel: [dorsal]','bad',2.4)],''),R([tl('b','palatal: [coronal]','bad',2.6)],'no shared feature'))),
+ vis({cap:'Unified place features for consonants and vowels (40)',
+   say:'The alternative gives consonants and vowels the same place features, under two different class nodes: C-place for consonants and V-place for vowels. A new feature, open, expresses vowel height, gathered under a class node called Aperture.',
+   table:{small:true,head:['','Consonants','Vowels'],rows:[
+    ['class node','C-place','V-place'],
+    ['place features','[labial], [coronal], [dorsal]','[labial], [coronal], [dorsal]'],
+    ['height','—','Aperture, with [±open]'],
+    ['effect','place of articulation','place and height of the vowel']]},
+   lines:[
+    {t:'Both classes now carry the same place features.',do:{row:[1],hlrow:[1]}},
+    {t:'C-place and V-place keep them apart where that matters.',do:{row:[0],offrow:[1],hlrow:[0]}},
+    {t:'Vowel height gets its own node, Aperture, with the feature open.',do:{row:[2],offrow:[0],hlrow:[2]}},
+    {t:'So the place of a vowel can now be seen as the source of a consonant\'s place.',do:{row:[3],offrow:[2],hlrow:[3]}}]}),
+ st('The book does not settle the question. Each geometry has advantages, and the matter is unresolved, not least because features are where phonology meets phonetics.',
+   'The book does not settle the question. Each geometry has advantages, and the matter is unresolved, not least because features are where phonology meets phonetics.',
+   S(R([tl('a','several geometries','stem',2.6)],'none decisive'))),
+ st('Now a different kind of redundancy, inside the feature itself. If [±F] simply means F or not F, one of the two values might be dispensable, and the feature would be privative: present or absent.',
+   'Now a different kind of redundancy, inside the feature itself. If plus F simply means F and minus F means not F, one of the two values might be dispensable, and the feature would be privative: present or absent.',
+   S(R([tl('a','[+F]','plain',1.2),tl('b','[−F]','plain',1.2)],'binary'),R([tl('c','[F]','ok',1.2),tl('d','—','plain',1.2)],'privative'))),
+ vis({cap:'Khalkha Mongolian rounding harmony',
+   say:'In Khalkha Mongolian, rounding spreads rightward from the first vowel, but only to non-high vowels. Sons-ogd-ox, to be heard, and erg-egd-ex, to be raised, show the spread. A high round vowel blocks it, as in boogd-uul-ax, to hinder. But i never blocks it: oril-ox, to weep, and oril-ogd-ox, to be wept.',
+   table:{small:true,head:['Form','Meaning','What happens'],rows:[
+    ['sons-ogd-ox','to be heard','rounding spreads'],
+    ['erg-egd-ex','to be raised','rounding spreads'],
+    ['nee-gd-ex','to be opened','no rounding to spread'],
+    ['boogd-uul-ax','to hinder','a high round vowel blocks the spread'],
+    ['oril-ox','to weep','i does not block'],
+    ['oril-ogd-ox','to be wept','i is transparent']]},
+   lines:[
+    {t:'Rounding spreads from the first vowel to the next non-high one.',do:{row:[0,1],hlrow:[0,1]}},
+    {t:'A high round vowel stops it, because it carries its own labial node.',do:{row:[3],offrow:[0,1],hlrow:[3]}},
+    {t:'But i lets it through, so i cannot be carrying a labial node.',do:{row:[4,5],offrow:[3],hlrow:[4,5]}},
+    {t:'For contrast-restricted theory that is a problem: i contrasts with the round high vowel.',do:{offrow:[4,5]}}]}),
+ st('So i must have no [labial] node at all, which means the negative value of round cannot be represented. Make [round] privative, with no formal minus value, and the contradiction disappears.',
+   'So i must have no labial node at all, which means the negative value of round cannot be represented. Make round privative, with no formal minus value, and the contradiction disappears.',
+   S(R([tl('a','i: no [labial]','ok',2.6)],'transparent'),R([tl('b','u: [labial] [round]','mod',3.2)],'a blocker'))),
+ st('How many features are monovalent is still open. The book puts the question on its list of unsolved problems, along with the choice between the two geometries.',
+   'How many features are monovalent is still open. The book puts the question on its list of unsolved problems, along with the choice between the two geometries.',
+   S(R([tl('a','still open','bad',2.4)],'how many features are privative'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,Q15]})
+]},
+{title:'Practice',steps:[
+ pts('Four things to remember',[
+   'A cyclic rule only changes structure where the environment was derived; a blank value lets it build instead.',
+   'Underspecification explains transparency: an unspecified segment is not there for the spreading feature.',
+   'Markedness statements yield the default rules that fill the blanks at the surface.',
+   'Radical and contrast-restricted underspecification disagree about what may be left out, and neither is trouble-free.']),
+ st('Three exercises are left to you. Bahasa Melayu nasal spread: state the mechanics, say where the spreading stops, and predict the nasalization of nine more forms.',
+   'Three exercises are left to you. Bahasa Melayu nasal spread: state the mechanics, say where the spreading stops, and predict the nasalization of nine more forms.',
+   S(R([tl('a','makan','stem',1.4),tl('b','kasamaʔan','stem',2.2)],'to eat, similarity'))),
+ st('Yoruba vowel assimilation asks you to specify the seven oral vowels and then explain why assimilation is blocked in exactly the forms where it is blocked. The hint is in the third part: use underspecification.',
+   'Yoruba vowel assimilation asks you to specify the seven oral vowels and then explain why assimilation is blocked in exactly the forms where it is blocked. The hint is in the third part: use underspecification.',
+   S(R([tl('a','owo+ade','stem',1.8),tl('b','→','op',0.6),tl('c','owa ade','mod',1.8)],'Ade\'s money'))),
+ st('Japanese Lyman\'s Law is the third: a root may not contain two voiced obstruents, which undoes the voicing that Rendaku would otherwise apply. Ask why irogami and zjuzudama escape, and why zjuzutunagi does not.',
+   'Japanese Lyman\'s Law is the third: a root may not contain two voiced obstruents, which undoes the voicing that Rendaku would otherwise apply. Ask why irogami and zjuzudama escape, and why zjuzutunagi does not.',
+   S(R([tl('a','iro + kami','stem',2.2),tl('b','→','op',0.6),tl('c','irogami','ok',1.8)],'voicing applies'),R([tl('d','kita + kaze','stem',2.4),tl('e','→','op',0.6),tl('f','kitakaze','bad',1.8)],'voicing undone'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2]})
+]},
+];
+
+window.__SECTIONS=SECTIONS;
+Kit.run({n:17,title:'Aspects of Lexical Representation',sections:SECTIONS});
+if(window.__voiceMount)window.__voiceMount();
+</script>
+</body>
+</html>

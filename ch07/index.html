@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 7 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vch .lab{font:700 21px var(--serif);fill:var(--ink);text-anchor:middle}
+.vch .lab.mut{fill:var(--muted)}
+.vch .arc{fill:none;stroke:var(--mod);stroke-width:3;stroke-dasharray:7 5}
+.vch .gl{stroke:var(--line);stroke-width:1.4}
+.vch .wl{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.wt{width:100%;border-collapse:collapse;margin:8px 0 0}
+.wt td,.wt th{padding:5px 6px;border-bottom:1px solid var(--line);font:600 15px var(--serif);text-align:left}
+.wt th{font:700 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.wt td.a{font:700 12px var(--ui);color:var(--muted);white-space:nowrap;width:38%}
+.wt td.v{font-size:18px}
+.note{font:500 14px/1.45 var(--ui);color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,tl,el}=Lesson;
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+
+/* ---------- vowel chart: positions for the symbols English needs ---------- */
+const POS=Kit.VPOS;
+const XTRA={'\u026a':[88,108],'\u028a':[432,108],'\u0259':[258,190],'\u025c':[256,232],'\u0250':[300,288]};
+const vn=(id,label,pos,k)=>{const p=POS[pos]||XTRA[pos]||[260,200];return {id,x:p[0],y:p[1],t:label,k:k||'leaf',w:44,h:44};};
+const xl=y=>46+(y-28)*(187-46)/(360-28);
+function chartSvg(o){
+  o=o||{};const svg=sv('svg',{viewBox:'0 0 520 390',class:'kg vch',role:'img','aria-label':o.alt||'Vowel chart'});
+  const defs=sv('defs',{},svg);
+  const mk=sv('marker',{id:'ahv',viewBox:'0 0 10 10',refX:'8.5',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'},defs);
+  sv('path',{d:'M0 0L10 5L0 10z',class:'ah'},mk);
+  sv('path',{d:Kit.VDECO,class:'kd'},svg);
+  [139,250].forEach(y=>sv('line',{x1:xl(y),y1:y,x2:478,y2:y,class:'gl'},svg));
+  [[46,187],[190,284],[334,381]].forEach(([t,b])=>sv('line',{x1:t,y1:28,x2:b,y2:360,class:'gl'},svg));
+  ['Front','Central','Back'].forEach((t,i)=>{sv('text',{x:[118,283,432][i],y:14,class:'wl'},svg).textContent=t;});
+  (o.arrows||[]).forEach(a=>{
+    const A=POS[a.from]||XTRA[a.from],B=POS[a.to]||XTRA[a.to],cv=a.curve||0;
+    const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1;
+    const cx=(A[0]+B[0])/2-dy/len*cv,cy=(A[1]+B[1])/2+dx/len*cv;
+    sv('path',{d:'M'+A[0]+' '+A[1]+'Q'+cx+' '+cy+' '+B[0]+' '+B[1],class:'arc','marker-end':'url(#ahv)'},svg);
+  });
+  (o.dots||[]).forEach(d=>{
+    const p=POS[d.pos]||XTRA[d.pos];if(!p)return;
+    sv('circle',{cx:p[0],cy:p[1],r:9,class:'dot'},svg);
+    const top=p[1]<80;
+    const t=sv('text',top?{x:p[0]+18,y:p[1]+7,'text-anchor':'start',class:'lab'+(d.mut?' mut':'')}
+                     :{x:p[0],y:p[1]-16,class:'lab'+(d.mut?' mut':'')},svg);
+    t.textContent=d.label;
+  });
+  return svg;
+}
+
+/* ---------- chart figures for Kit.vis ---------- */
+const CORNER={W:520,H:390,deco:[Kit.VDECO],alt:'The four corner vowels: i, æ, ɑ and u',
+  nodes:[vn('i','i','i'),vn('ae','\u00e6','a'),vn('al','\u0251','\u0251'),vn('u','u','u')]};
+const BACKUP={W:520,H:390,deco:[Kit.VDECO],alt:'RP and GA back vowels against the cardinal vowels',
+  nodes:[vn('u','u','u'),vn('uh','\u028a','\u028a'),vn('o','o','o'),vn('c','\u0254','\u0254'),vn('ct','\u0252','\u0252'),vn('a','\u0251','\u0251')]};
+const LAXPAIR={W:520,H:390,deco:[Kit.VDECO],alt:'Tense and lax pairs: i with ɪ, and u with ʊ',
+  nodes:[vn('i','i','i'),vn('ih','\u026a','\u026a'),vn('u','u','u'),vn('uh','\u028a','\u028a')],
+  edges:[{id:'p1',a:'i',b:'ih',style:'new',arrow:true,curve:14},{id:'p2',a:'u',b:'uh',style:'new',arrow:true,curve:-14}]};
+const HOMOG={W:520,H:390,deco:[Kit.VDECO],alt:'The homogeneous diphthongs eɪ and oʊ gliding to ɪ and ʊ',
+  nodes:[vn('e','e','e'),vn('ih','\u026a','\u026a'),vn('o','o','o'),vn('uh','\u028a','\u028a')],
+  edges:[{id:'g1',a:'e',b:'ih',style:'new',arrow:true,curve:12},{id:'g2',a:'o',b:'uh',style:'new',arrow:true,curve:-12}]};
+const HETERO={W:520,H:390,deco:[Kit.VDECO],alt:'The heterogeneous diphthongs: aɪ, aʊ and ɔɪ, with eɪ and oʊ for comparison',
+  nodes:[vn('a','a','\u0250'),vn('ih','\u026a','\u026a'),vn('uh','\u028a','\u028a'),vn('c','\u0254','\u0254'),vn('e','e','e'),vn('o','o','o')],
+  edges:[{id:'h1',a:'a',b:'ih',style:'new',arrow:true,curve:-26},
+         {id:'h2',a:'a',b:'uh',style:'new',arrow:true,curve:26},
+         {id:'h3',a:'c',b:'ih',style:'new',arrow:true,curve:40},
+         {id:'h4',a:'e',b:'ih',arrow:true,curve:10},
+         {id:'h5',a:'o',b:'uh',arrow:true,curve:-10}]};
+const CENTRE={W:520,H:390,deco:[Kit.VDECO],alt:'The four centring diphthongs, all gliding to schwa',
+  nodes:[vn('ih','\u026a','\u026a'),vn('uh','\u028a','\u028a'),vn('eh','\u025b','\u025b'),vn('c','\u0254','\u0254'),vn('sc','\u0259','\u0259')],
+  edges:[{id:'c1',a:'ih',b:'sc',style:'new',arrow:true,curve:-10},
+         {id:'c2',a:'uh',b:'sc',style:'new',arrow:true,curve:14},
+         {id:'c3',a:'eh',b:'sc',style:'new',arrow:true,curve:-8},
+         {id:'c4',a:'c',b:'sc',style:'new',arrow:true,curve:-20}]};
+
+/* ---------- tables ---------- */
+const ACCENTS={small:true,head:['Accent','r after a vowel','Chief traits'],rows:[
+ ['Scotland','pronounced','no distinctive length, pure vowels, [j] in new, dark l'],
+ ['Northern England','mostly not','distinctive length, pure vowels, [j] in new, h-dropping'],
+ ['RP','not','linking and intrusive r, distinctive length, diphthongization, [\u0251\u02d0] in bath'],
+ ['Estuary English','not','between RP and Cockney, spreading over the south-east'],
+ ['Southern Ireland','pronounced','dental stops for th, t-weakening, clear l, [\u025b\u02d0] and [o\u02d0]'],
+ ['Northern Ireland','pronounced','no distinctive length, no [\u028a], t-tapping, pure vowels'],
+ ['Eastern New England','not','linking and intrusive r, rounded cot, [j] in new'],
+ ['New York City','not','back [\u0251] in father, one vowel in cot and cart'],
+ ['The South','not','monophthongs diphthongize, diphthongs monophthongize, drawl'],
+ ['General American','pronounced','no [j] in new, [\u0251] in cot, t-flapping, dark l'],
+ ['Australian','not','raised lax front vowels, heavy diphthongization'],
+ ['New Zealand','not','centralized [\u026a], raised [\u00e6] and [\u025b]'],
+ ['South African','not','no linking r, r as a tap, far back [\u0251] in father']]};
+const PURE={small:true,head:['RP','GA','Word','Note'],rows:[
+ ['i\u02d0','i','heat','a pure [i] in Scotland; RP and GA diphthongize long variants'],
+ ['\u026a','\u026a','hit','the lax, [-ATR] counterpart of [i]'],
+ ['e','\u025b','let','RP is higher here than GA'],
+ ['\u00e6','\u00e6','hat','RP is lowering back to [\u00e6]; GA may raise it'],
+ ['\u028c','\u028c','hut','RP [\u028c] is phonetically a raised central low vowel, [\u0250]'],
+ ['\u0251\u02d0','\u0251','father','slightly advanced from cardinal vowel 5'],
+ ['\u0252','\u0251','cot','GA has no separate rounded back lax vowel'],
+ ['\u0254\u02d0','\u0254','caught','the RP vowel is raised and heavily rounded'],
+ ['\u028a','\u028a','hood','missing from Scottish and Northern Irish English'],
+ ['u\u02d0','u','hoot','centralized in Scotland and the southern hemisphere'],
+ ['\u0259','\u0259','ago','the reduced vowel; r-coloured in rhotic accents'],
+ ['\u025c\u02d0','\u025d','bird','the strong version of schwa']]};
+
+/* ---------- lab 1: one word, many accents ---------- */
+const WORDS=[
+ {w:'heat',dot:'i',note:'Scots keeps a steady [i]; RP and GA break it in long variants, and Australia and Cockney break it clearly.',rows:[['Scottish','i, pure'],['RP','i\u02d0, often \u026ai'],['GA','i, often \u026ai'],['Australian','\u0259i']]},
+ {w:'hat',dot:'a',note:'The book adopts [\u00e6] for cardinal vowel 4, and notes that RP [\u00e6] is lowering again after a period as a raised vowel.',rows:[['RP','\u00e6, once raised'],['GA','\u00e6, often raised'],['Yorkshire','\u00e6'],['Southern hemisphere','\u025b']]},
+ {w:'father',dot:'\u0251',note:'Spelling is a poor guide: Yorkshire heart can have the same vowel as hat.',rows:[['RP','\u0251\u02d0, slightly advanced'],['GA','\u0251\u02d0, slightly advanced'],['Scotland','a, central'],['New York City','\u0251, fully back']]},
+ {w:'hoot',dot:'u',note:'English [u] sits a little lower than cardinal 8, and drifts towards the centre in many accents.',rows:[['RP','u\u02d0'],['GA','u, often \u028au'],['Scotland','\u0289, centralized'],['Australian','\u0259u']]},
+ {w:'late',dot:'e',note:'A pure long [e\u02d0] once; the diphthong is a later development, and Scotland never took it up.',rows:[['Scottish','e, pure'],['RP','\u025b\u026a'],['GA','e\u026a'],['Cockney','\u00e6\u026a']]},
+ {w:'let',dot:'\u025b',note:'RP [e] and GA [\u025b] are close, and neither is exactly cardinal vowel 3.',rows:[['Scottish','\u025b'],['RP','e, higher'],['GA','\u025b, slightly higher'],['US South','diphthongized']]},
+ {w:'coat',dot:'o',note:'GA may keep a monophthong in short variants; RP always diphthongizes, with an unrounded start.',rows:[['Scottish','o, pure'],['RP','\u0259\u028a'],['GA','o\u028a, often o'],['London','\u0252\u028a before l']]},
+ {w:'caught',dot:'\u0254',note:'The RP vowel is close to Spanish [o] in loco, but longer, tenser and more rounded.',rows:[['Scottish','\u0254'],['RP','\u0254\u02d0, raised and rounded'],['GA','\u0252 or \u0254'],['US South','diphthongized']]},
+ {w:'cot',dot:'\u0252',note:'One word, several vowels: the rounded back lax vowel, the unround [\u0251], and the front [a] of the south-west.',rows:[['Yorkshire','\u0252'],['RP','\u0252'],['GA','\u0251'],['South-west England','\u0251']]},
+ {w:'hit',dot:'\u026a',note:'[e] is tense and [\u026a] is lax, so [\u026a] cannot be a raised [e]; it pairs phonologically with [i].',rows:[['RP','\u026a'],['GA','\u026a'],['Australian','raised \u026a'],['New Zealand','centralized']]},
+ {w:'hood',dot:'\u028a',note:'[u] is missing from Scottish and Northern Irish English, which use [u] in hood as well as hoot.',rows:[['RP','\u028a'],['GA','\u028a'],['Scotland','u'],['Northern Ireland','u']]},
+ {w:'hut',dot:'\u028c',note:'RP [\u028c] is a raised central low vowel; the north of England uses the vowel of foot instead.',rows:[['GA','\u028c'],['Scottish','\u028c'],['RP','\u0250, written \u028c'],['Northern England','\u028a']]},
+ {w:'bird',dot:'\u025c',note:'A strong version of schwa: the symbol [\u025c] now has its own mid-low position on the chart.',rows:[['RP','\u025c\u02d0'],['GA','\u025d, r-coloured'],['Birmingham','raised to \u0259 or i'],['New Zealand','rounded']]},
+ {w:'ago',dot:'\u0259',note:'Schwa is the stressless reduced form of most vowels, and remarkably uniform across accents.',rows:[['RP','\u0259'],['GA','\u0259'],['Scotland','\u028c in some accents'],['Rhotic accents','\u025a, r-coloured']]}];
+function wordLab(box){
+  const chips=el('div','chips'),host=el('div','kfig'),tab=el('div'),note=el('p','note');
+  box.append(el('p','gl','One word, several accents: tap a word'),chips,host,tab,note);
+  WORDS.forEach(x=>{const b=el('button','chip',x.w);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');
+      host.innerHTML='';host.append(chartSvg({dots:[{pos:x.dot,label:x.w}],alt:'Position of the vowel of '+x.w}));
+      tab.innerHTML='';const t=el('table','wt');
+      const th=el('tr');['Accent','Vowel'].forEach(h=>th.append(el('th','',h)));t.append(th);
+      x.rows.forEach(r=>{const tr=el('tr');tr.append(el('td','a',r[0]),el('td','v',r[1]));t.append(tr);});
+      tab.append(t);note.textContent=x.note;};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- lab 2: watch a glide ---------- */
+const GLIDES=[
+ {t:'e\u026a',from:'e',to:'\u026a',name:'late, raid',curve:12,note:'Both phases are close together and share the lip gesture: a homogeneous diphthong.'},
+ {t:'o\u028a',from:'o',to:'\u028a',name:'coat, foam',curve:-12,note:'The back partner of [e\u026a]; in RP the start is unrounded, [\u0259\u028a].'},
+ {t:'a\u026a',from:'\u0250',to:'\u026a',name:'buy, eye, ice',curve:-26,note:'A low central start gliding to a high front end: heterogeneous, and a wide distance.'},
+ {t:'a\u028a',from:'\u0250',to:'\u028a',name:'how, gout',curve:26,note:'The same low start closing to a high back rounded vowel, so the lip gesture changes.'},
+ {t:'\u0254\u026a',from:'\u0254',to:'\u026a',name:'boy, voice',curve:40,note:'Back to front: the only standard diphthong that straddles the whole vowel space.'},
+ {t:'\u026a\u0259',from:'\u026a',to:'\u0259',name:'pier',curve:-10,note:'A centring diphthong: it moves to the centre, to schwa.'},
+ {t:'\u028a\u0259',from:'\u028a',to:'\u0259',name:'poor',curve:14,note:'The back partner of [\u026a\u0259]. In RP it is merging with the long vowel of caught.'},
+ {t:'\u025b\u0259',from:'\u025b',to:'\u0259',name:'dare',curve:-8,note:'RP is monophthongizing this one: dare is more and more often [d\u025b\u02d0].'},
+ {t:'\u0254\u0259',from:'\u0254',to:'\u0259',name:'door',curve:-20,note:'Now usually [d\u0254\u02d0] in RP, but [d\u0254\u0259] survives in other non-rhotic accents.'}];
+function glideLab(box){
+  const chips=el('div','chips'),host=el('div','kfig'),note=el('p','note');
+  box.append(el('p','gl','Tap a diphthong to see its path'),chips,host,note);
+  GLIDES.forEach(g=>{const b=el('button','chip',g.t);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');
+      host.innerHTML='';host.append(chartSvg({dots:[{pos:g.from,label:g.t}],arrows:[{from:g.from,to:g.to,curve:g.curve}],alt:'The glide of '+g.t}));
+      note.innerHTML='<b>'+g.t+'</b> in '+g.name+'. '+g.note;};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- questions ---------- */
+const Q1=Q('c7q1','Which accent is non-rhotic, has linking and intrusive r, and has [\u0251\u02d0] in the bath set?',
+ ['Scottish English','RP','General American'],1,
+ 'RP is non-rhotic, has both linking and intrusive r, keeps distinctive vowel length and diphthongization, and has [\u0251\u02d0] in bath.',
+ ['Scottish English is rhotic, has no distinctive vowel length and keeps pure vowels.','','GA is rhotic, and it has no [j] in new.']);
+const Q2=Q('c7q2','What separates linking r from intrusive r?',
+ ['Linking r matches a spelled r; intrusive r appears where no r is written','Linking r is pronounced, intrusive r is silent','Intrusive r occurs only in rhotic accents'],0,
+ 'Hair and nails has a spelled r that surfaces before a vowel; law-r-and order has no r in its spelling at all.',
+ ['','Both are pronounced, which is why they get noticed.','Both belong to non-rhotic accents, and that is what makes them interesting.']);
+const Q3=Q('c7q3','Which vowel does the book adopt for cardinal vowel no. 4, and in which word?',
+ ['[a], as in father','[\u00e6], as in hat in Yorkshire','[\u0251], as in hoot'],1,
+ 'The book uses the ash [\u00e6] for cardinal 4 and keeps plain [a] for the central low vowel, to avoid ambiguity.',
+ ['Father illustrates cardinal vowel 5.','','Hoot is the back corner, cardinal vowel 8.']);
+const Q4=Q('c7q4','Other things equal, when is an English vowel longest?',
+ ['Before a voiceless obstruent','When no consonant follows it','Before a nasal'],1,
+ 'Key is longest, heat is shortest, and seem and seed are intermediate: the following consonant sets the length, whatever the vowel.',
+ ['A voiceless obstruent makes the vowel shortest, as in heat.','','A following nasal gives an intermediate length, as in seem.']);
+const Q5=Q('c7q5','What do RP and GA have in late, where Scottish English has a pure [e]?',
+ ['A pure long [e\u02d0]','A diphthong gliding from an [e]-like start to [\u026a]','The vowel of let, only longer'],1,
+ 'The quality changes half-way: [e\u026a] in GA and [\u025b\u026a] in RP, with a first phase a little more open than cardinal [e].',
+ ['The pure long vowel is the earlier stage, still kept in Scotland and the north of England.','','The vowel of let is short and steady; late changes quality.']);
+const Q6=Q('c7q6','The book transcribes the RP vowel of hut as [\u028c]. What does it say the sound really is?',
+ ['A raised central low vowel, [\u0250]','A back rounded vowel','A long vowel'],0,
+ 'RP hut has a raised central low vowel, [\u0250], but the traditional symbol [\u028c] is still used for it.',
+ ['','A back rounded vowel would be [\u0252] or [\u0254], as in cot or caught.','The vowel of hut is short in RP.']);
+const Q7=Q('c7q7','Why does the book treat [\u026a] as the lax partner of [i] rather than as a raised [e]?',
+ ['Because [e] is tense and [\u026a] is lax, and [\u026a] pairs with [i] phonologically','Because [\u026a] is longer than [i]','Because [e] does not occur in English'],0,
+ 'Tensing pushes vowels to the edge of the space; [\u026a] is lax and centralized, and the next chapter shows it alternating with [i].',
+ ['','[i] is the longer, tenser vowel of the pair.','[e] occurs in English, in let and red.']);
+const Q8=Q('c7q8','Which vowel is missing from Scottish and Northern Irish English?',
+ ['[\u028a]','[\u026a]','[\u0259]'],0,
+ 'Both accents use [u] in hood as well as hoot, so [\u028a] is not part of their inventory.',
+ ['','[\u026a] is present, in hit and lick.','Schwa is present; some Scottish accents use [\u028c] for it.']);
+const Q9=Q('c7q9','What is schwa in English?',
+ ['A long back vowel','The stressless, reduced pronunciation of most vowels','A diphthong ending in [\u026a]'],1,
+ 'Schwa is extremely frequent: it is what most vowels become when they lose stress, as in ago, collect, atom and column.',
+ ['A long back vowel is [\u0251\u02d0] or [\u0254\u02d0], and schwa is neither.','','A diphthong ending in [\u026a] is a closing diphthong, such as [e\u026a] or [a\u026a].']);
+const Q10=Q('c7q10','Which vowel does the book call a strong version of schwa?',
+ ['[\u025c\u02d0] or r-coloured [\u025d], as in bird','[\u0252], as in cot','[u\u02d0], as in hoot'],0,
+ 'Bird and lurk have the mid central vowel [\u025c], which is rhoticized to [\u025d] in accents that pronounce r.',
+ ['','Cot has a low back rounded vowel, far from schwa.','Hoot has the high back vowel.']);
+const Q11=Q('c7q11','What makes [e\u026a] and [o\u028a] homogeneous?',
+ ['Both phases are close in articulatory position and share the lip gesture','Both end in a low vowel','Both are monophthongs'],0,
+ 'The two halves of each diphthong sit near each other, so the glide is short and the lips do the same thing throughout.',
+ ['','Both end in a high vowel, [\u026a] and [\u028a].','A diphthong changes quality half-way, so it is not a monophthong.']);
+const Q12=Q('c7q12','Why does the book compare [e\u026a] with the [\u0251\u02d0] of father?',
+ ['To show that a simple vowel can be as long as a diphthong','To show that [\u0251\u02d0] is a diphthong too','To show that length follows from complexity'],0,
+ 'Length does not follow from complexity: father has a long, steady, simple vowel, while [e\u026a] is a short composite one.',
+ ['','Father has a steady pure vowel, written long.','The comparison is made precisely to refute that idea.']);
+const Q13=Q('c7q13','What is the historical source of the diphthong [a\u026a]?',
+ ['A long [i\u02d0] that lowered and centralized','A long [u\u02d0] that fronted','A short [\u00e6] that broke'],0,
+ 'A long high front vowel lowered, perhaps through a stage like [\u026ai], then centred and lowered further to [a\u026a].',
+ ['','[u\u02d0] is the source of [a\u028a], not of [a\u026a].','[a\u026a] comes from the high front vowel, not from [\u00e6].']);
+const Q14=Q('c7q14','Why is [\u0254\u026a] unlike the other standard diphthongs?',
+ ['It is the only one that straddles the vowel space from back to front','It is the only monophthong','It occurs only in Scottish English'],0,
+ 'The others stay in the front area, or in the back area, or rise from the centre; [\u0254\u026a] crosses from back to front.',
+ ['','It has two phases, so it is a diphthong.','It occurs in GA and RP as well, in boy and voice.']);
+const Q15=Q('c7q15','In non-rhotic RP, what happens to the final r of pier?',
+ ['It is pronounced as a tap','It is purely orthographic, and the word ends in a glide to schwa','It lengthens the vowel'],1,
+ 'The word comes out as [p\u026a\u0259]: the r has gone, leaving a centring diphthong behind.',
+ ['A tap is the South African treatment of r, and only where r is pronounced.','','The vowel is lax, [\u026a], and the length is in the glide, not in a long steady vowel.']);
+const Q16=Q('c7q16','What is happening to the centring diphthongs of door and dare in present-day RP?',
+ ['They are becoming triphthongs','They are monophthongizing: [d\u0254\u02d0] and [d\u025b\u02d0]','They are gaining a final r'],1,
+ 'RP is losing the glide: door is now usually [d\u0254\u02d0] and dare increasingly [d\u025b\u02d0], though other non-rhotic accents keep [d\u0254\u0259].',
+ ['A triphthong adds a third phase; these words are losing a phase, not gaining one.','','Gaining r would make RP rhotic, which it is not.']);
+const Q17=Q('c7q17','What is a centring triphthong?',
+ ['A diphthong followed by a glide to schwa, as in fire and hour','Three stressed syllables in a row','A long vowel plus [\u0259]'],0,
+ 'Breaking and laxing after [a\u026a], [a\u028a], [e\u026a], [o\u028a] and [\u0254\u026a] produced [a\u026a\u0259], [a\u028a\u0259], [e\u026a\u0259], [o\u028a\u0259] and [\u0254\u026a\u0259].',
+ ['','Stress is not what the term describes.','A triphthong has three vowel phases, not two.']);
+const Q18=Q('c7q18','Which four vowels are the corner vowels of the chart?',
+ ['[i], [e], [o], [u]','[i], [\u00e6], [\u0251], [u]','[i], [\u026a], [\u028a], [u]'],1,
+ 'Cardinal vowels 1, 4, 5 and 8: [i] and [u] at the top, [\u00e6] and [\u0251] at the bottom, front and back.',
+ ['[e] and [o] are intermediate primary vowels, one step in from the corners.','','[\u026a] and [\u028a] are the lax partners of [i] and [u], inside the corners.']);
+const Q19=Q('c7q19','How many basically pure vowels does the book count in RP, and in GA?',
+ ['Twelve in RP, eleven in GA','Eleven in RP, twelve in GA','Ten in both'],0,
+ 'RP has twelve and GA eleven, or twelve in GA if the r-coloured schwa is counted separately.',
+ ['','GA is the smaller inventory, because cot and father share one vowel.','The two accents differ by one vowel.']);
+
+/* ---------- practice ---------- */
+const P1=Q('c7p1','Which set contains only homophones?',
+ ['pier and peer, fair and fare, quay and key','bead and breed, lead and led, red and reed','bough and rough, court and caught, sole and soul'],0,
+ 'Pier and peer, fair and fare, and quay and key sound the same in RP and GA.',
+ ['','Bead and breed differ in length, and red and reed differ in vowel.','Rough has [\u028c] while bough has [a\u028a], so that set is not homophonous.']);
+const P2=Q('c7p2','Which word is a homophone of bury?',
+ ['berry','barry','beery'],0,
+ 'Bury and berry share the vowel of let, [\u025b], in RP and GA.',
+ ['','Barry has the vowel of hat.','Beery has a long [\u026a\u0259], so it cannot match.']);
+const P3=Q('c7p3','In which word does Scottish English use [u] where RP has [\u028a]?',
+ ['hood','hoot','hut'],0,
+ 'Scottish and Northern Irish English have no [\u028a], so hood takes the same [u] as hoot.',
+ ['','Hoot already has [u\u02d0] in RP, so there is nothing to replace.','Scottish English has [\u028c] in hut, as GA does.']);
+const P4=Q('c7p4','Which transcription best matches the RP vowel of dare today?',
+ ['[d\u025b\u0259]','[d\u025b\u02d0]','[de\u026a]'],1,
+ 'RP is monophthongizing the front centring diphthong, so dare is increasingly [d\u025b\u02d0]; [d\u025b\u0259] is the older, still-current variant.',
+ ['That is the older pronunciation, and it is still heard.','','[e\u026a] is the vowel of late, not of dare.']);
+const P5=Q('c7p5','What does the book say about cot and caught in GA?',
+ ['Cot has [\u0251], and caught may have [\u0254] or fall together with it','Both have [\u0252]','Both have [\u0254\u02d0]'],0,
+ 'GA has no separate rounded back lax vowel: cot has the unround [\u0251] of cart, and caught may keep [\u0254] or merge with cot.',
+ ['','[\u0252] is the RP vowel of cot, not the GA one.','A long [\u0254\u02d0] is the RP vowel of caught.']);
+const P6=Q('c7p6','Which accent keeps pure vowels and has no distinctive vowel length?',
+ ['Scottish English','RP','General American'],0,
+ 'Scottish English is rhotic, has pure vowels and no distinctive length, which is why the book uses it as its reference for the cardinal vowels.',
+ ['','RP has distinctive length and heavy diphthongization.','GA has distinctive length and diphthongizes long variants.']);
+
+
+/* ---------- keep long tile text inside its tile ---------- */
+(function(){
+  const set=Lesson.Stage.prototype.set;
+  Lesson.Stage.prototype.set=function(spec){
+    set.call(this,spec);
+    this.host.querySelectorAll('.tile').forEach(t=>{
+      const sp=t.firstChild;if(!sp)return;
+      let fs=parseFloat(getComputedStyle(t).fontSize)||16,guard=0;
+      while(sp.scrollWidth>t.clientWidth-8&&fs>7.5&&guard++<24){fs-=0.8;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  };
+})();
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 7 · The Vowels of English</b> In Scottish English the vowel of <i>late</i> is a pure vowel: one steady quality.',
+    'Chapter 7, the vowels of English. Start with one word. In Scottish English, the vowel of late is a pure vowel: one steady quality from beginning to end.',
+    S(R([tl('v','e','stem',1.6)],'late: a pure [e]'))),
+ st('In RP and GA the quality changes half-way: a <b>diphthong</b>, [e\u026a]. Accents differ this much, so English vowels are described against the cardinal vowels.',
+    'In RP and in general American, that same vowel changes quality half way through. It starts near cardinal e and glides to i, giving the diphthong e-i. Accents differ this much, so each English vowel is described by comparing it with a cardinal vowel.',
+    S(R([tl('v','e','stem',1.2),tl('w','\u026a','mod',1.2,{enter:'right'})],'late: the diphthong [e\u026a]')))
+]},
+{title:'Variation in English',steps:[
+ Kit.pts('Why one chapter cannot settle English',[
+  'There is no single English vowel system, but very many.',
+  'The book describes each vowel against the cardinal vowels of chapter 5.',
+  'Two accents lead: General American and RP, British and widely described.',
+  'Scottish English comes closest to the cardinal vowels, so it is used as a reference.']),
+ Kit.vis({cap:'The main accents and their traits',table:ACCENTS,
+  lines:[
+   {t:'Scottish English: rhotic, pure vowels, no distinctive length.',do:{row:[0],hlrow:[0]}},
+   {t:'RP: non-rhotic, linking and intrusive r, [\u0251\u02d0] in bath.',do:{row:[2],offrow:[0],hlrow:[2]}},
+   {t:'GA: rhotic, no [j] in new, [\u0251] in cot, t-flapping.',do:{row:[9],offrow:[2],hlrow:[9]}},
+   {t:'Southern hemisphere: non-rhotic, raised lax front vowels, heavy diphthongization.',do:{row:[10,11,12],offrow:[9],hlrow:[10,11,12]}}]}),
+ Kit.pts('Four terms to keep',[
+  'Rhoticity: r is pronounced in all positions, not only before a vowel.',
+  'Distinctive vowel length: some vowels differ only by length.',
+  'Diphthongization: a vowel changes quality from beginning to end.',
+  'Linking r and intrusive r: an r surfaces between a non-high vowel and a following vowel.']),
+ st('English was rhotic everywhere until the eighteenth century. London lost its r, and the loss spread to Boston, New York and the southern states.',
+    'English was rhotic everywhere until the eighteenth century. London lost its r, and that loss spread outwards, and across the Atlantic to Boston, New York and the southern states. Since the Second World War the movement has reversed, and GA is spreading.',
+    S(R([tl('a','car','stem',1.4),tl('b','[k\u0251\u02d0]','mod',1.6)],'RP: no r'),R([tl('c','car','stem',1.4),tl('d','[k\u0251\u0279]','mod',1.8)],'GA: r pronounced'))),
+ st('<i>Hair and nails</i> has a spelled r. <i>Law-r-and order</i> has none: that r is intrusive.',
+    'Hair and nails has an r in the spelling, and it surfaces before the vowel of and. Law and order has no r in the spelling at all, yet a speaker of RP will often say it with one. The first is linking r, the second is intrusive r.',
+    S(R([tl('a','hai','stem',1),tl('b','r','aff',.6),tl('c','and','mod',1.4)],'linking r: hair and nails'),R([tl('d','law','stem',1.2),tl('e','r','aff',.6),tl('f','and order','mod',2.2)],'intrusive r: law and order'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q1,Q2]})
+]},
+{title:'The four corner vowels',steps:[
+ st('Start with cardinal 1, [i], as in <i>heat, seed, key</i>. Scottish English keeps it pure; RP and GA tend to break it.',
+    'We start with the four corner vowels, which are the easiest to define articulatorily. Cardinal one, i, as in heat, seed and key. Scottish English keeps it pure. RP and GA tend to break it into a diphthong, and Australia and Cockney break it clearly.',
+    S(R([tl('a','i','stem',1.4)],'cardinal 1: [i]'),R([tl('b','\u026ai','mod',1.4)],'RP and GA: [\u026ai] in long variants'))),
+ st('Length depends on what follows: longest in <i>key</i>, shortest in <i>heat</i>, in between in <i>seem</i> and <i>seed</i>. The IPA writes [\u02d0] for long and [\u02d1] for half-long.',
+    'Length also varies, and it is the following consonant that decides. The vowel is longest when nothing follows, as in key, and shortest before a voiceless obstruent, as in heat. Seem and seed sit in between. The IPA marks a long vowel with the length sign, and a half-long one with a raised half-length mark.',
+    S(R([tl('a','key','stem',1.2),tl('b','[ki\u02d0]','mod',1.6)],'longest: nothing follows'),R([tl('c','heat','stem',1.2),tl('d','[hi\u02d1t]','mod',1.6)],'shortest: voiceless stop'))),
+ st('Cardinal 4, [\u00e6], is the vowel of <i>hat</i> in Yorkshire and southern Ireland. In RP and GA that vowel sits a little higher.',
+    'The second corner is cardinal four, which the book writes with the ash symbol, as in hat in Yorkshire and southern Ireland. Traditional RP and GA do not have that exact vowel: their hat is a little higher, halfway between cardinal four and cardinal three.',
+    S(R([tl('a','h','stem',1),tl('b','\u00e6','mod',1.2),tl('c','t','stem',1)],'Yorkshire hat: [h\u00e6t]'),R([tl('d','h','stem',1),tl('e','\u025b','mod',1.2),tl('f','t','stem',1)],'RP hat: a raised [\u025b]'))),
+ st('Spelling is a poor guide. Yorkshire <i>heart</i> can sound like Yorkshire <i>hat</i>, though RP and GA keep the two words far apart.',
+    'Spelling is a poor guide here. In Yorkshire, the vowel of heart can sound like the vowel of hat, and the same happens in Australia, New Zealand and traditional Boston. RP and GA keep those two words far apart, which is why the accent has to be named every time.',
+    S(R([tl('a','hat','stem',1.2),tl('b','[h\u00e6t]','mod',1.4)],'Yorkshire'),R([tl('c','heart','stem',1.2),tl('d','[h\u00e6\u02d0t]','mod',1.6)],'Yorkshire'),R([tl('e','heart','stem',1.2),tl('f','[h\u0251\u02d0t]','mod',1.6)],'RP'))),
+ st('Cardinal 5, [\u0251], is the vowel of <i>father</i>: fully back in New York City and South Africa, slightly advanced in RP and GA, central in Scotland.',
+    'The third corner is cardinal five, the vowel of father. It is fully back in New York City and in South African English, slightly advanced in RP and GA, and central in Scotland. In northern England, Australia and New Zealand it moves right to the front, and can coincide with the vowel of hat.',
+    S(R([tl('a','f','stem',1),tl('b','\u0251\u02d0','mod',1.4),tl('c','ther','stem',1.4)],'RP and GA: [f\u0251\u02d0\u00f0\u0259]'),R([tl('d','a','mod',1.2)],'Scotland: central [a]'))),
+ st('Cardinal 8, [u], is the vowel of <i>hoot</i>. English [u] sits slightly lower, and drifts to the centre in Scotland and the southern hemisphere.',
+    'The fourth corner is cardinal eight, the vowel of hoot. English u sits a little lower than the cardinal, and in Scotland, the southern hemisphere and the American south it drifts towards the centre, written with the bar-through-u symbol. GA diphthongizes it in long variants.',
+    S(R([tl('a','h','stem',1),tl('b','u\u02d0','mod',1.4),tl('c','t','stem',1)],'RP: [hu\u02d0t]'),R([tl('d','\u0289','mod',1.2)],'Scotland: [h\u0289t]'))),
+ Kit.vis({cap:'The four corners, and where English sits',graph:CORNER,
+  lines:[
+   {t:'Cardinal 1: [i], high and front.',do:{show:['i'],hl:['i']}},
+   {t:'Cardinal 4: [\u00e6], low and front.',do:{show:['ae'],off:['i'],hl:['ae']}},
+   {t:'Cardinal 5: [\u0251], low and back.',do:{show:['al'],off:['ae'],hl:['al']}},
+   {t:'Cardinal 8: [u], high and back.',do:{show:['u'],off:['al'],hl:['u']}},
+   {t:'The four corners frame the space every English vowel has to be placed in.',do:{off:['u'],hl:['i','ae','al','u']}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q3,Q4]})
+]},
+{title:'Intermediate primary vowels',steps:[
+ st('Cardinal 2, [e], is the vowel of <i>late</i> in Scotland. Yorkshire and GA keep it in words like <i>vacation</i>; RP diphthongizes it.',
+    'One step in from the corners are the intermediate primary vowels. Cardinal two, e, is the vowel of late in Scottish English, and something close to it survives in Yorkshire and in GA words like vacation. RP and most of GA turn it into a diphthong instead.',
+    S(R([tl('a','l','stem',1),tl('b','e','mod',1.2),tl('c','t','stem',1)],'Scots: [let]'),R([tl('d','v','stem',1),tl('e','e','mod',1.1),tl('f','cation','stem',2)],'GA: vacation'))),
+ st('Cardinal 3, [\u025b], is close to the vowel of <i>let</i> and <i>red</i>, but RP is higher and GA sits between.',
+    'Cardinal three is the vowel of let and red in Scottish and Yorkshire English. GA is slightly higher, RP higher still, though not as high as cardinal two. In the American south the vowel is diphthongized.',
+    S(R([tl('a','l','stem',1),tl('b','\u025b','mod',1.2),tl('c','t','stem',1)],'Scots: [l\u025bt]'),R([tl('d','l','stem',1),tl('e','e','mod',1.2),tl('f','t','stem',1)],'RP: [let]'))),
+ st('Cardinal 7, [o], is the vowel of <i>coat</i> in Scotland. RP diphthongizes it consistently, and can start it unrounded.',
+    'At the back, cardinal seven is the vowel of coat in Scotland, and something near it in Yorkshire. GA tends to diphthongize it, and RP always does, sometimes with an unrounded, centralized first phase.',
+    S(R([tl('a','c','stem',1),tl('b','o','mod',1.2),tl('c','t','stem',1)],'Scots: [kot]'),R([tl('d','\u0259\u028a','mod',1.4)],'RP: [k\u0259\u028at]'))),
+ st('Cardinal 6, [\u0254], is the vowel of <i>caught</i>. RP raises and rounds it heavily; GA lowers it towards [\u0252] or even [\u0251].',
+    'Cardinal six is the vowel of caught in Scotland and Yorkshire. GA has a lower vowel, and can unround it all the way to the vowel of father. RP raises it and rounds it heavily, which brings it close to the Spanish o of loco, but longer and tenser.',
+    S(R([tl('a','c','stem',1),tl('b','\u0254','mod',1.2),tl('c','t','stem',1)],'Scots: [k\u0254t]'),R([tl('d','\u0251','mod',1.2)],'GA: [k\u0251t]'))),
+ Kit.vis({cap:'The four intermediate vowels in RP and GA',table:PURE,
+  lines:[
+   {t:'Front: [e] and [\u025b], with RP higher than GA in let.',do:{row:[2,3],hlrow:[2,3]}},
+   {t:'Back: [o] and [\u0254], both diphthongized or shifted in RP.',do:{row:[7],offrow:[2,3],hlrow:[7]}},
+   {t:'GA has no separate [\u0252]: cot takes the vowel of father.',do:{row:[6],offrow:[7],hlrow:[6]}},
+   {t:'The rest of the pure vowels, for orientation.',do:{row:[0,1,4,5,8,9,10,11],offrow:[6],hlrow:[0,1,4,5,8,9,10,11]}}]}),
+ Kit.quiz({cap:'Quick check',qs:[Q5]})
+]},
+{title:'More lax vowels',steps:[
+ Kit.pts('Four more lax vowels',[
+  'Cot and rock: [\u0252] in RP, [\u0251] in GA, [a] in the south-west.',
+  'Hit and lick: [\u026a], a lax, non-ATR vowel.',
+  'Hood and put: [\u028a], the back partner of [\u026a].',
+  'Hut and cuff: [\u028c] in GA and Scotland, [\u0250] in RP.']),
+ st('The vowel of <i>cot</i> is the rounded back lax vowel [\u0252] in RP and Yorkshire. GA unrounds it to [\u0251], and the south-west goes further.',
+    'The vowel of cot is a rounded back lax vowel in RP and in Yorkshire. In GA it loses its rounding and becomes the unrounded back vowel of father, and in the south-west of England and southern Ireland it moves further forward.',
+    S(R([tl('a','k','stem',1),tl('b','\u0252','mod',1.2),tl('c','t','stem',1)],'RP: [k\u0252t]'),R([tl('d','k','stem',1),tl('e','\u0251','mod',1.2),tl('f','t','stem',1)],'GA: [k\u0251t]'))),
+ st('English has two vowels that are best seen as lax versions of [i] and [u]: [\u026a] in <i>hit</i>, and [\u028a] in <i>hood</i>.',
+    'Two English vowels are not cardinal vowels at all. They are best analysed as lax, non-ATR versions of i and u: the vowel of hit, written small capital i, and the vowel of hood, written upsilon. Tensing pushes a vowel to the edge of the space, so the lax partner sits a little lower and more central.',
+    S(R([tl('a','h','stem',1),tl('b','\u026a','mod',1.2),tl('c','t','stem',1)],'hit: lax [\u026a]'),R([tl('d','h','stem',1),tl('e','\u028a','mod',1.2),tl('f','d','stem',1)],'hood: lax [\u028a]'))),
+ st('The front lax vowel is not a raised [e]: [e] is tense and [\u026a] is lax, and [\u026a] is the one that alternates with [i].',
+    'It is tempting to read the vowel of hit as a raised version of the vowel of let, but that reading fails. Let is tense and hit is lax, and the next chapter shows the vowel of hit alternating with the vowel of heat, not with the vowel of let. So hit pairs with heat.',
+    S(R([tl('a','heat','stem',1.3),tl('b','\u2194','op',.7),tl('c','hit','mod',1.1)],'one pair: [i] and [\u026a]'),R([tl('d','let','plain',1.1)],'not this pair'))),
+ st('[u] is missing from Scottish and Northern Irish English, which use [u] in <i>hood</i> as well as <i>hoot</i>. Elsewhere it is centralizing and unrounding.',
+    'The back lax vowel is missing from Scottish and from Northern Irish English, which use plain u in hood as well as in hoot. In many other accents it is centralizing and losing its rounding, so that a centralized, unrounded version is now common.',
+    S(R([tl('a','hood','stem',1.3),tl('b','[h\u028ad]','mod',1.5)],'RP and GA'),R([tl('c','[hud]','mod',1.4)],'Scotland: the same vowel as hoot'))),
+ st('The vowel of <i>hut</i> is [\u028c] in GA and Scotland. RP has moved to a raised central low vowel, [\u0250], still written [\u028c].',
+    'The last lax vowel is the one in hut, up and cuff. GA and Scottish English have a slightly advanced low back unrounded vowel, written with turned v. RP has moved up and forward to a raised central low vowel, but keeps the old symbol, which is why the transcription and the sound disagree.',
+    S(R([tl('a','h','stem',1),tl('b','\u028c','mod',1.2),tl('c','t','stem',1)],'GA: [h\u028ct]'),R([tl('d','\u0250','mod',1.2)],'RP: [h\u0250t], written [h\u028ct]'))),
+ Kit.vis({cap:'The two tense-lax pairs',graph:LAXPAIR,
+  lines:[
+   {t:'[i] and [\u026a]: same area, different tensing.',do:{show:['i','ih'],edge:['p1'],hl:['i']}},
+   {t:'[u] and [\u028a]: the same relationship at the back.',do:{show:['u','uh'],edge:['p2'],off:['i'],hl:['u']}},
+   {t:'The lax partner sits lower and more central, never at the edge.',do:{off:['u'],hl:['ih','uh']}},
+   {t:'These four vowels carry most of the tense-lax alternations of English.',do:{}}]}),
+ Kit.quiz({cap:'Three quick checks',qs:[Q6,Q7,Q8]})
+]}
+,{title:'Central vowels',steps:[
+ st('Schwa [\u0259] is the stressless, reduced form of most vowels: <i>ago, collect, telephony, atom, atomic, column, hippopotamus</i>.',
+    'Now the centre of the space. Schwa is the stressless, reduced pronunciation of most vowels, and it is extremely frequent. Listen for it in ago, collect, telephony, atom, atomic, column and hippopotamus. A few stressless vowels reduce to the vowel of hit or of hood instead.',
+    S(R([tl('a','ago','stem',1.4),tl('b','collect','stem',2)],'first vowel: [\u0259]'),R([tl('c','atom','stem',1.4),tl('d','atomic','stem',1.8)],'same letter, different stress'))),
+ st('Schwa has a loose range, and it is remarkably uniform across accents. In rhotic accents it can be r-coloured; some Scottish accents use [\u028c].',
+    'Schwa is deliberately left with a fuzzy range on the chart, because it is remarkably uniform across accents. In rhotic accents it can be r-coloured, and some Scottish accents substitute the vowel of hut for it.',
+    S(R([tl('a','\u0259','stem',1.4)],'plain schwa'),R([tl('b','\u025a','mod',1.4)],'r-coloured, in rhotic accents'))),
+ st('The last central vowel is the strong version of schwa: [\u025c] in <i>bird</i> and <i>lurk</i>, r-coloured [\u025d] in GA.',
+    'The last central vowel is a strong version of schwa, in bird and lurk. It is written with reversed epsilon when non-rhotic, and with the r-coloured symbol in GA. The chart now gives that symbol its own mid-low position, which suits RP but not every accent.',
+    S(R([tl('a','b','stem',1),tl('b','\u025c\u02d0','mod',1.4),tl('c','d','stem',1)],'RP: [b\u025c\u02d0d]'),R([tl('d','\u025d','mod',1.4)],'GA: r-coloured'))),
+ Kit.pts('Counting the pure vowels',[
+  'RP has twelve basically pure vowels; GA has eleven.',
+  'GA has twelve if the r-coloured schwa is counted separately.',
+  'Many vowels still diphthongize, so the division is a matter of degree.',
+  'Some diphthongs monophthongize, and some pure vowels break: both directions occur.']),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]},
+{title:'Homogeneous diphthongs',steps:[
+ st('In most accents the vowel of <i>lay</i> or <i>raid</i> changes quality half-way: [e\u026a]. The first phase is cardinal 2, the second is [\u026a].',
+    'In the majority of accents, the vowel of lay or raid is not steady at all. It starts near cardinal two, a little more open, and glides to the vowel of hit. We transcribe that as e plus small capital i. A tie bar would be more accurate, but it is rarely used.',
+    S(R([tl('a','e','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u026a','mod',1.2)],'[e\u026a]: two phases, one vowel'))),
+ st('<i>Late</i> is longer than <i>let</i>, but length does not follow from being a diphthong: <i>father</i> has a long, steady, simple vowel.',
+    'One obvious property of the diphthong is its length: late is longer than let. It is tempting to think that a composite vowel must take longer, but English has simple vowels as long as this diphthong. Father has a long, steady, pure vowel, so length and complexity are independent.',
+    S(R([tl('a','late','stem',1.2),tl('b','let','stem',1.2)],'long against short'),R([tl('c','father','stem',1.6),tl('d','[\u0251\u02d0]','mod',1.4)],'long and simple'))),
+ st('The back partner is [o\u028a], in <i>coat</i> and <i>foam</i>. GA may keep a monophthong [o]; RP uses an unrounded central start, [\u0259\u028a].',
+    'The back partner of that diphthong is o plus upsilon, in coat and foam. GA has some tendency to keep a monophthong, especially in short variants, and Scotland and the north of England keep a pure o. In RP the first phase is unrounded and centralized, giving a schwa-like start.',
+    S(R([tl('a','o','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u028a','mod',1.2)],'GA: [o\u028a]'),R([tl('d','\u0259','mod',1.2),tl('e','\u2192','op',.8),tl('f','\u028a','mod',1.2)],'RP: [\u0259\u028a]'))),
+ st('Long [i\u02d0] and [u\u02d0] also break: [\u026ai] in <i>see</i>, [\u028au] in <i>food</i>. Breaking is common across languages.',
+    'The long high vowels break too, in the same conditions: see can be pronounced with a glide, and food likewise. Breaking of long vowels is not unusual across languages, and it is the origin of the diphthongs we have been describing: English e-i was once a plain long e.',
+    S(R([tl('a','see','stem',1.2),tl('b','[\u026ai]','mod',1.4)],'long [i\u02d0] breaking'),R([tl('c','food','stem',1.2),tl('d','[\u028au]','mod',1.4)],'long [u\u02d0] breaking'))),
+ Kit.vis({cap:'Two homogeneous glides',graph:HOMOG,
+  lines:[
+   {t:'[e\u026a]: from cardinal 2 to the vowel of hit.',do:{show:['e','ih'],edge:['g1'],hl:['e']}},
+   {t:'The two phases are close, so the glide is short.',do:{off:['e'],hl:['e','ih']}},
+   {t:'[o\u028a]: the same shape at the back, from cardinal 7 to [\u028a].',do:{show:['o','uh'],edge:['g2'],hl:['o']}},
+   {t:'Both phases share the lip gesture: that is what homogeneous means.',do:{off:['o'],hl:['ih','uh']}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q11,Q12]})
+]},
+{title:'Heterogeneous diphthongs',steps:[
+ st('The vowel of <i>buy, eye, sigh, ice</i> starts low and central, [a], and closes on [\u026a]: [a\u026a].',
+    'Three English diphthongs are heterogeneous, because their two phases are far apart. The first is in buy, eye, sigh and ice. It starts from a low central vowel and closes on the vowel of hit. The distance between the two phases is what makes it heterogeneous.',
+    S(R([tl('a','a','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u026a','mod',1.2)],'[a\u026a]: low centre to high front'))),
+ st('Its history explains the distance: a long [i\u02d0] lowered, centred, and lowered again. That is why a high front vowel left a low central trace.',
+    'How could such a divergent pair arise? Vowels move around the space over time. The source of this diphthong was a long high front vowel, much like the one in heat today. It lowered, then centred, then lowered further, arriving at the low central start we now hear.',
+    S(R([tl('a','i\u02d0','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u0259\u026a','mod',1.4)],'stage one'),R([tl('d','\u2192','op',.8),tl('e','a\u026a','mod',1.4)],'stage two'))),
+ st('In Canada the first phase raises before a voiceless consonant: <i>bite</i> [b\u028c\u026at]. Rural southern England has [\u0259\u026a] in all positions.',
+    'The diphthong varies. In Canada, and reportedly in Virginia and coastal South Carolina, the first phase raises before a voiceless consonant, so bite does not rhyme exactly with bide. Rural accents of southern England and eastern New England use a schwa-like first phase everywhere.',
+    S(R([tl('a','bide','stem',1.2),tl('b','[ba\u026ad]','mod',1.4)],'voiced: low start'),R([tl('c','bite','stem',1.2),tl('d','[b\u028c\u026at]','mod',1.4)],'voiceless: raised start'))),
+ st('<i>How, gout</i> has the same low start, closing to [\u028a]: [a\u028a]. Its source was a long [u\u02d0] that lowered and fronted.',
+    'The second heterogeneous diphthong is in how and gout. It shares the low central start, but closes on the back rounded vowel of hood, so the lips change as well. Its source mirrors the other one: a long high back vowel lowered and fronted in stages.',
+    S(R([tl('a','a','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u028a','mod',1.2)],'[a\u028a]: the lip gesture changes'))),
+ st('<i>Boy, voice</i> has [\u0254\u026a]: it starts at the back and ends at the front, the only standard diphthong to cross the whole space.',
+    'The third is in boy and voice. It closes on the same vowel of hit, but it starts at the back, so it crosses the whole vowel space. It is also the only one of the five that was already a diphthong in Middle English: the others were all simple vowels at some earlier stage.',
+    S(R([tl('a','\u0254','stem',1.2),tl('b','\u2192','op',.8),tl('c','\u026a','mod',1.2)],'[\u0254\u026a]: back to front'))),
+ Kit.vis({cap:'Three heterogeneous glides, two homogeneous for comparison',graph:HETERO,
+  lines:[
+   {t:'[a\u026a] and [a\u028a] rise from the centre.',do:{show:['a','ih','uh'],edge:['h1','h2'],hl:['a']}},
+   {t:'[e\u026a] and [o\u028a] stay near their own corner.',do:{show:['e','o'],edge:['h4','h5'],off:['a'],hl:['e','o']}},
+   {t:'[\u0254\u026a] crosses the whole space, back to front.',do:{show:['c'],edge:['h3'],off:['e','o'],hl:['c']}},
+   {t:'That crossing is unique among the five standard diphthongs.',do:{}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q13,Q14]})
+]},
+{title:'Centring diphthongs',steps:[
+ st('<i>Pier, poor, dare, door</i>: in RP the final r is purely orthographic, and the words end in a glide to schwa.',
+    'The last set of diphthongs moves towards the centre of the space. Take pier, poor, dare and door. In non-rhotic accents such as RP, the final r in the spelling is not pronounced at all. So what is left at the end of these words? A glide to schwa.',
+    S(R([tl('a','p','stem',1),tl('b','\u026a','stem',1),tl('c','\u0259','mod',1)],'pier: [p\u026a\u0259]'),R([tl('d','d','stem',1),tl('e','\u025b','stem',1),tl('f','\u0259','mod',1)],'dare: [d\u025b\u0259]'))),
+ st('Before r disappeared it was a trill, and it diphthongized the vowel and then laxed it. When the r went, the schwa was the only trace left.',
+    'These diphthongs are a fossil of the r. Before it disappeared in the eighteenth century, r was a trill, and it diphthongized the vowel before it and then laxed that vowel. When the r was finally lost, the schwa remained as its only trace.',
+    S(R([tl('a','pir','stem',1.2),tl('b','\u2192','op',.8),tl('c','pi\u0259r','mod',1.4),tl('d','\u2192','op',.8),tl('e','p\u026a\u0259','mod',1.4)],'three stages, one schwa left'))),
+ st('RP is now monophthongizing them: <i>door</i> is usually [d\u0254\u02d0], <i>poor</i> is merging with it, and <i>dare</i> is often [d\u025b\u02d0].',
+    'Present-day RP is losing the glide. Door is now usually pronounced with the long vowel of caught, poor is merging with it, and dare is increasingly a long monophthong. Other non-rhotic accents, such as eastern New England and New York City, keep the centring diphthongs.',
+    S(R([tl('a','door','stem',1.2),tl('b','[d\u0254\u02d0]','mod',1.4)],'RP today'),R([tl('c','dare','stem',1.2),tl('d','[d\u025b\u02d0]','mod',1.4)],'RP today'))),
+ st('Breaking after the closing diphthongs produced triphthongs: <i>fire</i> [a\u026a\u0259], <i>hour</i> [a\u028a\u0259], <i>layer, lower, coyer</i>.',
+    'Breaking and laxing also applied after the closing diphthongs, which produced centring triphthongs: fire, hour, layer, lower and coyer. The first two are the most solidly triphthongal. In RP they are smoothing into a long monophthong: fire can come out as a single long vowel.',
+    S(R([tl('a','f','stem',1),tl('b','a\u026a\u0259','mod',1.6)],'fire: [fa\u026a\u0259]'),R([tl('c','f','stem',1),tl('d','\u0251\u02d0','mod',1.4)],'smoothed: [f\u0251\u02d0]'))),
+ Kit.vis({cap:'Four glides to the centre',graph:CENTRE,
+  lines:[
+   {t:'[p\u026a\u0259]: from the vowel of hit to schwa.',do:{show:['ih','sc'],edge:['c1'],hl:['ih']}},
+   {t:'[p\u028a\u0259]: the back partner, from the vowel of hood.',do:{show:['uh'],edge:['c2'],off:['ih'],hl:['uh']}},
+   {t:'[d\u025b\u0259]: from the vowel of let.',do:{show:['eh'],edge:['c3'],off:['uh'],hl:['eh']}},
+   {t:'[d\u0254\u0259]: from the back vowel of caught, now rare in RP.',do:{show:['c'],edge:['c4'],off:['eh'],hl:['c']}},
+   {t:'All four end in the same place: the centre of the space.',do:{off:['c'],hl:['sc']}}]}),
+ Kit.quiz({cap:'Three quick checks',qs:[Q15,Q16,Q17]})
+]},
+{title:'Labs',steps:[
+ {type:'widget',cap:'One word, several accents',
+  say:'A lab. Pick a word, and see how its vowel is pronounced in the accents the book describes, with the vowel marked on the chart. The point is that the same spelling hides very different vowels.',
+  build:wordLab},
+ {type:'widget',cap:'Watch a diphthong glide',
+  say:'A second lab. Pick a diphthong and watch its path across the vowel chart, from the first phase to the second. Homogeneous diphthongs make a short hop; heterogeneous ones cross the space.',
+  build:glideLab},
+ Kit.quiz({cap:'Two quick checks',qs:[Q18,Q19]})
+]},
+{title:'Practice',steps:[
+ st('The book ends with homophones. <i>Pier</i> and <i>peer</i> sound alike, and so do <i>fair</i> and <i>fare</i>.',
+    'The book closes the chapter with practice on homophones: different spellings that sound the same. Pier and peer, fair and fare, quay and key. Some pairs are homographs instead, with one spelling and two pronunciations, such as read.',
+    S(R([tl('a','pier','stem',1.3),tl('b','peer','stem',1.3)],'one sound, two spellings'),R([tl('c','read','stem',1.3),tl('d','read','stem',1.3)],'one spelling, two sounds'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P4,P5,P6]}),
+ Kit.summary([
+  'English vowels are placed against the cardinal vowels, accent by accent.',
+  'Tense and lax pair up: [i] with [\u026a], [u] with [\u028a]; schwa is the reduced vowel.',
+  'Diphthongs are homogeneous, heterogeneous or centring, and their histories explain their shapes.']),
+ Kit.finish({n:7,title:'The Vowels of English',
+  ids:['c7q1','c7q2','c7q3','c7q4','c7q5','c7q6','c7q7','c7q8','c7q9','c7q10','c7q11','c7q12','c7q13','c7q14','c7q15','c7q16','c7q17','c7q18','c7q19','c7p1','c7p2','c7p3','c7p4','c7p5','c7p6'],
+  next:'../ch08/index.html'})
+]}
+];
+
+Kit.run({n:7,title:'The Vowels of English',sections:SECTIONS});
+
+/* ---------- narration voice: use the best installed English voice, not the browser default ---------- */
+(function(){
+  const synth=window.speechSynthesis;if(!synth)return;
+  /* documented preference order: the network voices that actually sound human come first,
+     then any named commercial voice, then any English voice, then whatever the browser has. */
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,/google uk english/i,
+    /microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)[^)]*natural/i,/microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)/i,
+    /microsoft/i,/samsung/i,/siri/i,/natural/i];
+  const KEY='phono-voice';
+  let voices=[],chosen=null,pinned=null;   /* pinned: null = auto, 'none' = browser default, else a voice name */
+  const isEN=v=>/^en([-_]|$)/i.test(v.lang||'');
+  const score=v=>{const n=v.name||'';for(let i=0;i<PREF.length;i++)if(PREF[i].test(n))return 100-i*5+(v.localService?0:2);return 40;};
+  function refresh(){
+    voices=(synth.getVoices()||[]).filter(isEN);
+    let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+    if(pinned==='none')chosen=null;
+    else if(pinned&&voices.some(v=>v.name===pinned))chosen=voices.find(v=>v.name===pinned);
+    else if(saved&&voices.some(v=>v.name===saved))chosen=voices.find(v=>v.name===saved);
+    else chosen=voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+    const b=document.getElementById('voicePick');
+    if(b)b.title='Narration voice: '+(chosen?chosen.name:'browser default');
+  }
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!voices.length)refresh();
+    if(chosen){try{u.voice=chosen;}catch(e){}}
+    u.pitch=1;
+    u.rate=Math.max(.7,Math.min(u.rate||1,1.05));   /* natural pace; the speed button can still slow it down */
+    return orig(u);
+  };
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+  refresh();setTimeout(refresh,300);setTimeout(refresh,1200);
+  window.PHONO_VOICE=()=>({chosen:chosen&&chosen.name,voices:voices.map(v=>v.name)});
+  function sheet(){
+    const sh=el('div','sheet'),inner=el('div');sh.append(inner);
+    inner.append(el('h2','','Narration voice'));
+    if(!voices.length)inner.append(el('p','gl','This browser reports no English voices yet; it will use its default.'));
+    voices.forEach(v=>{
+      const b=el('button','mi'+(chosen&&chosen.name===v.name?' cur':''),'<span>'+v.name+'</span><em>'+(v.localService?'on device':'network')+'</em>');
+      b.onclick=()=>{pinned=v.name;chosen=v;try{localStorage.setItem(KEY,v.name)}catch(e){}sh.remove();refresh();};
+      inner.append(b);});
+    const d=el('button','mi','<span>Browser default</span><em>no preference</em>');
+    d.onclick=()=>{pinned='none';chosen=null;try{localStorage.removeItem(KEY)}catch(e){}sh.remove();refresh();};
+    inner.append(d);
+    sh.onclick=e=>{if(e.target===sh)sh.remove();};
+    document.body.append(sh);
+  }
+  const foot=document.querySelector('footer');
+  if(foot){
+    const b=el('button','cb','\ud83d\udde3');b.id='voicePick';b.setAttribute('aria-label','Narration voice');
+    b.onclick=sheet;foot.append(b);
+  }
+})();
+</script>
+</body>
+</html>

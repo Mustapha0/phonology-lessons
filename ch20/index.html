@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 20 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vbtn{padding:6px 9px;font-size:12px;line-height:1.1;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);
+  font:600 12.5px var(--ui);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:86vw;text-align:center}
+.toast.on{opacity:.95}
+.mx{font:600 12px var(--ui);text-align:center;min-width:26px}
+.mx.hd{color:var(--muted);font-weight:700}
+.lexfig{margin:8px 0 0}
+.lexfig .tb{width:100%}
+.note{font:600 12px var(--ui);color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<script>
+/* ---------------------------------------------------------------------------
+   Narration, part 1: voice choice.
+   The shared lesson.js speaks through the browser's speech synthesis with
+   whatever voice the device happens to default to, which on Android is often a
+   poor low-quality voice. Here we pick the best English voice the device has,
+   in a documented preference order, and let the reader switch between the
+   English voices on offer. Nothing in lesson.js or kit.js is changed: we wrap
+   speechSynthesis.speak so every utterance, wherever it is created, is spoken
+   with the chosen voice at a natural rate and pitch.
+   --------------------------------------------------------------------------- */
+(function(){
+  var synth=window.speechSynthesis;
+  if(!synth)return;
+  var PREF=[
+    /Google UK English Female/i,
+    /Google US English/i,
+    /Google UK English Male/i,
+    /Microsoft (Aria|Jenny|Sonia|Libby|Natasha|Zira|Hazel)/i,
+    /Microsoft (Guy|Ryan|Davis|George|Mark)/i,
+    /Samsung/i,
+    /Natural/i
+  ];
+  var all=[],list=[],cur=null,idx=0,btn=null;
+  function isEN(v){return /^en([-_]|$)/i.test(v.lang||'');}
+  function rank(v){
+    for(var i=0;i<PREF.length;i++)if(PREF[i].test(v.name||''))return i;
+    if(v.localService===false)return PREF.length;      /* network voices sound better */
+    if(/^en[-_]GB/i.test(v.lang))return PREF.length+1;
+    if(/^en[-_]US/i.test(v.lang))return PREF.length+2;
+    return PREF.length+3;
+  }
+  function refresh(){
+    all=synth.getVoices()||[];
+    var en=all.filter(isEN).slice().sort(function(a,b){
+      return rank(a)-rank(b)||String(a.name).localeCompare(String(b.name));
+    });
+    if(!en.length){return;}
+    list=en;
+    var k=cur?en.indexOf(cur):-1;
+    if(k>=0){idx=k;}else{idx=0;cur=en[0];}
+    window.__voice=cur;window.__voiceList=en;
+    paint();
+  }
+  function short(n){
+    n=String(n||'voice');
+    return n.replace(/^(Google|Microsoft|Samsung)\s+/i,'').replace(/\s+(English|United States|United Kingdom)$/i,'')
+            .replace(/\s*\(.*\)$/,'').split(/\s+/).slice(0,2).join(' ');
+  }
+  function paint(){
+    if(!btn)return;
+    btn.textContent='Voice'+(list.length>1?' '+(idx+1)+'/'+list.length:'');
+    btn.title=cur?cur.name+' · '+cur.lang+' · tap to change':'Default device voice';
+    btn.setAttribute('aria-label','Narration voice: '+(cur?cur.name:'device default')+'. Tap to change.');
+  }
+  function toast(msg){
+    var t=document.querySelector('.toast');
+    if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
+    t.textContent=msg;t.classList.add('on');
+    clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},2400);
+  }
+  /* every utterance, from wherever it comes, gets the chosen voice */
+  var realSpeak=synth.speak.bind(synth);
+  synth.speak=function(u){
+    try{
+      if(cur){u.voice=cur;u.lang=cur.lang;}
+      u.pitch=1;
+      if(typeof u.rate==='number')u.rate=Math.min(1.6,Math.max(0.9,u.rate));
+    }catch(e){}
+    return realSpeak(u);
+  };
+  window.__voicePick=function(){
+    if(list.length<2)return;
+    idx=(idx+1)%list.length;cur=list[idx];window.__voice=cur;paint();
+    toast('Voice: '+cur.name);
+    try{synth.cancel();}catch(e){}
+    try{
+      var u=new SpeechSynthesisUtterance('This is the voice for the chapter.');
+      u.voice=cur;u.lang=cur.lang;u.rate=0.98;u.pitch=1;
+      realSpeak(u);
+    }catch(e){}
+  };
+  window.__say=function(text){
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      u.rate=0.95*synthRate();
+      synth.speak(u);
+    }catch(e){}
+  };
+  function synthRate(){try{return Math.min(1.6,Math.max(0.75,Lesson.app?Lesson.app.speed:1));}catch(e){return 1;}}
+  /* The framework's own narration button reads the on-screen caption, which is full
+     of notation. Ours reads the step's spoken text instead, and keeps the same
+     pressed state and speed behaviour. */
+  window.__voiceMount=function(){
+    var head=document.querySelector('.head');
+    if(!head||btn)return;
+    btn=document.createElement('button');
+    btn.className='menu vbtn';btn.type='button';
+    btn.onclick=window.__voicePick;
+    head.appendChild(btn);
+    refresh();paint();
+    var vb=document.querySelector('#voice');
+    if(vb){
+      vb.onclick=function(){
+        var app=Lesson.app;app.narrate=!app.narrate;
+        vb.setAttribute('aria-pressed',app.narrate);
+        try{synth.cancel();}catch(e){}
+        if(!app.narrate)return;
+        var st=(window.__SECTIONS&&window.__SECTIONS[app.sec]&&window.__SECTIONS[app.sec].steps[app.step])||null;
+        var txt=st?(st.say||Lesson.strip(st.cap||'')):'';
+        if(txt)window.__say(txt);
+      };
+    }
+  };
+  if(typeof synth.addEventListener==='function'){synth.addEventListener('voiceschanged',refresh);}
+  refresh();
+  var tries=0,t=setInterval(function(){refresh();if(list.length||++tries>20)clearInterval(t);},250);
+})();
+</script>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget,el}=Lesson;
+
+/* Chapter 20 · Looking Back and Moving On (Roca & Johnson 1999, ch. 20, printed pp. 630-661) */
+
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+function vis(o){
+  if(o.table&&o.lines){
+    const n=o.table.rows.length,all=Array.from({length:n},(_,k)=>k);
+    o.lines=o.lines.map(function(l){
+      const d=Object.assign({},l.do||{});
+      if(d.row||d.hlrow||d.offrow||d.hlcell||d.dimcell)d.row=all;
+      return Object.assign({},l,{do:d});
+    });
+  }
+  const v=Kit.vis(o);if(o.say)v.say=o.say;return v;
+}
+function pts(cap,list,say){const v=Kit.pts(cap,list);if(say)v.say=say;return v;}
+function tbl(head,rows){
+  const t=el('table','tb kt-tab sm');
+  const th=el('thead'),hr=el('tr');head.forEach(h=>hr.append(el('th','',h)));th.append(hr);t.append(th);
+  const b=el('tbody');const trs=rows.map(r=>{const tr=el('tr','kr on');r.forEach(c=>tr.append(el('td','',c)));b.append(tr);return tr;});
+  t.append(b);return {el:t,trs};
+}
+
+const MAP=Kit.tree({id:'p',t:'Phonology',k:'cat',kids:[
+  {id:'s',t:'Sounds',sub:'ch 1-8'},{id:'r',t:'Prosody',sub:'ch 9-14'},{id:'t',t:'Theory',sub:'ch 15-19'}]},
+  {W:520,gapY:110,alt:'Map of the book: sounds, prosody and theory'});
+
+/* ---------- interactive: what each part of the book established ---------- */
+const PARTS=[
+ {name:'Sounds',range:'chapters 1 to 8',what:[
+   'Phonetics of obstruents, sonorants and vowels, with the cardinal vowels as the frame for vowels.',
+   'The phoneme broken into distinctive features, each capturing one aspect of articulation.',
+   'Features on separate tiers, linked by association lines: autosegmental phonology.',
+   'A timing tier for length, so a long vowel is one melody on two slots and an affricate is the mirror image.',
+   'The English Vowel Shift, analysed with the timing tier in place.']},
+ {name:'Prosody',range:'chapters 9 to 14',what:[
+   'The syllable, built on the sonority hierarchy, with the core syllable CV as the starting point.',
+   'English syllable structure, including the s that attaches to the word rather than the syllable.',
+   'Stress: the metrical grid, feet, extrametricality and parameters, ending in line conflation.',
+   'Syllable weight and quantity sensitivity.',
+   'Pitch: intonation, pitch accent and tone, all autosegmental.']},
+ {name:'Theory',range:'chapters 15 to 19',what:[
+   'The cycle, and the layering of phonology into cyclic, non-cyclic and postlexical blocks.',
+   'Phonological domains, built on grammatical constituents but not identical to them.',
+   'Lexical representation: underspecification, markedness and feature geometry.',
+   'Rules and derivations: feeding, bleeding and the evidence for rule order.',
+   'Constraints: Optimality Theory, where ranking replaces order.']}
+];
+function mapLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig');
+  box.append(el('p','gl','Three parts: tap one'),chips,fig);
+  PARTS.forEach((p)=>{
+    const b=el('button','chip',p.name);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw(p);};
+    chips.append(b);
+  });
+  function draw(p){
+    fig.innerHTML='';
+    const rows=p.what.map((w,i)=>[String(i+1),w]);
+    const f=tbl(['','What it established'],rows);
+    fig.append(el('p','gl',p.range),f.el);
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- interactive: the same job, two models ---------- */
+const JOBS=[
+ ['What links the two levels?','a sequence of ordered rules','one parallel evaluation by ranked constraints'],
+ ['How do processes interact?','feeding, bleeding and their opposites','ranking and violation'],
+ ['How are cyclic effects obtained?','the cycle, applied layer by layer','correspondence between surface forms'],
+ ['How is language variation explained?','different rule orders','different rankings'],
+ ['What happens to the losing options?','they never apply','they are candidates that lose'],
+ ['What is universal?','the format of rules','the constraints themselves']
+];
+function compareLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig'),out=el('p','note');
+  box.append(el('p','gl','Tap a question'),chips,fig,out);
+  JOBS.forEach((j)=>{
+    const b=el('button','chip',j[0]);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw(j);};
+    chips.append(b);
+  });
+  function draw(j){
+    fig.innerHTML='';
+    const f=tbl(['Model','Answer'],[['rules and derivations',j[1]],['Optimality Theory',j[2]]]);
+    f.trs[0].classList.add('on');
+    fig.append(f.el);
+    out.innerHTML='';
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- questions (the four original IDs keep their wording) ---------- */
+const Q1={id:'c20q1',q:'How does the book represent length in a segment?',
+ o:['As a feature [+long]','On a timing tier of X slots linked to melodies','Only through stress'],a:1,
+ why:'Chapter 8 introduced the timing tier: a long vowel is one melody linked to two Xs, an affricate is the mirror image.',
+ no:['Length is not a feature of the melody.','','Stress and length are separate; length lives on the timing tier.']};
+const Q2={id:'c20q2',q:'What does Optimality Theory use in place of ordered rules?',
+ o:['Faithful copying only','Random choice among candidates','Ranked, violable constraints'],a:2,
+ why:'In OT the language-specific part is the ranking of universal constraints, which picks the most harmonic candidate.',
+ no:['Faithfulness is only one constraint family, and it can be outranked.','The evaluation is determined by the ranking, not by chance.','']};
+const P1={id:'c20p1',q:'What does the cycle do in the book\'s model?',
+ o:['Applies cyclic rules layer by layer, from the smallest constituent outward','Repeats every rule one more time','Applies only to tone'],a:0,
+ why:'The cycle explains stress retraction in phrases, Tiv tone association and English vowel shortening, among others.',
+ no:['','It applies cyclic rules once per layer, not to every rule twice.','It applies to stress, tone and segmental rules alike.']};
+const P2={id:'c20p2',q:'How does an underspecified feature value get its surface value?',
+ o:['From the spelling','From a default rule or by spreading','It stays blank on the surface'],a:1,
+ why:'Gaps are filled by default (redundancy) rules derived from markedness, or by spreading from a neighbour, as in Turkish harmony.',
+ no:['Spelling is irrelevant to phonology.','','Surface forms are fully specified.']};
+const Q3={id:'c20q3',q:'Which two branches of phonetics does the book deliberately leave out?',
+ o:['Acoustics and auditory phonetics','Articulatory phonetics and transcription','Tone and intonation'],a:0,
+ why:'The book says phonology can be studied without a grounding in acoustics or auditory phonetics, and points the reader to sources for both.',
+ no:['','Articulatory phonetics is the whole of chapters 1, 3, 5 and 7.','Both are phonology, not branches of phonetics.']};
+const Q4={id:'c20q4',q:'What makes up the root of the feature tree?',
+ o:['[±consonantal] and [±sonorant]','[±voice] and [±continuant]','[labial], [coronal] and [dorsal]'],a:0,
+ why:'The book treats these two as the most fundamental features, and as never spreading on their own.',
+ no:['','Voice hangs off the Laryngeal node.','Those are place features, below the Place node.']};
+const Q5={id:'c20q5',q:'Why does the model need a timing tier?',
+ o:['To represent length and complex segments, with one melody linked to one or two slots','To represent stress','To represent tone'],a:0,
+ why:'A long vowel is one melody on two slots, a geminate consonant is the same, and an affricate is the mirror image.',
+ no:['','Stress is represented on the metrical grid.','Tone has its own tier of H and L.']};
+const Q6={id:'c20q6',q:'What does the sonority hierarchy explain?',
+ o:['Why a syllable is a mountain of sonority, rising to its peak and falling again','Why some segments are voiced','Why vowels are longer than consonants'],a:0,
+ why:'Sonority sequencing is what rules out onsets like lk and gives syllables their shape.',
+ no:['','Voicing is a feature, not a matter of sonority.','Length belongs to the timing tier.']};
+const Q7={id:'c20q7',q:'What are the three functions of pitch the book distinguishes?',
+ o:['Intonation, pitch accent and tone','High, low and mid','Stress, accent and rhythm'],a:0,
+ why:'They differ in how the tones associate with the segmental material and in what they do in the system.',
+ no:['','Those are pitch levels, not functions.','Stress and rhythm are not functions of pitch.']};
+const Q8={id:'c20q8',q:'How does tone differ from intonation?',
+ o:['Tone distinguishes words or marks morphology; intonation expresses sentence type or attitude','Tone is higher in pitch','Tone is used only in Asia'],a:0,
+ why:'The book separates the lexical and morphological use of tone from the attitudinal and grammatical use of intonation.',
+ no:['','Height is not the criterion.','Lexical tone is common in South East Asia, but the definition is functional.']};
+const Q9={id:'c20q9',q:'What does the Strict Layer Hypothesis require of phonological domains?',
+ o:['That each domain be made of one or more of the domain immediately below it, with nothing left out','That domains match syntactic constituents exactly','That domains be no longer than a word'],a:0,
+ why:'It is why the prosodic hierarchy is a hierarchy, and why mismatches with syntax are expressed as re-mapping rather than as exceptions.',
+ no:['','The whole point of the chapter is that they do not match exactly.','Domains go up to the utterance.']};
+const Q10={id:'c20q10',q:'What is a bracketing paradox?',
+ o:['A case where the bracketing morphology and semantics require differs from the one phonology requires','A rule that applies twice','A word with two stresses'],a:0,
+ why:'The book lists these among the unresolved problems of identifying phonological domains with grammatical constituents.',
+ no:['','Applying twice is not a paradox.','Two stresses are ordinary in long words.']};
+const Q11={id:'c20q11',q:'What is extrinsic ordering?',
+ o:['An order imposed by the grammar, which the rules themselves do not force','An order that follows from the rules','An order that depends on the speaker'],a:0,
+ why:'It is the device the book accepts only where no principle such as the Elsewhere Condition will do the work.',
+ no:['','That is intrinsic ordering.','Order is a property of the grammar, not of the speaker.']};
+const Q12={id:'c20q12',q:'Which two areas does the book call problematic for Optimality Theory?',
+ o:['The possible need for rules outside GEN, and the treatment of opaque forms','The number of constraints, and their names','Syllables and tone'],a:0,
+ why:'Both are named at the end of the chapter, together with the proposals that try to answer them, such as Sympathy Theory.',
+ no:['','The number of constraints is not the objection.','Both are handled comfortably.']};
+const Q13={id:'c20q13',q:'What is the fallacy of perfection?',
+ o:['Assuming the optimal candidate must satisfy every constraint','Assuming constraints are violable','Assuming GEN is infinite'],a:0,
+ why:'The optimal candidate is the best of the candidates, not a perfect one; most constraints are violated in most forms.',
+ no:['','Violability is the theory, not a fallacy.','That is a separate question about GEN.']};
+const Q14={id:'c20q14',q:'What does the emergence of the unmarked mean?',
+ o:['Lower-ranked constraints become visible when the higher-ranked ones are inactive','The unmarked segment always wins','Markedness constraints are ranked first'],a:0,
+ why:'When nothing forces a marked structure, the lower constraints decide, and the unmarked option surfaces.',
+ no:['','That is not what happens in general.','Ranking varies; that is not the claim.']};
+const P3={id:'c20p3',q:'Which is a property of postlexical rules?',
+ o:['They are not word-bounded','They are always cyclic','They have lexical exceptions'],a:0,
+ why:'Postlexical rules apply across word boundaries, are not structure-preserving, and have no exceptions.',
+ no:['','They are not cyclic at all.','Having exceptions is a property of lexical rules.']};
+const P4={id:'c20p4',q:'What does the book recommend to a reader going on to the primary literature?',
+ o:['Roca (1994) and Kenstowicz (1994a), in that order','The Optimality Archive first','A workbook of exercises'],a:0,
+ why:'The book names those two as advanced distillations of the subject, and recommends them in that order.',
+ no:['','The archive is for OT papers, not for an overview.','The workbook is for practice, which the book recommends separately.']};
+const P5={id:'c20p5',q:'What does Correspondence Theory add to Optimality Theory?',
+ o:['Constraints that relate surface forms to each other, such as base and derivative','A new kind of candidate','A way of ranking constraints by frequency'],a:0,
+ why:'Correspondence constraints are how OT reproduces the cycle, the strata and the phonology of truncation.',
+ no:['','The candidates are the same.','Ranking is not by frequency.']};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 20 · Looking Back and Moving On</b> Phonology studies how stored sound forms are pronounced. The book built its model in layers.',
+   'Chapter 20, Looking Back and Moving On. Phonology studies how stored sound forms are pronounced. The book built its model in layers.',
+   S(R([tl('a','sounds','stem',1.4),tl('b','rules','stem',1.4)],'stored forms, then rules, then speech'))),
+ st('Features and tiers, then timing, syllables, stress and tone, and finally the theory of how rules and constraints are organized.',
+   'Features and tiers, then timing, syllables, stress and tone, and finally the theory of how rules and constraints are organized.',
+   S(R([tl('a','sounds','stem',1.2),tl('b','timing','stem',1.2),tl('c','syllables','stem',1.4)],'building blocks'),R([tl('d','stress','mod',1.2),tl('e','tone','mod',1.2),tl('f','theory','aff',1.2)],'on top'))),
+ st('This last chapter turns the stone over: it says where the ideas came from, what is still disputed, and where to read next. It is a map of the subject, not new machinery.',
+   'This last chapter turns the stone over: it says where the ideas came from, what is still disputed, and where to read next. It is a map of the subject, not new machinery.',
+   S(R([tl('a','the model','stem',1.6),tl('b','+','op',0.7),tl('c','its history','mod',1.6)],'and its open questions')))
+]},
+{title:'The shape of the book',steps:[
+ vis({cap:'A map of the book',graph:MAP,
+   say:'The book has three parts. Sounds, chapters one to eight. Prosody, chapters nine to fourteen. Theory, chapters fifteen to nineteen.',
+   lines:[
+    {t:'Phonology links stored forms to pronunciation.',do:{show:['p']}},
+    {t:'Sounds: features, tiers, timing (chapters 1-8).',do:{show:['s'],hl:['s']}},
+    {t:'Prosody: syllables, stress, tone (chapters 9-14).',do:{show:['r'],off:['s'],hl:['r']}},
+    {t:'Theory: cycle, domains, defaults, rules, constraints.',do:{show:['t'],off:['r'],hl:['t']}}]}),
+ {type:'widget',cap:'<span class="kt">What each part established</span>',
+  say:'Tap a part of the book to see what it established.',
+  build:mapLab},
+ st('The book says it deliberately presented a homogeneous picture, keeping disputes out of the way so that the tools could be learned first. This chapter is where the disputes are allowed in.',
+   'The book says it deliberately presented a homogeneous picture, keeping disputes out of the way so that the tools could be learned first. This chapter is where the disputes are allowed in.',
+   S(R([tl('a','one clean picture','ok',2.6)],'for learning'),R([tl('b','the disputes','mod',1.8)],'for later'))),
+ st('Even the order of presentation hides arguments. The arrival of Optimality Theory is the clearest case: the book presents both models, and does not declare a winner.',
+   'Even the order of presentation hides arguments. The arrival of Optimality Theory is the clearest case: the book presents both models, and does not declare a winner.',
+   S(R([tl('a','rules','mod',1.4),tl('b','vs','op',0.8),tl('c','constraints','mod',1.8)],'both presented'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q3,Q7]})
+]},
+{title:'Sounds',steps:[
+ st('Chapters 1, 3, 5 and 7 gave the phonetics: how obstruents, sonorants and vowels are made, with English as the reference point.',
+   'Chapters 1, 3, 5 and 7 gave the phonetics: how obstruents, sonorants and vowels are made, with English as the reference point.',
+   S(R([tl('a','obstruents','stem',1.6),tl('b','sonorants','stem',1.6),tl('c','vowels','stem',1.2)],'articulation'))),
+ st('Chapter 2 drew the line that the rest of the book depends on: a phonetic level of actual sound, and a phonological level of sound structure, kept economical by a principle like Occam\'s razor.',
+   'Chapter 2 drew the line that the rest of the book depends on: a phonetic level of actual sound, and a phonological level of sound structure, kept economical by a principle like Occam\'s razor.',
+   S(R([tl('a','phonetic','mod',1.6)],'sound'),R([tl('b','phonological','mod',1.8)],'structure'))),
+ st('Chapter 4 broke the phoneme into distinctive features, each capturing one aspect of articulation, and each normally binary: present or absent.',
+   'Chapter 4 broke the phoneme into distinctive features, each capturing one aspect of articulation, and each normally binary: present or absent.',
+   S(R([tl('a','phoneme','stem',1.4),tl('b','→','op',0.6),tl('c','[+voice] [+nasal] …','mod',3.4)],'a bundle of features'))),
+ st('The features were then given autonomy: each on its own tier, linked to the others by association lines. That is autosegmental phonology, and it is what made spreading and floating tones expressible.',
+   'The features were then given autonomy: each on its own tier, linked to the others by association lines. That is autosegmental phonology, and it is what made spreading and floating tones expressible.',
+   S(R([tl('a','tier 1','stem',1.2)],''),R([tl('b','tier 2','stem',1.2)],''),R([tl('c','tier 3','mod',1.2)],'linked by association lines'))),
+ st('Chapter 8 added the timing tier, so that length could be represented: a long vowel is one melody on two slots, a geminate the same, an affricate the mirror image.',
+   'Chapter 8 added the timing tier, so that length could be represented: a long vowel is one melody on two slots, a geminate the same, an affricate the mirror image.',
+   S(R([tl('a','X','plain',0.6),tl('b','X','plain',0.6),tl('c','a','mod',0.6)],'a long vowel'),R([tl('d','X','plain',0.6),tl('e','t','stem',0.5),tl('f','s','stem',0.5)],'an affricate'))),
+ vis({cap:'What the first part established',
+   say:'Four ideas. Articulation, with English as the reference. The distinction between phonetic sound and phonological structure. Distinctive features. Autosegmental tiers, and the timing tier for length.',
+   table:{small:true,head:['Chapter','Idea'],rows:[
+    ['1, 3, 5, 7','articulation of obstruents, sonorants and vowels'],
+    ['2','phonetic sound against phonological structure'],
+    ['4','distinctive features, normally binary'],
+    ['4, 6','autosegmental tiers and association lines'],
+    ['8','the timing tier, for length and complex segments']]},
+   lines:[
+    {t:'Phonetics first, so that the rest has something to be about.',do:{row:[0],hlrow:[0]}},
+    {t:'Then the two levels, which the whole model needs.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'Then features, and their autonomy on separate tiers.',do:{row:[2,3],offrow:[1],hlrow:[2]}},
+    {t:'Then timing, which is what makes length representable.',do:{row:[4],offrow:[2],hlrow:[4]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q4,Q5]})
+]},
+{title:'Syllables',steps:[
+ st('Chapter 9 built the syllable on sonority: a syllable is a mountain of sonority, rising to its peak and falling away. The core syllable is CV.',
+   'Chapter 9 built the syllable on sonority: a syllable is a mountain of sonority, rising to its peak and falling away. The core syllable is CV.',
+   S(R([tl('a','C','stem',0.7),tl('b','V','mod',0.9),tl('c','C','stem',0.7)],'a sonority profile'))),
+ st('Every syllable in every language can be derived from CV by deleting the onset or adding a coda, and much of the typology follows from that alone.',
+   'Every syllable in every language can be derived from CV by deleting the onset or adding a coda, and much of the typology follows from that alone.',
+   S(R([tl('a','CV','ok',0.9)],''),R([tl('b','V','plain',0.7)],'no onset'),R([tl('c','CVC','plain',0.9)],'with a coda'),R([tl('d','CCVCC','bad',1.4)],'both'))),
+ st('Chapter 10 handled the complications: sonorant consonants can be nuclei, high vowels can sit in onsets, and English s at the start of a word attaches to the word rather than to the syllable.',
+   'Chapter 10 handled the complications: sonorant consonants can be nuclei, high vowels can sit in onsets, and English s at the start of a word attaches to the word rather than to the syllable.',
+   S(R([tl('a','s','mod',0.7),tl('b','k','stem',0.7),tl('c','ai','stem',0.9)],'sky: the s is licensed by the word'))),
+ st('Two principles govern how a consonant between vowels is divided: minimal onset satisfaction, and a parameter for how far onsets may be maximized. The first is the stronger of the two.',
+   'Two principles govern how a consonant between vowels is divided: minimal onset satisfaction, and a parameter for how far onsets may be maximized. The first is the stronger of the two.',
+   S(R([tl('a','V.CV','ok',1.2)],'minimal onset satisfaction'),R([tl('b','VC.V','bad',1.2)],'the alternative'))),
+ st('The book is candid that complex codas are less clear cut than onsets and nuclei, and it follows particular analyses for English rather than claiming certainty.',
+   'The book is candid that complex codas are less clear cut than onsets and nuclei, and it follows particular analyses for English rather than claiming certainty.',
+   S(R([tl('a','onsets: clear','ok',1.8)],''),R([tl('b','codas: less clear','bad',2)],'an open corner'))),
+ Kit.quiz({cap:'One quick check',qs:[Q6]})
+]},
+{title:'Stress',steps:[
+ st('Chapters 11 to 13 handled stress, starting from the observation that stress moves with grammatical category: nouns and verbs behave differently.',
+   'Chapters 11 to 13 handled stress, starting from the observation that stress moves with grammatical category: nouns and verbs behave differently.',
+   S(R([tl('a','America','stem',1.6)],'noun'),R([tl('b','develop','stem',1.6)],'verb'))),
+ st('The representation is the metrical grid: a column of asterisks per syllable, with the higher lines showing the stronger beats.',
+   'The representation is the metrical grid: a column of asterisks per syllable, with the higher lines showing the stronger beats.',
+   S(R([tl('a','*','var',0.7),tl('b','*','var',0.7),tl('c','*','var',0.7)],'line 1'),R([tl('d','*','var',0.7),tl('e','*','var',0.7),tl('f','*','var',0.7)],'baseline'))),
+ st('The grid also explains a striking fact: English avoids stress clash, and a clashing asterisk retracts to the position of the nearest asterisk in the line below.',
+   'The grid also explains a striking fact: English avoids stress clash, and a clashing asterisk retracts to the position of the nearest asterisk in the line below.',
+   S(R([tl('a','*','bad',0.7),tl('b','*','bad',0.7)],'clash'),R([tl('c','*','ok',0.7),tl('d','·','plain',0.6)],'retraction'))),
+ st('Extrametricality hides an edge element, and the Peripherality Condition limits hiding to the edge. The Elsewhere Condition orders the two rules that compete for the same star.',
+   'Extrametricality hides an edge element, and the Peripherality Condition limits hiding to the edge. The Elsewhere Condition orders the two rules that compete for the same star.',
+   S(R([tl('a','* (*) ‹*›','mod',2.6)],'the hidden element'))),
+ st('Parameters then generate the typology: head left or right, feet built one way or the other, extrametricality on or off, End Stress left or right.',
+   'Parameters then generate the typology: head left or right, feet built one way or the other, extrametricality on or off, End Stress left or right.',
+   S(R([tl('a','head','stem',0.9),tl('b','direction','stem',1.4),tl('c','extrametricality','stem',2.6),tl('d','End Stress','stem',1.8)],'four settings'))),
+ st('Line conflation then removes the feet that carry no main stress, and the Faithfulness Condition explains why a foot without a head simply ceases to exist.',
+   'Line conflation then removes the feet that carry no main stress, and the Faithfulness Condition explains why a foot without a head simply ceases to exist.',
+   S(R([tl('a','conflation','mod',1.8)],'delete line 1, promote line 2'),R([tl('b','head ⇔ domain','ok',2)],'and the feet go with it'))),
+ Kit.quiz({cap:'Two quick checks',qs:[P1,Q9]})
+]},
+{title:'Tone',steps:[
+ st('Chapter 14 separated three uses of pitch: intonation, which expresses sentence type and attitude; pitch accent, where a fixed tune meets an accent; and tone, which distinguishes words or marks morphology.',
+   'Chapter 14 separated three uses of pitch: intonation, which expresses sentence type and attitude; pitch accent, where a fixed tune meets an accent; and tone, which distinguishes words or marks morphology.',
+   S(R([tl('a','intonation','stem',2)],'meaning and attitude'),R([tl('b','pitch accent','stem',2.2)],'Japanese'),R([tl('c','tone','stem',1.2)],'Chinese, African languages'))),
+ st('English intonation is a string of tones: boundary tones, word tones with one dominant, and a phrasal tone. Japanese pitch accent puts a fixed melody on an accented syllable.',
+   'English intonation is a string of tones: boundary tones, word tones with one dominant, and a phrasal tone. Japanese pitch accent puts a fixed melody on an accented syllable.',
+   S(R([tl('a','H','mod',0.6),tl('b','L','mod',0.6),tl('c','H','mod',0.6),tl('d','L%','mod',0.7)],'a tune'))),
+ st('Tone was where autosegmental phonology began. The African data, Shona and Tiv among them, is what the association conventions were built on.',
+   'Tone was where autosegmental phonology began. The African data, Shona and Tiv among them, is what the association conventions were built on.',
+   S(R([tl('a','H','mod',0.6),tl('b','H','mod',0.6)],'a floating tone'),R([tl('c','CV','stem',0.7),tl('d','CV','stem',0.7)],'associates to a vowel'))),
+ st('The No-Crossing of Lines Constraint survived where other early conventions did not, and the book shows it follows from the logic of the geometry rather than needing a separate statement.',
+   'The No-Crossing of Lines Constraint survived where other early conventions did not, and the book shows it follows from the logic of the geometry rather than needing a separate statement.',
+   S(R([tl('a','no crossing','ok',1.8)],'the resilient principle'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q8,Q7]})
+]},
+{title:'Morphology and phonology',steps:[
+ st('Chapters 15 and 16 asked where a rule applies. The first answer identified domains with grammatical constituents; that answer ran into trouble, and the second part of chapter 16 built specifically phonological domains on top of them.',
+   'Chapters 15 and 16 asked where a rule applies. The first answer identified domains with grammatical constituents; that answer ran into trouble, and the second part of chapter 16 built specifically phonological domains on top of them.',
+   S(R([tl('a','grammatical','mod',2)],'the first answer'),R([tl('b','phonological','mod',2.2)],'the second'))),
+ st('The cycle builds structure in tandem with constituency, smallest constituent first. It is what makes the stress of a phrase fall where it does, and it governs tone association in Tiv.',
+   'The cycle builds structure in tandem with constituency, smallest constituent first. It is what makes the stress of a phrase fall where it does, and it governs tone association in Tiv.',
+   S(R([tl('a','[a]','stem',0.7)],''),R([tl('b','[[a] b]','mod',1.6)],''),R([tl('c','[[[a] b] c]','mod',2.2)],'layer by layer'))),
+ st('Strict Cyclicity restricts cyclic rules to environments derived in the same cycle. That is what makes the English s-Voicing facts of chapter 17 explicable at all.',
+   'Strict Cyclicity restricts cyclic rules to environments derived in the same cycle. That is what makes the English s-Voicing facts of chapter 17 explicable at all.',
+   S(R([tl('a','derived','ok',1.2)],'the rule may apply'),R([tl('b','underived','bad',1.4)],'it may not'))),
+ st('The prosodic hierarchy then orders the domains: syllable, foot, word, phrase, intonation, utterance, each built from the one below with nothing left out.',
+   'The prosodic hierarchy then orders the domains: syllable, foot, word, phrase, intonation, utterance, each built from the one below with nothing left out.',
+   S(R([tl('a','σ','plain',0.6),tl('b','Ft','plain',0.6),tl('c','PW','plain',0.6),tl('d','PPh','plain',0.7),tl('e','IP','plain',0.6)],'the hierarchy'))),
+ st('Where the hierarchy and the syntax disagree, the book builds the phonological domain parasitically on the syntactic one, rather than reading the phonology straight off the syntax.',
+   'Where the hierarchy and the syntax disagree, the book builds the phonological domain parasitically on the syntactic one, rather than reading the phonology straight off the syntax.',
+   S(R([tl('a','syntax','stem',1.4),tl('b','→','op',0.7),tl('c','phonological domain','mod',3)],'a mapping, not an identity'))),
+ st('Bracketing paradoxes remain: cases where the brackets morphology needs and the brackets phonology needs cannot both be right. The book lists them among the open problems.',
+   'Bracketing paradoxes remain: cases where the brackets morphology needs and the brackets phonology needs cannot both be right. The book lists them among the open problems.',
+   S(R([tl('a','[[un] [happy]]','bad',2.4)],''),R([tl('b','[un [[happi] ness]]','bad',2.8)],'two brackets, one form'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]},
+{title:'Lexical representation',steps:[
+ st('Chapter 17 asked what the lexicon actually records. Some values are stored, some are predictable, and the predictable ones can be left out and filled in later.',
+   'Chapter 17 asked what the lexicon actually records. Some values are stored, some are predictable, and the predictable ones can be left out and filled in later.',
+   S(R([tl('a','stored','stem',1.2)],''),R([tl('b','blank','mod',1.2)],'filled by default'))),
+ st('Underspecification explains transparency: a segment with no value for a feature cannot block the spread of that feature, which is why Russian sonorants do not stop voice assimilation.',
+   'Underspecification explains transparency: a segment with no value for a feature cannot block the spread of that feature, which is why Russian sonorants do not stop voice assimilation.',
+   S(R([tl('a','[ ]','plain',0.7),tl('b','→','op',0.7),tl('c','transparent','ok',1.8)],'nothing to cross'))),
+ st('Two theories compete. Radical Underspecification empties one segment of each class entirely; Contrast-restricted Underspecification leaves out only values that carry no contrast.',
+   'Two theories compete. Radical Underspecification empties one segment of each class entirely; Contrast-restricted Underspecification leaves out only values that carry no contrast.',
+   S(R([tl('a','radical','mod',1.4)],'maximal economy'),R([tl('b','contrast-restricted','mod',2.6)],'economy within contrast'))),
+ st('Neither is trouble-free. Gooniyandi defeats the radical version, and Khalkha Mongolian defeats the restricted one unless [round] is made privative.',
+   'Neither is trouble-free. Gooniyandi defeats the radical version, and Khalkha Mongolian defeats the restricted one unless the feature round is made privative.',
+   S(R([tl('a','Gooniyandi','bad',1.8)],''),R([tl('b','Khalkha Mongolian','bad',2.6)],'the two counterexamples'))),
+ st('Feature geometry then organizes the features into a web of dependencies, with the root at the top and class nodes such as Laryngeal and Place below it.',
+   'Feature geometry then organizes the features into a web of dependencies, with the root at the top and class nodes such as Laryngeal and Place below it.',
+   S(R([tl('a','Root','mod',0.8),tl('b','Laryngeal','stem',1.6),tl('c','Place','stem',1)],'the geometry'))),
+ st('How many geometries there are, and how many features are privative, is still unsettled. The book says so plainly rather than choosing.',
+   'How many geometries there are, and how many features are privative, is still unsettled. The book says so plainly rather than choosing.',
+   S(R([tl('a','still open','bad',1.4)],'geometry and feature valency'))),
+ Kit.quiz({cap:'Two quick checks',qs:[P2,Q4]})
+]},
+{title:'Derivations',steps:[
+ st('Chapter 18 worked through rule ordering. A derivation is a sequence of representations, each produced from the last by one rule.',
+   'Chapter 18 worked through rule ordering. A derivation is a sequence of representations, each produced from the last by one rule.',
+   S(R([tl('a','input','stem',1),tl('b','→','op',0.6),tl('c','rule 1','mod',1.2),tl('d','→','op',0.6),tl('e','surface','ok',1.2)],'the derivation'))),
+ st('Rules can feed each other, bleed each other, or do neither, and the four relations cover every pair: feeding, counterfeeding, bleeding, counterbleeding.',
+   'Rules can feed each other, bleed each other, or do neither, and the four relations cover every pair: feeding, counterfeeding, bleeding, counterbleeding.',
+   S(R([tl('a','feeding','ok',1.4),tl('b','bleeding','ok',1.4)],''),R([tl('c','counterfeeding','mod',2.6),tl('d','counterbleeding','mod',2.8)],'their opposites'))),
+ st('Some orders are intrinsic, forced by the rules themselves. Some follow from universal principles such as the Elsewhere Condition. What is left needs extrinsic ordering.',
+   'Some orders are intrinsic, forced by the rules themselves. Some follow from universal principles such as the Elsewhere Condition. What is left needs extrinsic ordering.',
+   S(R([tl('a','intrinsic','ok',1.4)],''),R([tl('b','universal','ok',1.6)],''),R([tl('c','extrinsic','bad',1.6)],'the last resort'))),
+ st('The rules are then sorted into blocks, and the blocks are what make Strict Cyclicity and the postlexical properties meaningful.',
+   'The rules are then sorted into blocks, and the blocks are what make Strict Cyclicity and the postlexical properties meaningful.',
+   S(R([tl('a','cyclic','mod',1.4),tl('b','non-cyclic','mod',1.8),tl('c','postlexical','mod',2)],'three blocks'))),
+ st('The book is honest that extrinsic ordering has proved one of the most resilient parts of the model, defended by some and attacked by others for decades.',
+   'The book is honest that extrinsic ordering has proved one of the most resilient parts of the model, defended by some and attacked by others for decades.',
+   S(R([tl('a','resilient','ok',1.6)],'and still disputed'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q11,P3]})
+]},
+{title:'Optimality Theory',steps:[
+ st('Chapter 19 replaced the whole apparatus with ranked constraints. GEN makes candidates, the ranking evaluates them, and the most harmonic wins.',
+   'Chapter 19 replaced the whole apparatus with ranked constraints. GEN makes candidates, the ranking evaluates them, and the most harmonic wins.',
+   S(R([tl('a','GEN','stem',0.9),tl('b','→','op',0.6),tl('c','EVAL','mod',0.9),tl('d','→','op',0.6),tl('e','winner','ok',1.2)],'the OT machine'))),
+ st('The gain is uniformity: the constraints are universal, and only the ranking is learned. The loss is that ordering, and with it the derivation, disappears.',
+   'The gain is uniformity: the constraints are universal, and only the ranking is learned. The loss is that ordering, and with it the derivation, disappears.',
+   S(R([tl('a','universal constraints','ok',2.6)],'the gain'),R([tl('b','no derivation','bad',2)],'the cost'))),
+ {type:'widget',cap:'<span class="kt">The same job, two models</span>',
+  say:'Tap a question to see how each model answers it.',
+  build:compareLab},
+ st('The best candidate is not a perfect one. Most forms violate most constraints, and the winner is the one that best complies with the highest-ranked of them.',
+   'The best candidate is not a perfect one. Most forms violate most constraints, and the winner is the one that best complies with the highest-ranked of them.',
+   S(R([tl('a','optimal','ok',1.2)],'not perfect'),R([tl('b','*','plain',0.8)],'violations everywhere'))),
+ st('Where OT struggled was with opacity and with strata. Correspondence constraints, relating surface forms to each other, were the answer the book describes.',
+   'Where OT struggled was with opacity and with strata. Correspondence constraints, relating surface forms to each other, were the answer the book describes.',
+   S(R([tl('a','opaque forms','bad',1.8)],''),R([tl('b','ordered strata','bad',2)],'the two problem areas'))),
+ st('The book does not settle the contest. It says the dust will have to settle, and it presents both models so that a reader can follow either.',
+   'The book does not settle the contest. It says the dust will have to settle, and it presents both models so that a reader can follow either.',
+   S(R([tl('a','rules','mod',1.4),tl('b','?','op',0.8),tl('c','constraints','mod',1.8)],'still being argued'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q12,Q13]})
+]},
+{title:'What is still open',steps:[
+ st('The book ends with a list of unsolved problems rather than a summary. Feature geometry is one: several versions, no decision.',
+   'The book ends with a list of unsolved problems rather than a summary. Feature geometry is one: several versions, no decision.',
+   S(R([tl('a','geometry A','bad',1.6)],''),R([tl('b','geometry B','bad',1.6)],'no decision'))),
+ st('Underspecification is another: both theories have counterexamples, and the choice between them is unresolved.',
+   'Underspecification is another: both theories have counterexamples, and the choice between them is unresolved.',
+   S(R([tl('a','radical','bad',1.4),tl('b','contrast-restricted','bad',2.6)],'both have problems'))),
+ st('Rule ordering is a third: extrinsic ordering is accepted only as a last resort, and the attempts to remove it have not fully succeeded.',
+   'Rule ordering is a third: extrinsic ordering is accepted only as a last resort, and the attempts to remove it have not fully succeeded.',
+   S(R([tl('a','extrinsic ordering','bad',2.4)],'still needed'))),
+ st('And Optimality Theory has two open flanks: whether rules are needed outside GEN, and how to handle opaque forms. Sympathy Theory and Derivational OT are two attempts at the second.',
+   'And Optimality Theory has two open flanks: whether rules are needed outside GEN, and how to handle opaque forms. Sympathy Theory and Derivational OT are two attempts at the second.',
+   S(R([tl('a','rules outside GEN?','bad',2.6)],''),R([tl('b','opaque forms?','bad',2.2)],'the two flanks'))),
+ st('For going further the book points to Roca (1994) and Kenstowicz (1994a), in that order, and for OT papers to the Rutgers archive, which had 286 papers when the book was written.',
+   'For going further the book points to Roca 1994 and Kenstowicz 1994a, in that order, and for OT papers to the Rutgers archive, which had 286 papers when the book was written.',
+   S(R([tl('a','Roca 1994','stem',1.4)],''),R([tl('b','Kenstowicz 1994','stem',2)],'then the primary literature'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q14,P4]})
+]},
+{title:'Practice',steps:[
+ pts('Four things to take away',[
+   'Sounds: features on tiers, plus a timing tier for length and complex segments.',
+   'Prosody: syllables from sonority, grids and feet for stress, tones on their own tier.',
+   'Morphology and phonology interlock through the cycle, the blocks and the prosodic hierarchy.',
+   'Rules and constraints are two ways of modelling the same facts, and the book does not choose between them.']),
+ st('The exercises at the end are about reduplication. Overapplication, underapplication and normal application are the three patterns, and each is a test for correspondence constraints.',
+   'The exercises at the end are about reduplication. Overapplication, underapplication and normal application are the three patterns, and each is a test for correspondence constraints.',
+   S(R([tl('a','base','stem',0.9),tl('b','+','op',0.6),tl('c','reduplicant','mod',2)],'a correspondence relation'))),
+ st('Bahasa Melayu shows the first two: a nasal prefix that coalesces with an initial obstruent, preposed in one set and interposed in the other, with different rankings.',
+   'Bahasa Melayu shows the first two: a nasal prefix that coalesces with an initial obstruent, preposed in one set and interposed in the other, with different rankings.',
+   S(R([tl('a','maN+poton','stem',1.8),tl('b','→','op',0.6),tl('c','mamoton-monon','mod',2.2)],'preposed'),R([tl('d','pukul+maN','stem',1.8),tl('e','→','op',0.6),tl('f','pukul-mamukul','mod',2.4)],'interposed'))),
+ st('The second Bahasa Melayu exercise is about final r, which deletes with lengthening, geminates before a vowel, and interacts with reduplication. It is left to you, with the data in the book.',
+   'The second Bahasa Melayu exercise is about final r, which deletes with lengthening, geminates before a vowel, and interacts with reduplication. It is left to you, with the data in the book.',
+   S(R([tl('a','kotor','stem',1.1),tl('b','→','op',0.6),tl('c','kotoː','mod',1.2)],'dirty'),R([tl('d','kotor+an','stem',1.4),tl('e','→','op',0.6),tl('f','kotorran','mod',1.6)],''))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3,P5]}),
+ {type:'widget',cap:'What to take away',build:b=>Kit.summary([
+   'Features live on tiers, and a timing tier carries length and complex segments.',
+   'Syllables are built on sonority; stress on grids and feet; tone on its own tier.',
+   'The cycle, the blocks and the prosodic hierarchy decide where and when a rule applies.',
+   'Rules and constraints are two models of the same facts, and the book leaves the choice open.']).build(b)},
+ {type:'widget',cap:'Chapter 20 complete',build:b=>Kit.finish({n:20,title:'Looking Back and Moving On',
+   ids:['c20q1','c20q2','c20q3','c20q4','c20q5','c20q6','c20q7','c20q8','c20q9','c20q10','c20q11','c20q12','c20q13','c20q14','c20p1','c20p2','c20p3','c20p4','c20p5'],
+   next:null}).build(b)}
+]},
+];
+
+window.__SECTIONS=SECTIONS;
+Kit.run({n:20,title:'Looking Back and Moving On',sections:SECTIONS});
+if(window.__voiceMount)window.__voiceMount();
+</script>
+</body>
+</html>

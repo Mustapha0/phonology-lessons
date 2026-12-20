@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 19 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vbtn{padding:6px 9px;font-size:12px;line-height:1.1;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);
+  font:600 12.5px var(--ui);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:86vw;text-align:center}
+.toast.on{opacity:.95}
+.mx{font:600 12px var(--ui);text-align:center;min-width:26px}
+.mx.hd{color:var(--muted);font-weight:700}
+.lexfig{margin:8px 0 0}
+.lexfig .tb{width:100%}
+.note{font:600 12px var(--ui);color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<script>
+/* ---------------------------------------------------------------------------
+   Narration, part 1: voice choice.
+   The shared lesson.js speaks through the browser's speech synthesis with
+   whatever voice the device happens to default to, which on Android is often a
+   poor low-quality voice. Here we pick the best English voice the device has,
+   in a documented preference order, and let the reader switch between the
+   English voices on offer. Nothing in lesson.js or kit.js is changed: we wrap
+   speechSynthesis.speak so every utterance, wherever it is created, is spoken
+   with the chosen voice at a natural rate and pitch.
+   --------------------------------------------------------------------------- */
+(function(){
+  var synth=window.speechSynthesis;
+  if(!synth)return;
+  var PREF=[
+    /Google UK English Female/i,
+    /Google US English/i,
+    /Google UK English Male/i,
+    /Microsoft (Aria|Jenny|Sonia|Libby|Natasha|Zira|Hazel)/i,
+    /Microsoft (Guy|Ryan|Davis|George|Mark)/i,
+    /Samsung/i,
+    /Natural/i
+  ];
+  var all=[],list=[],cur=null,idx=0,btn=null;
+  function isEN(v){return /^en([-_]|$)/i.test(v.lang||'');}
+  function rank(v){
+    for(var i=0;i<PREF.length;i++)if(PREF[i].test(v.name||''))return i;
+    if(v.localService===false)return PREF.length;      /* network voices sound better */
+    if(/^en[-_]GB/i.test(v.lang))return PREF.length+1;
+    if(/^en[-_]US/i.test(v.lang))return PREF.length+2;
+    return PREF.length+3;
+  }
+  function refresh(){
+    all=synth.getVoices()||[];
+    var en=all.filter(isEN).slice().sort(function(a,b){
+      return rank(a)-rank(b)||String(a.name).localeCompare(String(b.name));
+    });
+    if(!en.length){return;}
+    list=en;
+    var k=cur?en.indexOf(cur):-1;
+    if(k>=0){idx=k;}else{idx=0;cur=en[0];}
+    window.__voice=cur;window.__voiceList=en;
+    paint();
+  }
+  function short(n){
+    n=String(n||'voice');
+    return n.replace(/^(Google|Microsoft|Samsung)\s+/i,'').replace(/\s+(English|United States|United Kingdom)$/i,'')
+            .replace(/\s*\(.*\)$/,'').split(/\s+/).slice(0,2).join(' ');
+  }
+  function paint(){
+    if(!btn)return;
+    btn.textContent='Voice'+(list.length>1?' '+(idx+1)+'/'+list.length:'');
+    btn.title=cur?cur.name+' · '+cur.lang+' · tap to change':'Default device voice';
+    btn.setAttribute('aria-label','Narration voice: '+(cur?cur.name:'device default')+'. Tap to change.');
+  }
+  function toast(msg){
+    var t=document.querySelector('.toast');
+    if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
+    t.textContent=msg;t.classList.add('on');
+    clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},2400);
+  }
+  /* every utterance, from wherever it comes, gets the chosen voice */
+  var realSpeak=synth.speak.bind(synth);
+  synth.speak=function(u){
+    try{
+      if(cur){u.voice=cur;u.lang=cur.lang;}
+      u.pitch=1;
+      if(typeof u.rate==='number')u.rate=Math.min(1.6,Math.max(0.9,u.rate));
+    }catch(e){}
+    return realSpeak(u);
+  };
+  window.__voicePick=function(){
+    if(list.length<2)return;
+    idx=(idx+1)%list.length;cur=list[idx];window.__voice=cur;paint();
+    toast('Voice: '+cur.name);
+    try{synth.cancel();}catch(e){}
+    try{
+      var u=new SpeechSynthesisUtterance('This is the voice for the chapter.');
+      u.voice=cur;u.lang=cur.lang;u.rate=0.98;u.pitch=1;
+      realSpeak(u);
+    }catch(e){}
+  };
+  window.__say=function(text){
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      u.rate=0.95*synthRate();
+      synth.speak(u);
+    }catch(e){}
+  };
+  function synthRate(){try{return Math.min(1.6,Math.max(0.75,Lesson.app?Lesson.app.speed:1));}catch(e){return 1;}}
+  /* The framework's own narration button reads the on-screen caption, which is full
+     of notation. Ours reads the step's spoken text instead, and keeps the same
+     pressed state and speed behaviour. */
+  window.__voiceMount=function(){
+    var head=document.querySelector('.head');
+    if(!head||btn)return;
+    btn=document.createElement('button');
+    btn.className='menu vbtn';btn.type='button';
+    btn.onclick=window.__voicePick;
+    head.appendChild(btn);
+    refresh();paint();
+    var vb=document.querySelector('#voice');
+    if(vb){
+      vb.onclick=function(){
+        var app=Lesson.app;app.narrate=!app.narrate;
+        vb.setAttribute('aria-pressed',app.narrate);
+        try{synth.cancel();}catch(e){}
+        if(!app.narrate)return;
+        var st=(window.__SECTIONS&&window.__SECTIONS[app.sec]&&window.__SECTIONS[app.sec].steps[app.step])||null;
+        var txt=st?(st.say||Lesson.strip(st.cap||'')):'';
+        if(txt)window.__say(txt);
+      };
+    }
+  };
+  if(typeof synth.addEventListener==='function'){synth.addEventListener('voiceschanged',refresh);}
+  refresh();
+  var tries=0,t=setInterval(function(){refresh();if(list.length||++tries>20)clearInterval(t);},250);
+})();
+</script>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget,el}=Lesson;
+
+/* Chapter 19 · Constraints: Optimality Theory (Roca & Johnson 1999, ch. 19, printed pp. 584-630) */
+
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+function vis(o){
+  if(o.table&&o.lines){
+    const n=o.table.rows.length,all=Array.from({length:n},(_,k)=>k);
+    o.lines=o.lines.map(function(l){
+      const d=Object.assign({},l.do||{});
+      if(d.row||d.hlrow||d.offrow||d.hlcell||d.dimcell)d.row=all;
+      return Object.assign({},l,{do:d});
+    });
+  }
+  const v=Kit.vis(o);if(o.say)v.say=o.say;return v;
+}
+function pts(cap,list,say){const v=Kit.pts(cap,list);if(say)v.say=say;return v;}
+function tbl(head,rows){
+  const t=el('table','tb kt-tab sm');
+  const th=el('thead'),hr=el('tr');head.forEach(h=>hr.append(el('th','',h)));th.append(hr);t.append(th);
+  const b=el('tbody');const trs=rows.map(r=>{const tr=el('tr','kr on');r.forEach(c=>tr.append(el('td','',c)));b.append(tr);return tr;});
+  t.append(b);return {el:t,trs};
+}
+
+const RANK={W:520,H:380,alt:'Ranking for English syllables: SON, then DEP and MAX, then structural constraints',
+ nodes:[{id:'r1',x:260,y:50,t:'SON',sub:'sonority sequencing',k:'cat',w:260,h:62},
+  {id:'r2',x:260,y:170,t:'DEP, MAX',sub:'faithfulness',k:'cat',w:260,h:62},
+  {id:'r3',x:260,y:300,t:'ONSET, NO-CODA, *COMPLEX',sub:'simple-syllable constraints',k:'cat',w:430,h:62}],
+ edges:[{id:'k1',a:'r1',b:'r2',arrow:true,label:'outranks',lx:60,ly:4},{id:'k2',a:'r2',b:'r3',arrow:true,label:'outranks',lx:60,ly:4}]};
+const SUF=[
+ {name:'Ted\'s',lang:'English: suffix /z/',
+  desc:'<span class="w">Ted\'s [z]</span><br>After a voiced consonant, /z/ is left as it is.',
+  a:S(R([tl('r','Ted','stem',1.4),tl('s','z','aff',1)],'/Ted/ + /z/')),
+  b:S(R([tl('r','Ted','stem',1.4),tl('s','z','ok',1)],'Ted\'s: [z]'))},
+ {name:'Pat\'s',lang:'English: voice harmony',
+  desc:'<span class="w">Pat\'s [s]</span><br>VOICE HARMONY: no cluster with mixed voicing, so /z/ becomes [s].',
+  a:S(R([tl('r','Pat','stem',1.4),tl('s','z','aff',1)],'/Pat/ + /z/')),
+  b:S(R([tl('r','Pat','stem',1.4),tl('s','s','mod',1)],'Pat\'s: [s]'))},
+ {name:'Rose\'s',lang:'English: OCP on sibilants',
+  desc:'<span class="w">Rose\'s [əz]</span><br>The OCP on sibilants bars two sibilants in a row, so schwa is inserted.',
+  a:S(R([tl('r','Rose','stem',1.6),tl('s','z','aff',1)],'/Rose/ + /z/')),
+  b:S(R([tl('r','Rose','stem',1.6),tl('e','ə','mod',1,{enter:'right'}),tl('s','z','aff',1)],'Rose\'s: [əz]'))}
+];
+/* ---------- a small Optimality Theory engine, used by the interactive tableaux ---------- */
+function evaluate(order,cands){
+  let alive=cands.map((c,i)=>i);const fatal={};
+  for(let k=0;k<order.length;k++){
+    const cid=order[k];let min=Infinity;
+    alive.forEach(i=>{min=Math.min(min,cands[i].v[cid]||0);});
+    const survivors=alive.filter(i=>(cands[i].v[cid]||0)===min);
+    alive.forEach(i=>{if((cands[i].v[cid]||0)>min&&fatal[i]===undefined)fatal[i]=k;});
+    alive=survivors;
+    if(alive.length<=1)break;
+  }
+  return {winner:alive[0],fatal};
+}
+function otLab(o){
+  return {type:'widget',cap:'<span class="kt">'+(o.cap||'Try the ranking yourself')+'</span>',
+   say:o.say,
+   build(box){
+    const order=o.order.slice();
+    const ctl=el('div','chips'),fig=el('div','kfig'),out=el('p','res');
+    box.append(el('p','gl','Tap a constraint to move it down the ranking'),ctl,fig,out);
+    let chips=[];
+    function drawChips(){
+      ctl.innerHTML='';chips=[];
+      order.forEach((id,k)=>{
+        const c=el('button','chip',(k+1)+'. '+o.cons[id]);
+        c.onclick=()=>{const j=(k+1)%order.length;[order[k],order[j]]=[order[j],order[k]];draw();};
+        ctl.append(c);chips.push(c);
+      });
+    }
+    function draw(){
+      drawChips();
+      const r=evaluate(order,o.cands);
+      fig.innerHTML='';
+      const head=['',...order.map(id=>o.cons[id])];
+      const rows=o.cands.map((c,i)=>{
+        const row=[(i===r.winner?'→ ':'')+c.form];
+        order.forEach((id,k)=>{
+          const n=c.v[id]||0;
+          if(r.fatal[i]!==undefined&&k>r.fatal[i]){row.push('');return;}
+          row.push((n?'*'.repeat(n):'')+(r.fatal[i]===k?'!':''));
+        });
+        return row;
+      });
+      const f=tbl(head,rows);
+      f.trs.forEach((tr,i)=>{
+        if(i===r.winner)tr.classList.add('on');
+        order.forEach((id,k)=>{
+          if(r.fatal[i]!==undefined&&k>r.fatal[i])tr.children[k+1].classList.add('dim');
+          if(r.fatal[i]===k)tr.children[k+1].classList.add('hl');
+        });
+      });
+      fig.append(f.el);
+      out.className='res';
+      out.innerHTML=o.verdict(order,r);
+    }
+    draw();
+   }};
+}
+
+/* ---------- the egg tableau, and the noun/verb stress ranking ---------- */
+const EGG={cap:'Tableau for /eg/: rank DEP, MAX, ONSET and NO-CODA',
+ say:'The input is the word egg, with no onset. Four candidates compete: egg itself, a form with a glottal stop added, a form with the g deleted, and a form with a vowel added. Move the constraints to see which candidate wins.',
+ cons:{DEP:'DEP',MAX:'MAX',ONSET:'ONSET',NOCODA:'NO-CODA'},
+ order:['DEP','MAX','ONSET','NOCODA'],
+ cands:[
+  {form:'[eg]',v:{DEP:0,MAX:0,ONSET:1,NOCODA:1}},
+  {form:'[ʔeg]',v:{DEP:1,MAX:0,ONSET:0,NOCODA:1}},
+  {form:'[e]',v:{DEP:0,MAX:1,ONSET:1,NOCODA:0}},
+  {form:'[e.ga]',v:{DEP:1,MAX:0,ONSET:0,NOCODA:0}}],
+ verdict:(order,r)=>{
+   const w=EGG.cands[r.winner].form;
+   if(w==='[eg]')return '<b>[eg] wins.</b> English ranks faithfulness above the simple-syllable constraints, so the word keeps its shape and tolerates the missing onset and the coda.';
+   if(w==='[ʔeg]')return '<b>[ʔeg] wins.</b> With ONSET above DEP, English would add a glottal stop, as Arabic does. English does not.';
+   if(w==='[e]')return '<b>[e] wins.</b> With NO-CODA above MAX, English would delete the g. It does not.';
+   return '<b>[e.ga] wins.</b> With ONSET and NO-CODA above DEP, English would add a vowel. It does not.';
+ }};
+const STRESS={cap:'Tableau for English stress: NON-FINALITY against ALIGN-RIGHT',
+ say:'Two constraints are at odds: NON-FINALITY keeps metrical structure away from the final edge, and ALIGN-RIGHT pulls the foot to the right edge. For nouns NON-FINALITY outranks ALIGN-RIGHT and America stresses the antepenult. For verbs the ranking is reversed and develop stresses the penult.',
+ cons:{NONFIN:'NON-FIN',ALIGN:'ALIGN-RIGHT'},
+ order:['NONFIN','ALIGN'],
+ cands:[
+  {form:'América (last syllable skipped)',v:{NONFIN:0,ALIGN:1}},
+  {form:'América (foot at the right edge)',v:{NONFIN:1,ALIGN:0}}],
+ verdict:(order,r)=>{
+   if(order[0]==='NONFIN')return '<b>América.</b> With NON-FIN first, the last syllable is skipped and stress falls on the antepenult: this is the noun ranking. Reverse the order and you get the verb pattern, devélop, with stress on the penult.';
+   return '<b>América with a final foot.</b> With ALIGN-RIGHT first, the foot reaches the right edge, which is the verb ranking: devélop, not dévelop. English nouns rank NON-FIN above ALIGN-RIGHT.';
+ }};
+/* ---------- questions (the four original IDs keep their wording) ---------- */
+const Q1={id:'c19q1',q:'In the egg tableau, why does [ʔeg] lose?',
+ o:['It violates the high-ranked DEP by adding a segment','It has no onset','It has too many codas'],a:0,
+ why:'English ranks DEP and MAX above ONSET and NO-CODA, so adding [ʔ] to fill the onset is a fatal violation.',
+ no:['','[ʔeg] has an onset; its problem is the added consonant.','[ʔeg] has exactly one coda, like [eg].']};
+const Q2={id:'c19q2',q:'Why does English allow words like egg and clay although CV is the best syllable?',
+ o:['CV is not preferred in English','Faithfulness (DEP, MAX) outranks the simple-syllable constraints','English has no markedness constraints'],a:1,
+ why:'Constraints are ranked, not absolute: faithfulness wins over ONSET, NO-CODA and *COMPLEX, so the underlying material surfaces.',
+ no:['CV is the unmarked syllable; English just ranks other constraints higher.','','All grammars contain markedness constraints; ranking decides how far they are obeyed.']};
+const P1={id:'c19p1',q:'What does GEN do in Optimality Theory?',
+ o:['Ranks the constraints','Chooses the winner','Generates the candidates that the constraints evaluate'],a:2,
+ why:'GEN supplies the candidate set; the ranked constraints evaluate it and select the most harmonic candidate.',
+ no:['Ranking is part of each grammar, not the job of GEN.','Selection is done by EVAL with the ranked constraints.','']};
+const P2={id:'c19p2',q:'What makes the same universal constraints give different languages?',
+ o:['Their ranking differs between languages','The candidates differ','The spelling differs'],a:0,
+ why:'All constraints are present in all grammars; the ranking varies, as with English noun and verb stress.',
+ no:['','GEN produces the same kind of candidates everywhere.','Spelling plays no role in phonology.']};
+const Q3={id:'c19q3',q:'What does EVAL do?',
+ o:['It selects the most harmonic candidate using the ranked constraints','It generates the candidates','It fixes the ranking for the language'],a:0,
+ why:'Evaluation plots the candidates against the ranked constraints and keeps the one that best complies with the highest-ranked of them.',
+ no:['','Generation is the job of GEN.','The ranking is part of the grammar, not of the evaluation.']};
+const Q4={id:'c19q4',q:'What does DEP forbid?',
+ o:['Insertion: every surface segment must have a lexical correspondent','Deletion','Complex onsets'],a:0,
+ why:'DEP is why English does not add a glottal stop to egg: the added segment would have no lexical source.',
+ no:['','Deletion is what MAX forbids.','Complexity is what *COMPLEX forbids.']};
+const Q5={id:'c19q5',q:'What does MAX forbid?',
+ o:['Deletion: underlying segments must reach the surface','Insertion','Codas'],a:0,
+ why:'MAX is why English does not delete the g of egg: every lexical segment has to be mapped onto the surface.',
+ no:['','Insertion is DEP.','Codas are regulated by NO-CODA.']};
+const Q6={id:'c19q6',q:'Why does English allow codas although NO-CODA is a constraint of its grammar?',
+ o:['Because MAX outranks NO-CODA, so keeping the segment beats having a clean syllable','Because English has no NO-CODA','Because codas are not marked'],a:0,
+ why:'Every constraint is present in every grammar; English simply ranks faithfulness above the coda ban, and violations of the lower-ranked constraint do not matter.',
+ no:['','All grammars contain it.','Codas are marked; the ranking is what tolerates them.']};
+const Q7={id:'c19q7',q:'Which constraint rules out a word like lkay?',
+ o:['SON, the sonority sequencing constraint','ONSET','MAX'],a:0,
+ why:'The onset lk rises in sonority the wrong way, and SON outranks *COMPLEX, which is why English has clay but not lkay.',
+ no:['','Lkay has an onset, and a complex one, which is exactly the point.','Nothing is deleted, so MAX is not at stake.']};
+const Q8={id:'c19q8',q:'What does NON-FINALITY do?',
+ o:['It keeps metrical structure away from the final edge of the word','It forbids final consonants','It requires a final foot'],a:0,
+ why:'NON-FIN is the OT encoding of extrametricality, and it is what makes English nouns antepenultimate.',
+ no:['','Final consonants are a matter for NO-CODA.','It does the opposite: it keeps the foot away from the edge.']};
+const Q9={id:'c19q9',q:'Why do English nouns and verbs differ in stress in Optimality Theory?',
+ o:['The ranking of NON-FIN and ALIGN-RIGHT differs between the two classes','The constraints themselves differ','The candidates differ'],a:0,
+ why:'Nouns rank NON-FIN above ALIGN-RIGHT and stress the antepenult; verbs rank them the other way and stress the penult.',
+ no:['','The constraints are universal and identical.','GEN offers the same candidates.']};
+const Q10={id:'c19q10',q:'What does the Weight-to-Stress Principle require?',
+ o:['That a heavy syllable carry stress','That stressed syllables be long','That codas be avoided'],a:0,
+ why:'WTS is what makes agenda and collapse stress the heavy syllable near the right edge.',
+ no:['','That is a consequence in some languages, not the principle itself.','Codas are a separate matter.']};
+const Q11={id:'c19q11',q:'What does Weight by Position do?',
+ o:['It projects a mora from a coda consonant that is followed by another consonant','It projects a mora from any final consonant','It deletes codas'],a:0,
+ why:'That is why collapse has a heavy final syllable but develop does not: a word-final consonant alone projects no mora.',
+ no:['','A word-final consonant does not project a mora, which is the point of the restriction.','Nothing is deleted.']};
+const Q12={id:'c19q12',q:'What is Panini\'s Theorem in Optimality Theory?',
+ o:['The Elsewhere Condition, recast as a principle of constraint ranking','The rule that all constraints are violable','The rule that GEN is infinite'],a:0,
+ why:'The book renames the Elsewhere Condition to honour Panini, and uses it to rank a specific constraint above a general one, as with *COMPLEX-coda.',
+ no:['','Violability is a general property, not a theorem.','The size of GEN is a separate issue.']};
+const Q13={id:'c19q13',q:'What is a correspondence constraint?',
+ o:['One that imposes a relation between two surface forms, such as a base and its derivative','One that bans a feature combination','One that aligns two constituents'],a:0,
+ why:'Correspondence constraints relate surface forms to each other, which is how OT reproduces cyclic and level effects without derivations.',
+ no:['','That is a markedness constraint.','Alignment is one family of constraints, not the definition of correspondence.']};
+const Q14={id:'c19q14',q:'Why does classy keep a lax vowel while classic has a tense one?',
+ o:['Because BD-IDENT, base-derivative identity for tenseness, outranks the constraint against lax vowels in closed syllables','Because classy has no coda','Because the suffix -y is cyclic'],a:0,
+ why:'The base class has a lax vowel, and base-derivative identity forces the derivative to keep it, even though the phonology alone would tense it.',
+ no:['','Classy does have a closed first syllable, which is why the constraint is relevant at all.','-y is a level-2 suffix, and that is why the ranking can differ.']};
+const Q15={id:'c19q15',q:'Why do cats\' and cats sound the same?',
+ o:['The plural morpheme and the possessive morpheme overlap on one surface segment','The possessive is deleted after a plural','The plural is deleted before a possessive'],a:0,
+ why:'Both ALIGN constraints are satisfied by the same segment, which is what Correspondence Theory is built to express.',
+ no:['','Nothing is deleted; one segment does both jobs.','The plural survives, as children\'s and mice\'s show.']};
+const Q16={id:'c19q16',q:'What does ANCHOR-LEFT require of the plural morpheme?',
+ o:['That its surface left edge correspond to its lexical left edge','That it be rightmost in the word','That it carry stress'],a:0,
+ why:'Anchor constraints tie peripheral elements to their lexical counterparts, and this one is what keeps the plural a suffix rather than an infix.',
+ no:['','Being rightmost is the job of the ALIGN constraint.','The plural is never stressed.']};
+const P3={id:'c19p3',q:'Which constraint is undominated in English?',
+ o:['*COMPLEX&COMPLEX, which rules out joint complexity','NO-CODA','ONSET'],a:0,
+ why:'A rime with a complex nucleus and a coda is complex twice over, and English allows none, so this self-conjoined constraint sits at the top.',
+ no:['','English tolerates codas.','English tolerates onsetless syllables.']};
+const P4={id:'c19p4',q:'What is the main difference between rules and constraints in the book\'s account?',
+ o:['Constraints are universal and violable; rules are language-specific and inviolable','Constraints are language-specific and rules are universal','Both are violable'],a:0,
+ why:'That is the heart of the contrast: the constraints are the same everywhere, and only the ranking is learned.',
+ no:['','It is the other way round.','Rules apply when their environment is met; they are not violable in the same sense.']};
+const P5={id:'c19p5',q:'In the example where a child says [pin] for /pen/, which ranking gives the adult form?',
+ o:['IO-IDENT above the markedness constraint against mid vowels','The markedness constraint above IO-IDENT','MAX above DEP'],a:0,
+ why:'The child ranks markedness first and so neutralizes the vowel; the adult ranks faithfulness first and keeps it.',
+ no:['','That is the child\'s ranking.','MAX and DEP are not what decides this case.']};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 19 · Constraints: Optimality Theory</b> The word <i>egg</i> begins with no consonant. Arabic would repair that by adding [ʔ]…',
+   'Chapter 19, Constraints, and Optimality Theory. The word egg begins with no consonant. Arabic would repair that by adding a glottal stop.',
+   S(R([tl('a','e','stem',1),tl('b','g','stem',1)],'egg [eg]'))),
+ st('…but English keeps [eg]. The repair is available, and English declines it. Something must rank the two options.',
+   'But English keeps egg. The repair is available, and English declines it. Something must rank the two options.',
+   S(R([tl('x','ʔ','mod',1,{enter:'left'}),tl('a','e','stem',1),tl('b','g','stem',1)],'[ʔeg]: the repair English does not make'))),
+ st('Optimality Theory replaces rules with ranked constraints. This chapter builds the machinery on English syllables, stress and morphology, and ends with the questions the theory still cannot answer.',
+   'Optimality Theory replaces rules with ranked constraints. This chapter builds the machinery on English syllables, stress and morphology, and ends with the questions the theory still cannot answer.',
+   S(R([tl('a','GEN','stem',1.2),tl('b','→','op',0.6),tl('c','candidates','mod',2)],''),R([tl('d','ranked constraints','stem',3.2),tl('e','→','op',0.6),tl('f','winner','ok',1.4)],'')))
+]},
+{title:'Markedness and the tension',steps:[
+ st('Start from the markedness statements of chapter 17. Vowels cannot be high and low, or non-high and non-low, or low and front. Consonants cannot be dorsal, or labial, or continuant.',
+   'Start from the markedness statements of chapter 17. Vowels cannot be high and low, or non-high and non-low, or low and front. Consonants cannot be dorsal, or labial, or continuant.',
+   S(R([tl('a','*[+high, +low]','bad',2.4),tl('b','*[+low, −back]','bad',2.4)],'vowels'),R([tl('c','*[dorsal]','bad',1.8),tl('d','*[+continuant]','bad',2.6)],'consonants'))),
+ st('Take them literally, as absolute bans, and only three vowels and one consonant survive: a, i, u and t. That is not much material to build a lexicon from.',
+   'Take them literally, as absolute bans, and only three vowels and one consonant survive: a, i, u and t. That is not much material to build a lexicon from.',
+   S(R([tl('a','a, i, u','ok',1.8),tl('b','t','ok',0.6)],'what the bans would leave'))),
+ st('So they cannot be absolute. Most of them rule out segments that languages do have: the commonest vowel system in the world, i, e, a, o, u, violates the ban on mid vowels twice.',
+   'So they cannot be absolute. Most of them rule out segments that languages do have: the commonest vowel system in the world, i, e, a, o, u, violates the ban on mid vowels twice.',
+   S(R([tl('a','i e a o u','stem',2.4)],'two violations of *[−high, −low]'))),
+ st('What the constraints do instead is measure markedness. A system with marked segments is bigger, and a bigger system buys more lexical contrast in shorter words.',
+   'What the constraints do instead is measure markedness. A system with marked segments is bigger, and a bigger system buys more lexical contrast in shorter words.',
+   S(R([tl('a','more marked','mod',2),tl('b','→','op',0.6),tl('c','bigger system','stem',2.4),tl('d','→','op',0.6),tl('e','more contrast','ok',2.4)],'why marked segments survive'))),
+ st('So the markedness constraints must be violable, and something must decide which of two conflicting demands wins. That something is ranking.',
+   'So the markedness constraints must be violable, and something must decide which of two conflicting demands wins. That something is ranking.',
+   S(R([tl('a','markedness','mod',2),tl('b','vs','op',0.8),tl('c','faithfulness','mod',2.6)],'the tug of war'))),
+ st('If a markedness constraint wins, the surface drifts towards the natural inventory; if faithfulness wins, the lexical form survives intact. The book\'s example is a child who says [pin] for pen.',
+   'If a markedness constraint wins, the surface drifts towards the natural inventory; if faithfulness wins, the lexical form survives intact. The book\'s example is a child who says pin for pen.',
+   S(R([tl('a','/pen/','stem',1.4),tl('b','→','op',0.6),tl('c','[pin]','bad',1.2)],'markedness first'),R([tl('d','/pen/','stem',1.4),tl('e','→','op',0.6),tl('f','[pen]','ok',1.2)],'faithfulness first'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q6,P4]})
+]},
+{title:'Ranking and faithfulness',steps:[
+ st('Two constraint families are now in play. Markedness constraints ask for phonetic naturalness; faithfulness constraints ask the surface to reproduce the lexicon.',
+   'Two constraint families are now in play. Markedness constraints ask for phonetic naturalness; faithfulness constraints ask the surface to reproduce the lexicon.',
+   S(R([tl('a','markedness','mod',2.2)],'be natural'),R([tl('b','faithfulness','mod',2.6)],'be faithful'))),
+ st('The faithfulness constraint in the /pen/ example is IO-IDENT: the surface features must be identical to their underlying correspondents. Ranking it above the ban on mid vowels gives [pen].',
+   'The faithfulness constraint in the pen example is input-output identity: the surface features must be identical to their underlying correspondents. Ranking it above the ban on mid vowels gives pen.',
+   S(R([tl('a','IO-IDENT','stem',1.8),tl('b','»','op',0.8),tl('c','*[−high, −low]','mod',3)],'the adult ranking'))),
+ st('The metaprinciple is simple: a higher-ranked constraint is complied with in preference to a lower-ranked one. The symbol for ranking is » , just as > orders rules.',
+   'The metaprinciple is simple: a higher-ranked constraint is complied with in preference to a lower-ranked one. The symbol for ranking is a double arrow, just as a single arrow orders rules.',
+   S(R([tl('a','higher','ok',1.4),tl('b','»','op',0.8),tl('c','lower','bad',1.4)],'obey the higher one'))),
+ st('The consequence is far-reaching. The constraints are universal, so the difference between languages, and between a child and an adult, is a difference of ranking alone.',
+   'The consequence is far-reaching. The constraints are universal, so the difference between languages, and between a child and an adult, is a difference of ranking alone.',
+   S(R([tl('a','same constraints','stem',2.6)],'everywhere'),R([tl('b','different rankings','mod',2.6)],'every language'))),
+ st('Two families have been named. Markedness covers surface naturalness; IO-IDENT covers faithfulness to the lexicon. Others follow: MAX and DEP for deletion and insertion, and structural constraints for prosody.',
+   'Two families have been named. Markedness covers surface naturalness; input-output identity covers faithfulness to the lexicon. Others follow: MAX and DEP for deletion and insertion, and structural constraints for prosody.',
+   S(R([tl('a','MAX','stem',0.9),tl('b','DEP','stem',0.9),tl('c','IDENT','stem',1.2)],'faithfulness'),R([tl('d','ONSET','stem',1.2),tl('e','NO-CODA','stem',1.6)],'structure'))),
+ vis({cap:'Constraints come in families',
+   say:'Constraints come in families, each built on one simple idea. Markedness asks for naturalness. Faithfulness asks for identity with the lexicon, through MAX against deletion, DEP against insertion, and the IDENT constraints against feature change. Structural constraints build syllables and feet.',
+   table:{small:true,head:['Family','Constraint','What it says'],rows:[
+    ['markedness','*[−high, −low]','no mid vowels'],
+    ['faithfulness','MAX','no deletion'],
+    ['faithfulness','DEP','no insertion'],
+    ['faithfulness','IO-IDENT','features as in the lexicon'],
+    ['structure','ONSET, NO-CODA','syllables with an onset, without a coda'],
+    ['structure','FTBIN, FT-TYPE','feet binary, headed left or right']]},
+   lines:[
+    {t:'Markedness is one family, with many members.',do:{row:[0],hlrow:[0]}},
+    {t:'Faithfulness is another: MAX, DEP and the IDENT constraints.',do:{row:[1,2,3],offrow:[0],hlrow:[2]}},
+    {t:'Structural constraints build the prosody.',do:{row:[4,5],offrow:[2],hlrow:[4]}},
+    {t:'Every grammar has all of them, ranked differently.',do:{offrow:[4]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[P5,Q4]})
+]},
+{title:'Syllable constraints',steps:[
+ st('The basic syllable is a consonant plus a vowel: CV. The structural constraints that license it are ONSET, NUCLEUS, NO-CODA and *COMPLEX.',
+   'The basic syllable is a consonant plus a vowel. The structural constraints that license it are ONSET, NUCLEUS, NO-CODA and star-COMPLEX.',
+   S(R([tl('a','C','stem',0.8),tl('b','V','mod',0.8)],'the core syllable'),R([tl('c','ONSET','stem',1.2),tl('d','NO-CODA','stem',1.6),tl('e','*COMPLEX','stem',1.8)],'the constraints'))),
+ st('Two more constraints put the segments in the right places: *M/V keeps vowels out of the margin, and *N/C keeps consonants out of the nucleus.',
+   'Two more constraints put the segments in the right places: one keeps vowels out of the margin, and the other keeps consonants out of the nucleus.',
+   S(R([tl('a','*M/V','bad',1.2)],'no vowel in the margin'),R([tl('b','*N/C','bad',1.2)],'no consonant in the nucleus'))),
+ vis({cap:'Why CV wins',
+   say:'Compare the possible shapes. CV breaks no constraint. V violates ONSET. VC violates NO-CODA. CVC and VCC break more than one. So with the constraints unranked, CV comes out on top.',
+   table:{small:true,head:['Shape','ONSET','NUCLEUS','NO-CODA','*COMPLEX'],rows:[
+    ['CV','','','',''],
+    ['V','*','','',''],
+    ['VC','','','*',''],
+    ['CVC','','','*',''],
+    ['CCV','','','','*']]},
+   lines:[
+    {t:'CV breaks nothing at all.',do:{hlrow:[0]}},
+    {t:'V breaks ONSET, and VC breaks NO-CODA.',do:{row:[1,2],offrow:[0],hlrow:[1]}},
+    {t:'CVC breaks NO-CODA, and CCV breaks *COMPLEX.',do:{row:[3,4],offrow:[1,2],hlrow:[3]}},
+    {t:'So CV is the best syllable, and every language starts there.',do:{offrow:[3,4]}}]}),
+ st('This is also why children simplify to CV, and why Japanese adapts English loans that way. The core syllable is where phonology starts.',
+   'This is also why children simplify to CV, and why Japanese adapts English loans that way. The core syllable is where phonology starts.',
+   S(R([tl('a','CV','ok',0.9)],'the core syllable'),R([tl('b','children','stem',1.6),tl('c','loan adaptation','stem',2.6)],'both aim for it'))),
+ st('Ranking now enters. English tolerates codas and clusters, so its structural constraints must rank below the faithfulness constraints that keep lexical material.',
+   'Ranking now enters. English tolerates codas and clusters, so its structural constraints must rank below the faithfulness constraints that keep lexical material.',
+   S(R([tl('a','DEP, MAX','ok',1.8),tl('b','»','op',0.8),tl('c','ONSET, NO-CODA','bad',3.4)],'the English ranking'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q2,Q7]})
+]},
+{title:'GEN and tableaux',steps:[
+ st('If the grammar holds only constraints, where do the candidates come from? The model adds a generator, GEN, which produces surface forms from the lexical form using only elementary principles.',
+   'If the grammar holds only constraints, where do the candidates come from? The model adds a generator, GEN, which produces surface forms from the lexical form using only elementary principles.',
+   S(R([tl('a','/hɛpi/','stem',1.4),tl('b','→','op',0.7),tl('c','GEN','mod',1.2),tl('d','→','op',0.7),tl('e','candidates','stem',2.2)],'one input, many candidates'))),
+ st('For aseptic, GEN offers at least four syllabifications: a sep tic, as ep tic, a sep tic with a different parsing, and so on. It knows few limits, and in principle the set is infinite.',
+   'For aseptic, GEN offers at least four syllabifications, differing in where the syllable boundaries fall. It knows few limits, and in principle the set is infinite.',
+   S(R([tl('a','a.sep.tic','stem',1.8),tl('b','as.ep.tic','stem',1.8)],'two of the candidates'),R([tl('c','a.se.ptic','stem',1.8),tl('d','as.e.ptic','stem',1.8)],'and two more'))),
+ st('The ranked constraints then evaluate the candidates, and the one that best complies is the most harmonic: the winner, and the surface form.',
+   'The ranked constraints then evaluate the candidates, and the one that best complies is the most harmonic: the winner, and the surface form.',
+   S(R([tl('a','candidates','stem',2)],''),R([tl('b','→','op',0.7),tl('c','EVAL','mod',1.2),tl('d','→','op',0.7),tl('e','winner','ok',1.4)],'the most harmonic one'))),
+ st('The evaluation is written as a tableau: candidates down the left, constraints across the top, an asterisk for each violation. A pointing hand marks the winner.',
+   'The evaluation is written as a tableau: candidates down the left, constraints across the top, an asterisk for each violation. A pointing hand marks the winner.',
+   S(R([tl('a','tableau','stem',1.6)],'candidates against constraints'))),
+ st('A fatal violation gets an exclamation mark, and everything to its right is shaded: once a candidate has lost on a high-ranked constraint, nothing else matters.',
+   'A fatal violation gets an exclamation mark, and everything to its right is shaded: once a candidate has lost on a high-ranked constraint, nothing else matters.',
+   S(R([tl('a','*!','bad',0.9)],'fatal'),R([tl('b','*','plain',0.8)],'survivable'))),
+ otLab(EGG),
+ st('Number of violations is not the criterion. A candidate with two low-ranked violations beats one with a single high-ranked violation, because the higher constraint decides first.',
+   'Number of violations is not the criterion. A candidate with two low-ranked violations beats one with a single high-ranked violation, because the higher constraint decides first.',
+   S(R([tl('a','two low','ok',1.4)],'beats'),R([tl('b','one high','bad',1.6)],'loses'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q1,P1]})
+]},
+{title:'Syllable complexities',steps:[
+ st('English does allow complex onsets and complex nuclei, so *COMPLEX must rank below DEP and MAX. That is why clay is a word and the segments are all allowed through.',
+   'English does allow complex onsets and complex nuclei, so the ban on complexity must rank below DEP and MAX. That is why clay is a word and the segments are all allowed through.',
+   S(R([tl('a','k','stem',0.7),tl('b','l','stem',0.7),tl('c','ei','stem',0.9)],'clay'),R([tl('d','*COMPLEX','bad',1.8)],'violated, and tolerated'))),
+ st('But lkay is not a word, although it has the same segments. Its onset rises in sonority the wrong way, which is a violation of SON, the sonority sequencing constraint.',
+   'But lkay is not a word, although it has the same segments. Its onset rises in sonority the wrong way, which is a violation of SON, the sonority sequencing constraint.',
+   S(R([tl('a','l','bad',0.7),tl('b','k','bad',0.7),tl('c','ei','stem',0.9)],'lkay: sonority falls where it should rise'))),
+ st('SON outranks *COMPLEX, and that is the whole difference between clay and lkay. One constraint ranks above another, and the two words fall on opposite sides.',
+   'SON outranks the ban on complexity, and that is the whole difference between clay and lkay. One constraint ranks above another, and the two words fall on opposite sides.',
+   S(R([tl('a','SON','ok',0.9),tl('b','outranks','op',1.4),tl('c','*COMPLEX','bad',1.6)],'the ranking that separates them'))),
+ st('Word-initial s plus a stop, as in sky, violates sonority sequencing too. The book\'s answer, from chapter 16, is that the s attaches directly to the phonological word, skipping the syllable node.',
+   'Word-initial s plus a stop, as in sky, violates sonority sequencing too. The book\'s answer, from chapter 16, is that the s attaches directly to the phonological word, skipping the syllable node.',
+   S(R([tl('a','s','mod',0.7),tl('b','k','stem',0.7),tl('c','ai','stem',0.9)],'sky: the s is licensed by the word'))),
+ st('That move violates the Strict Layer Hypothesis, which becomes the constraint SLH. English tolerates the violation, because the edges of the phonological word have licensing powers.',
+   'That move violates the Strict Layer Hypothesis, which becomes the constraint SLH. English tolerates the violation, because the edges of the phonological word have licensing powers.',
+   S(R([tl('a','SLH','bad',0.9)],'violated at the word edge'),R([tl('b','word-edge licensing','ok',3)],'and tolerated'))),
+ st('Codas need care too. Lamp has a final p that could be parsed in the coda with the m, but the book argues it is licensed by the word instead. So codas need a constraint of their own.',
+   'Codas need care too. Lamp has a final p that could be parsed in the coda with the m, but the book argues it is licensed by the word instead. So codas need a constraint of their own.',
+   S(R([tl('a','la','stem',0.8),tl('b','m','stem',0.7),tl('c','p','mod',0.7)],'lamp: the p is extra'))),
+ st('The fix is *COMPLEX with a coda superscript, ranked above DEP and MAX, and by Panini\'s Theorem above plain *COMPLEX. Complex onsets survive; complex codas do not.',
+   'The fix is a constraint against complex codas, ranked above DEP and MAX, and by Panini\'s Theorem above the plain ban on complexity. Complex onsets survive; complex codas do not.',
+   S(R([tl('a','*COMPLEX-coda','ok',2.6),tl('b','outranks','op',1.6),tl('c','DEP, MAX','mod',1.8)],'no complex codas'),R([tl('d','*COMPLEX','bad',1.6)],'complex onsets allowed'))),
+ st('One more constraint closes the system: *COMPLEX&COMPLEX, a self-conjunction that rules out anything complex twice over, such as a rime with both a complex nucleus and a coda.',
+   'One more constraint closes the system: the ban on complexity joined to itself, which rules out anything complex twice over, such as a rime with both a complex nucleus and a coda.',
+   S(R([tl('a','[bljuː]','bad',1.6)],'complex twice'),R([tl('b','[leɪm]','ok',1.2)],'complex once'))),
+ Kit.quiz({cap:'Two quick checks',qs:[P3,Q5]})
+]},
+{title:'Metrical structure',steps:[
+ st('English verbs and primary adjectives stress the penult. In OT that falls out of four constraints: V/mu, foot binarity, foot type, and ALIGN-RIGHT.',
+   'English verbs and primary adjectives stress the penult. In OT that falls out of four constraints: one that makes rime vowels moraic, foot binarity, foot type, and alignment to the right.',
+   S(R([tl('a','V/µ','stem',0.9),tl('b','FTBIN','stem',1),tl('c','FT-TYPE','stem',1.2),tl('d','ALIGN-RIGHT','stem',2)],'the metrical set'))),
+ st('Foot binarity requires feet to be strictly binary, in moras or in syllables. English is quantity-sensitive, so its feet are bimoraic.',
+   'Foot binarity requires feet to be strictly binary, in moras or in syllables. English is quantity-sensitive, so its feet are bimoraic.',
+   S(R([tl('a','(de)','bad',0.8),tl('b','(vél)','ok',0.9),tl('c','(vélop)','bad',1.4)],'two moras, not one or three'))),
+ st('Foot type licenses left-headed feet, trochees, as against right-headed ones, iambs. English sets it to trochee, so every foot head is on the left.',
+   'Foot type licenses left-headed feet, trochees, as against right-headed ones, iambs. English sets it to trochee, so every foot head is on the left.',
+   S(R([tl('a','(S W)','ok',1.2)],'trochee'),R([tl('b','(W S)','bad',1.2)],'iamb'))),
+ st('Three constraints leave two candidates standing: one with the foot at the right edge and one with it a syllable further left. ALIGN-RIGHT decides between them.',
+   'Three constraints leave two candidates standing: one with the foot at the right edge and one with it a syllable further left. ALIGN-RIGHT decides between them.',
+   S(R([tl('a','de','stem',0.7),tl('b','(VÉ','ok',0.9),tl('c','lop)','stem',1)],'the right edge'),R([tl('d','(DÉ)','bad',0.9),tl('e','ve','stem',0.7)],'one place left'))),
+ st('ALIGN-RIGHT says the right edge of the word must coincide with the right edge of a foot. Applied to develop, it gives devélop, which is the English form.',
+   'ALIGN-RIGHT says the right edge of the word must coincide with the right edge of a foot. Applied to develop, it gives devélop, which is the English form.',
+   S(R([tl('a','de','stem',0.7),tl('b','vé','mod',0.9),tl('c','lop','stem',0.9)],'devélop'))),
+ st('The ALIGN family does more than this. Its members require either that two elements be adjacent, or that the edges of two constituents coincide, possibly at different levels.',
+   'The ALIGN family does more than this. Its members require either that two elements be adjacent, or that the edges of two constituents coincide, possibly at different levels.',
+   S(R([tl('a','ALIGN','stem',1.2)],'edges coincide, or elements abut'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q8,P2]})
+]},
+{title:'Extrametricality',steps:[
+ st('Nouns behave like verbs with one addition: right extrametricality. In OT that is the constraint NON-FINALITY, which keeps metrical structure away from the final edge of the word.',
+   'Nouns behave like verbs with one addition: right extrametricality. In OT that is the constraint NON-FINALITY, which keeps metrical structure away from the final edge of the word.',
+   S(R([tl('a','NON-FIN','stem',1.4)],'no metrical structure on the final edge'))),
+ st('In America the foot of the losing candidate includes the final mora, so it violates NON-FIN. The winning candidate violates ALIGN-RIGHT instead. The two constraints are directly at odds.',
+   'In America the foot of the losing candidate includes the final mora, so it violates NON-FIN. The winning candidate violates ALIGN-RIGHT instead. The two constraints are directly at odds.',
+   S(R([tl('a','aMÉrica','bad',2)],'ALIGN satisfied, NON-FIN broken'),R([tl('b','américa','ok',2)],'NON-FIN satisfied, ALIGN broken'))),
+ st('For nouns, NON-FIN must outrank ALIGN-RIGHT. For verbs and underived adjectives, the opposite ranking is needed. Same constraints, different ranking, different stress.',
+   'For nouns, NON-FIN must outrank ALIGN-RIGHT. For verbs and underived adjectives, the opposite ranking is needed. Same constraints, different ranking, different stress.',
+   S(R([tl('a','nouns:','stem',1.2),tl('b','NON-FIN above ALIGN','ok',3.4)],'américa'),R([tl('c','verbs:','stem',1.1),tl('d','ALIGN above NON-FIN','ok',3.4)],'devélop'))),
+ otLab(STRESS),
+ st('This is the book\'s answer to a question the rule model answered with a clause. Extrametricality becomes a constraint, and the noun-verb difference becomes a ranking difference.',
+   'This is the book\'s answer to a question the rule model answered with a clause. Extrametricality becomes a constraint, and the noun-verb difference becomes a ranking difference.',
+   S(R([tl('a','rule model:','stem',1.4),tl('b','one clause','mod',1.6)],'nouns only'),R([tl('c','OT:','stem',0.8),tl('d','one ranking','mod',1.6)],'nouns only'))),
+ st('A caution the book raises: if the ranking can differ between word classes within one language, learning it becomes harder. That is one of the open problems at the end of the chapter.',
+   'A caution the book raises: if the ranking can differ between word classes within one language, learning it becomes harder. That is one of the open problems at the end of the chapter.',
+   S(R([tl('a','ranking per language','ok',2.4)],'learnable'),R([tl('b','ranking per word class','bad',2.6)],'harder to learn'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q8]})
+]},
+{title:'Quantity sensitivity',steps:[
+ st('A heavy syllable near the right edge attracts stress: agenda against America, collapse against develop. The constraint behind that is the Weight-to-Stress Principle.',
+   'A heavy syllable near the right edge attracts stress: agenda against America, collapse against develop. The constraint behind that is the Weight-to-Stress Principle.',
+   S(R([tl('a','agenda','stem',1.6)],'heavy gen takes the stress'),R([tl('b','America','stem',1.6)],'no heavy syllable in reach'))),
+ st('To call a syllable heavy you need moras, and moras come from the OT counterpart of Weight by Position: a coda consonant projects one, but only when another consonant follows it.',
+   'To call a syllable heavy you need moras, and moras come from the OT counterpart of Weight by Position: a coda consonant projects one, but only when another consonant follows it.',
+   S(R([tl('a','col','stem',0.8),tl('b','lapse','stem',1.2)],'heavy: two consonants'),R([tl('c','de','stem',0.7),tl('d','ve','stem',0.7),tl('e','lop','stem',0.9)],'light: one final consonant'))),
+ st('So collapse has a heavy final syllable and develop does not, which is why one attracts stress and the other does not. The restriction is expressed by *mu, the ban on mora provision.',
+   'So collapse has a heavy final syllable and develop does not, which is why one attracts stress and the other does not. The restriction is expressed by the ban on unnecessary moras.',
+   S(R([tl('a','*µ','bad',0.9)],'no mora unless needed'),R([tl('b','*STRUCTURE','bad',1.6)],'the general principle behind it'))),
+ vis({cap:'The full metrical ranking',
+   say:'Put together, the constraints for English stress are: V over mu, foot binarity, foot type trochee, then NON-FIN or ALIGN-RIGHT depending on the word class, then the Weight-to-Stress Principle and Weight by Position, then the ban on extra moras.',
+   table:{small:true,head:['Constraint','What it does'],rows:[
+    ['V/µ','rime vowels are moraic'],
+    ['FTBIN','feet are strictly binary'],
+    ['FT-TYPE trochee','feet are left-headed'],
+    ['NON-FIN','no metrical structure at the final edge'],
+    ['ALIGN-RIGHT','the word\'s right edge is a foot\'s right edge'],
+    ['WTS','a heavy syllable carries stress'],
+    ['WBP','a coda before another consonant projects a mora'],
+    ['*µ','no mora unless it is needed']]},
+   lines:[
+    {t:'The first three constraints build feet at all.',do:{row:[0,1,2],hlrow:[0]}},
+    {t:'NON-FIN and ALIGN-RIGHT place the head.',do:{row:[3,4],offrow:[0],hlrow:[3]}},
+    {t:'WTS and WBP make weight count.',do:{row:[5,6],offrow:[3],hlrow:[5]}},
+    {t:'And the ban on extra moras keeps weight honest.',do:{row:[7],offrow:[5],hlrow:[7]}}]}),
+ st('The ranking that gives collapse its final stress is the one that gives develop its penult: the same constraints, with the heavy syllable deciding where they bite.',
+   'The ranking that gives collapse its final stress is the one that gives develop its penult: the same constraints, with the heavy syllable deciding where they bite.',
+   S(R([tl('a','collapse','stem',1.4)],'final, because heavy'),R([tl('b','develop','stem',1.4)],'penult, because light'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q10,Q11]})
+]},
+{title:'Secondary footing',steps:[
+ st('Prosopopeia has a secondary stress on its first syllable, which the book derived in chapter 15 by footing left to right outside the cycle. In OT that needs ALIGN-LEFT.',
+   'Prosopopeia has a secondary stress on its first syllable, which the book derived in chapter 15 by footing left to right outside the cycle. In OT that needs a constraint aligning feet to the left edge.',
+   S(R([tl('a','pròsopopéia','stem',2.4)],'a secondary peak at the left'))),
+ st('But ALIGN-LEFT and ALIGN-RIGHT pull in opposite directions. The way out is to restrict the right-alignment to the head foot, the one carrying the main stress.',
+   'But left alignment and right alignment pull in opposite directions. The way out is to restrict the right alignment to the head foot, the one carrying the main stress.',
+   S(R([tl('a','ALIGN-RIGHT-head-ft','ok',2.8)],'only the head foot'),R([tl('b','ALIGN-LEFT','mod',1.8)],'the rest of the feet'))),
+ st('By Panini\'s Theorem the restricted constraint outranks the general one, and the two work together: the head foot sits at the right edge and the others fill in from the left.',
+   'By Panini\'s Theorem the restricted constraint outranks the general one, and the two work together: the head foot sits at the right edge and the others fill in from the left.',
+   S(R([tl('a','(pròso)','mod',1.2),tl('b','(popéia)','ok',1.4)],'left to right, with the head at the edge'))),
+ st('Epaminondas has its secondary stress on the second syllable, not the first. That needs a constraint NON-INITIAL, mirroring NON-FIN: the initial syllable must not be metrified.',
+   'Epaminondas has its secondary stress on the second syllable, not the first. That needs a constraint NON-INITIAL, mirroring NON-FIN: the initial syllable must not be metrified.',
+   S(R([tl('a','E','bad',0.7),tl('b','pami','ok',1.4),tl('c','nondas','stem',1.4)],'skip the first syllable'))),
+ st('So the inventory of alignment constraints grows: ALIGN-RIGHT, ALIGN-RIGHT restricted to the head foot, ALIGN-LEFT, NON-FIN and NON-INITIAL, each doing one small job.',
+   'So the inventory of alignment constraints grows: right alignment, right alignment restricted to the head foot, left alignment, non-finality and non-initiality, each doing one small job.',
+   S(R([tl('a','ALIGN-R','stem',1.4),tl('b','ALIGN-R-head','stem',1.8),tl('c','ALIGN-L','stem',1.4)],'alignment'),R([tl('d','NON-FIN','mod',1.4),tl('e','NON-INIT','mod',1.6)],'edges'))),
+ Kit.quiz({cap:'One quick check',qs:[Q12]})
+]},
+{title:'Correspondence and truncation',steps:[
+ st('The book now turns to a problem for a theory that applies everything at once: the strata of chapter 16 are ordered, and ordering is at odds with parallel evaluation.',
+   'The book now turns to a problem for a theory that applies everything at once: the strata of chapter 16 are ordered, and ordering is at odds with parallel evaluation.',
+   S(R([tl('a','strata: 1 then 2','mod',2.6)],'ordered'),R([tl('b','OT: all at once','bad',2.4)],'parallel'))),
+ st('The answer is correspondence: constraints that relate two surface forms to each other, such as a base and its derivative, rather than a surface form to its input.',
+   'The answer is correspondence: constraints that relate two surface forms to each other, such as a base and its derivative, rather than a surface form to its input.',
+   S(R([tl('a','base','stem',1),tl('b','⇄','op',0.9),tl('c','derivative','stem',1.6)],'correspondence'))),
+ st('In New York and Philadelphia a low front lax vowel tenses in a closed syllable: man has the tense vowel, manage does not, because its syllable is open.',
+   'In New York and Philadelphia a low front lax vowel tenses in a closed syllable: man has the tense vowel, manage does not, because its syllable is open.',
+   S(R([tl('a','man','ok',0.9)],'closed'),R([tl('b','manage','bad',1.4)],'open'))),
+ st('Derivatives follow the base: classic has the lax vowel of class, and classy keeps it too, even though its first syllable is closed and the phonology alone would tense it.',
+   'Derivatives follow the base: classic has the lax vowel of class, and classy keeps it too, even though its first syllable is closed and the phonology alone would tense it.',
+   S(R([tl('a','class','stem',0.9),tl('b','→','op',0.6),tl('c','classy','ok',1.1)],'the vowel is inherited'))),
+ st('The constraint is BD-IDENT, base-derivative identity for tenseness. It must outrank the constraint against a lax vowel in a closed syllable, and it does so only for level-2 suffixes.',
+   'The constraint is base-derivative identity for tenseness. It must outrank the constraint against a lax vowel in a closed syllable, and it does so only for level-2 suffixes.',
+   S(R([tl('a','BD-IDENT','ok',1.4),tl('b','outranks','op',1.4),tl('c','*[æC]','bad',1.4)],'why classy keeps its vowel'))),
+ st('The same machinery reproduces the cycle. In medicinality the secondary stress of the base survives, because BD-IDENT for stress outranks the ALIGN-LEFT that would give initial stress.',
+   'The same machinery reproduces the cycle. In medicinality the secondary stress of the base survives, because base-derivative identity for stress outranks the left alignment that would give initial stress.',
+   S(R([tl('a','medicinal','stem',1.6)],'stress on ci'),R([tl('b','medicinality','ok',1.8)],'and it survives'))),
+ st('Truncation shows the same thing. Pam keeps the lax vowel of Pamela, against what the closed syllable would demand, because base-derivative identity outranks the tensing constraint.',
+   'Truncation shows the same thing. Pam keeps the lax vowel of Pamela, against what the closed syllable would demand, because base-derivative identity outranks the tensing constraint.',
+   S(R([tl('a','Pamela','stem',1.4),tl('b','→','op',0.6),tl('c','Pam','ok',0.9)],'lax, like the base'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q13,Q14]})
+]},
+{title:'Plurals and possessives',steps:[
+ st('The regular plural is a suffix and must be rightmost: maps and pods are fine, smap and spod are not, and actions is fine while actsion is not. That is a job for ALIGN.',
+   'The regular plural is a suffix and must be rightmost: maps and pods are fine, smap and spod are not, and actions is fine while actsion is not. That is a job for an alignment constraint.',
+   S(R([tl('a','map','stem',0.8),tl('b','s','aff',0.5)],'maps'),R([tl('c','s','bad',0.5),tl('d','map','stem',0.8)],'smap'))),
+ st('The constraint is ALIGN LEFT-RIGHT for the plural stem: the left edge of the plural morpheme must align with the right edge of the stem.',
+   'The constraint says the left edge of the plural morpheme must align with the right edge of the stem.',
+   S(R([tl('a','stem|','stem',1.2),tl('b','z','aff',0.5)],'the plural starts where the stem ends'))),
+ st('Phonologically the plural has three shapes: [z] after a voiced sound, [s] after a voiceless one, and [əz] after a sibilant. The underlying form is /z/.',
+   'Phonologically the plural has three shapes: z after a voiced sound, s after a voiceless one, and a syllabic z after a sibilant. The underlying form is z.',
+   S(R([tl('a','day','stem',0.9),tl('b','z','aff',0.5)],'days'),R([tl('c','map','stem',0.8),tl('d','s','aff',0.5)],'maps'),R([tl('e','ash','stem',0.8),tl('f','əz','aff',0.7)],'ashes'))),
+ st('Two constraints do the work: Voice Harmony, banning mixed voice in a cluster, and the OCP on sibilants, banning two sibilants in a row. Both are resolved without deleting anything.',
+   'Two constraints do the work: Voice Harmony, banning mixed voice in a cluster, and the OCP on sibilants, banning two sibilants in a row. Both are resolved without deleting anything.',
+   S(R([tl('a','Voice Harmony','mod',2.4)],'devoicing'),R([tl('b','OCP on sibilants','mod',2.6)],'epenthesis'))),
+ st('ANCHOR-LEFT keeps the left edge of the plural morpheme where it belongs in the lexicon, which is what makes devoicing the preferred repair rather than epenthesis.',
+   'ANCHOR-LEFT keeps the left edge of the plural morpheme where it belongs in the lexicon, which is what makes devoicing the preferred repair rather than epenthesis.',
+   S(R([tl('a','ANCHOR-LEFT','ok',1.8)],'the morpheme keeps its shape'))),
+ st('The possessive has the same three shapes: Ted\'s, Pat\'s, Rose\'s. But its possessive of a plural is identical to the plural: cats\' sounds exactly like cats, not like catses.',
+   'The possessive has the same three shapes: Ted\'s, Pat\'s, Rose\'s. But the possessive of a plural is identical to the plural: cats\' sounds exactly like cats, not like catses.',
+   S(R([tl('a','cats','stem',0.9),tl('b','z','aff',0.5)],'cats'),R([tl('c','cats\'','stem',1),tl('d','(same)','mod',0.9)],'identical'))),
+ st('The answer is overlap. Both the plural and the possessive want to sit at the right edge of the stem, and in cats\' one surface segment satisfies both alignments at once.',
+   'The answer is overlap. Both the plural and the possessive want to sit at the right edge of the stem, and in cats\' one surface segment satisfies both alignments at once.',
+   S(R([tl('a','cats','stem',0.9),tl('b','z1','aff',0.5),tl('c','z2','aff',0.5)],'one segment, two morphemes'))),
+ {type:'widget',cap:'<span class="kt">Try it: one suffix, three outputs</span>',
+  say:'Tap a word to see how the same underlying z surfaces. After a voiced consonant it stays z; after a voiceless one it becomes s, because voice harmony is required; after a sibilant a vowel is inserted.',
+  build:b=>labWidget(b,SUF,'Evaluate','Undo')},
+ Kit.quiz({cap:'Two quick checks',qs:[Q15,Q16]})
+]},
+{title:'Practice',steps:[
+ pts('Four things to remember',[
+   'Constraints are universal and violable; a grammar is a ranking of them.',
+   'GEN makes candidates, EVAL picks the most harmonic one, and tableaux show the working.',
+   'Syllable and metrical structure come from ranked structural constraints, with faithfulness deciding how far they are obeyed.',
+   'Correspondence constraints relate surface forms, which is how OT reproduces the cycle, the strata and truncation.']),
+ st('Urban Hijazi Arabic is left to you: work out the ranking of NO-CODA, ONSET, *COMPLEX and DEP that gives maktabi and not makVtabi, then see whether it also accounts for faanuus.',
+   'Urban Hijazi Arabic is left to you: work out the ranking of NO-CODA, ONSET, star-COMPLEX and DEP that gives maktabi and not makVtabi, then see whether it also accounts for faanuus.',
+   S(R([tl('a','mak.ta.bi','ok',1.6)],'correct'),R([tl('b','ma.kV.ta.bi','bad',1.8)],'the wrong candidate'))),
+ st('Latin stress asks you to find the ranking that gives amicus, agricolarum, volucres and magister their printed stress, using the constraints of this chapter.',
+   'Latin stress asks you to find the ranking that gives amicus, agricolarum, volucres and magister their printed stress, using the constraints of this chapter.',
+   S(R([tl('a','amíicus','stem',1.4),tl('b','agricoláarum','stem',2.2)],'friend, of farmers'))),
+ st('Icelandic asks for two allomorphs of the nominative singular, the ranking of MAX, SON and DEP, and then a further constraint for the deverbal nouns that keep their final clusters.',
+   'Icelandic asks for two allomorphs of the nominative singular, the ranking of MAX, SON and DEP, and then a further constraint for the deverbal nouns that keep their final clusters.',
+   S(R([tl('a','dagur','stem',1.2),tl('b','dag','stem',0.9)],'day'),R([tl('c','hestur','stem',1.4),tl('d','hesti','stem',1.2)],'horse'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]})
+]},
+];
+
+window.__SECTIONS=SECTIONS;
+Kit.run({n:19,title:'Constraints: Optimality Theory',sections:SECTIONS});
+if(window.__voiceMount)window.__voiceMount();
+</script>
+</body>
+</html>

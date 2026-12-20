@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 18 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vbtn{padding:6px 9px;font-size:12px;line-height:1.1;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);
+  font:600 12.5px var(--ui);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:86vw;text-align:center}
+.toast.on{opacity:.95}
+.mx{font:600 12px var(--ui);text-align:center;min-width:26px}
+.mx.hd{color:var(--muted);font-weight:700}
+.lexfig{margin:8px 0 0}
+.lexfig .tb{width:100%}
+.note{font:600 12px var(--ui);color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<script>
+/* ---------------------------------------------------------------------------
+   Narration, part 1: voice choice.
+   The shared lesson.js speaks through the browser's speech synthesis with
+   whatever voice the device happens to default to, which on Android is often a
+   poor low-quality voice. Here we pick the best English voice the device has,
+   in a documented preference order, and let the reader switch between the
+   English voices on offer. Nothing in lesson.js or kit.js is changed: we wrap
+   speechSynthesis.speak so every utterance, wherever it is created, is spoken
+   with the chosen voice at a natural rate and pitch.
+   --------------------------------------------------------------------------- */
+(function(){
+  var synth=window.speechSynthesis;
+  if(!synth)return;
+  var PREF=[
+    /Google UK English Female/i,
+    /Google US English/i,
+    /Google UK English Male/i,
+    /Microsoft (Aria|Jenny|Sonia|Libby|Natasha|Zira|Hazel)/i,
+    /Microsoft (Guy|Ryan|Davis|George|Mark)/i,
+    /Samsung/i,
+    /Natural/i
+  ];
+  var all=[],list=[],cur=null,idx=0,btn=null;
+  function isEN(v){return /^en([-_]|$)/i.test(v.lang||'');}
+  function rank(v){
+    for(var i=0;i<PREF.length;i++)if(PREF[i].test(v.name||''))return i;
+    if(v.localService===false)return PREF.length;      /* network voices sound better */
+    if(/^en[-_]GB/i.test(v.lang))return PREF.length+1;
+    if(/^en[-_]US/i.test(v.lang))return PREF.length+2;
+    return PREF.length+3;
+  }
+  function refresh(){
+    all=synth.getVoices()||[];
+    var en=all.filter(isEN).slice().sort(function(a,b){
+      return rank(a)-rank(b)||String(a.name).localeCompare(String(b.name));
+    });
+    if(!en.length){return;}
+    list=en;
+    var k=cur?en.indexOf(cur):-1;
+    if(k>=0){idx=k;}else{idx=0;cur=en[0];}
+    window.__voice=cur;window.__voiceList=en;
+    paint();
+  }
+  function short(n){
+    n=String(n||'voice');
+    return n.replace(/^(Google|Microsoft|Samsung)\s+/i,'').replace(/\s+(English|United States|United Kingdom)$/i,'')
+            .replace(/\s*\(.*\)$/,'').split(/\s+/).slice(0,2).join(' ');
+  }
+  function paint(){
+    if(!btn)return;
+    btn.textContent='Voice'+(list.length>1?' '+(idx+1)+'/'+list.length:'');
+    btn.title=cur?cur.name+' · '+cur.lang+' · tap to change':'Default device voice';
+    btn.setAttribute('aria-label','Narration voice: '+(cur?cur.name:'device default')+'. Tap to change.');
+  }
+  function toast(msg){
+    var t=document.querySelector('.toast');
+    if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}
+    t.textContent=msg;t.classList.add('on');
+    clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},2400);
+  }
+  /* every utterance, from wherever it comes, gets the chosen voice */
+  var realSpeak=synth.speak.bind(synth);
+  synth.speak=function(u){
+    try{
+      if(cur){u.voice=cur;u.lang=cur.lang;}
+      u.pitch=1;
+      if(typeof u.rate==='number')u.rate=Math.min(1.6,Math.max(0.9,u.rate));
+    }catch(e){}
+    return realSpeak(u);
+  };
+  window.__voicePick=function(){
+    if(list.length<2)return;
+    idx=(idx+1)%list.length;cur=list[idx];window.__voice=cur;paint();
+    toast('Voice: '+cur.name);
+    try{synth.cancel();}catch(e){}
+    try{
+      var u=new SpeechSynthesisUtterance('This is the voice for the chapter.');
+      u.voice=cur;u.lang=cur.lang;u.rate=0.98;u.pitch=1;
+      realSpeak(u);
+    }catch(e){}
+  };
+  window.__say=function(text){
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      u.rate=0.95*synthRate();
+      synth.speak(u);
+    }catch(e){}
+  };
+  function synthRate(){try{return Math.min(1.6,Math.max(0.75,Lesson.app?Lesson.app.speed:1));}catch(e){return 1;}}
+  /* The framework's own narration button reads the on-screen caption, which is full
+     of notation. Ours reads the step's spoken text instead, and keeps the same
+     pressed state and speed behaviour. */
+  window.__voiceMount=function(){
+    var head=document.querySelector('.head');
+    if(!head||btn)return;
+    btn=document.createElement('button');
+    btn.className='menu vbtn';btn.type='button';
+    btn.onclick=window.__voicePick;
+    head.appendChild(btn);
+    refresh();paint();
+    var vb=document.querySelector('#voice');
+    if(vb){
+      vb.onclick=function(){
+        var app=Lesson.app;app.narrate=!app.narrate;
+        vb.setAttribute('aria-pressed',app.narrate);
+        try{synth.cancel();}catch(e){}
+        if(!app.narrate)return;
+        var st=(window.__SECTIONS&&window.__SECTIONS[app.sec]&&window.__SECTIONS[app.sec].steps[app.step])||null;
+        var txt=st?(st.say||Lesson.strip(st.cap||'')):'';
+        if(txt)window.__say(txt);
+      };
+    }
+  };
+  if(typeof synth.addEventListener==='function'){synth.addEventListener('voiceschanged',refresh);}
+  refresh();
+  var tries=0,t=setInterval(function(){refresh();if(list.length||++tries>20)clearInterval(t);},250);
+})();
+</script>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,T,tl,chg,labWidget,el}=Lesson;
+
+/* Chapter 18 · Rules and Derivations (Roca & Johnson 1999, ch. 18, printed pp. 543-583) */
+
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+function vis(o){
+  if(o.table&&o.lines){
+    const n=o.table.rows.length,all=Array.from({length:n},(_,k)=>k);
+    o.lines=o.lines.map(function(l){
+      const d=Object.assign({},l.do||{});
+      if(d.row||d.hlrow||d.offrow||d.hlcell||d.dimcell)d.row=all;
+      return Object.assign({},l,{do:d});
+    });
+  }
+  const v=Kit.vis(o);if(o.say)v.say=o.say;return v;
+}
+function pts(cap,list,say){const v=Kit.pts(cap,list);if(say)v.say=say;return v;}
+function tbl(head,rows){
+  const t=el('table','tb kt-tab sm');
+  const th=el('thead'),hr=el('tr');head.forEach(h=>hr.append(el('th','',h)));th.append(hr);t.append(th);
+  const b=el('tbody');const trs=rows.map(r=>{const tr=el('tr','kr on');r.forEach(c=>tr.append(el('td','',c)));b.append(tr);return tr;});
+  t.append(b);return {el:t,trs};
+}
+
+const LOGI={W:520,H:470,alt:'Derivation of logician: Velar Softening then Palatalization',
+ nodes:[{id:'u',x:260,y:40,t:'logi/k/ian',sub:'underlying',k:'plain',w:220,h:62},
+  {id:'r1',x:260,y:140,t:'Velar Softening',sub:'k → s',k:'mod',w:240,h:62},
+  {id:'m',x:260,y:240,t:'logi/s/ian',sub:'intermediate',k:'plain',w:220,h:62},
+  {id:'r2',x:260,y:340,t:'Palatalization',sub:'s → ʃ',k:'mod',w:240,h:62},
+  {id:'s',x:260,y:432,t:'logi[ʃ]ian',sub:'surface',k:'cat',w:220,h:62}],
+ edges:[{id:'f1',a:'u',b:'r1',arrow:true},{id:'f2',a:'r1',b:'m',arrow:true},{id:'f3',a:'m',b:'r2',arrow:true},{id:'f4',a:'r2',b:'s',arrow:true}]};
+const CHAIN={W:520,H:440,alt:'Rule ordering chain: CiV-Lengthening, s-Voicing, Velar Softening, Vowel Shift, Diphthongization',
+ nodes:[{id:'n1',x:260,y:36,t:'CiV-Lengthening',k:'plain',w:250,h:44},{id:'n2',x:260,y:121,t:'s-Voicing',k:'plain',w:250,h:44},
+  {id:'n3',x:260,y:206,t:'Velar Softening',k:'plain',w:250,h:44},{id:'n4',x:260,y:291,t:'Vowel Shift',k:'plain',w:250,h:44},{id:'n5',x:260,y:376,t:'Diphthongization',k:'plain',w:250,h:44}],
+ edges:[{id:'o1',a:'n1',b:'n2',arrow:true},{id:'o2',a:'n2',b:'n3',arrow:true},{id:'o3',a:'n3',b:'n4',arrow:true},{id:'o4',a:'n4',b:'n5',arrow:true}]};
+/* ---------- interactive: a derivation, rule by rule ---------- */
+const DERS=[
+ {name:'Caucasian',steps:[
+   ['Underlying','Cauc/ɛ s/ian','the long vowel is not in the lexicon: the rule has to make it'],
+   ['CiV-Lengthening','Cauc/ɛː s/ian','a vowel before consonant + i + vowel lengthens'],
+   ['s-Voicing','Cauc/ɛː z/ian','after a long vowel and before a vowel, s voices'],
+   ['Vowel Shift','Cauc/ei z/ian','a long non-low vowel shifts'],
+   ['Diphthongization','Cauc[ei]sian','the second mora becomes a high vowel'],
+   ['Palatalization','Cauc[eiʃ]ian','in most accents z palatalizes after the stressed syllable']]},
+ {name:'logician',steps:[
+   ['Underlying','logi/k/ian','the k is justified by logic'],
+   ['Velar Softening','logi/s/ian','k becomes s before a front non-low vowel'],
+   ['Palatalization','logi/ʃ/ian','s becomes ʃ before i plus a vowel'],
+   ['[j]-Deletion','logi[ʃ]ian','the i is absorbed into the palatal']]},
+ {name:'criticize',steps:[
+   ['Underlying','criti/k/ize','a low vowel follows the k'],
+   ['Velar Softening','criti/s/ize','it applies before Vowel Shift, while the vowel is still non-low'],
+   ['Vowel Shift','criti/s/aiz/','the vowel shifts'],
+   ['Diphthongization','criti[s]ize','and diphthongizes']]},
+ {name:'habitual',steps:[
+   ['Underlying','habitu/al','the i of iu is not available yet'],
+   ['Spirantization','habitu/al','blocked: at this point the stop is followed by u, not by i'],
+   ['[iu]-Formation','habitu[j]al','the i now becomes available'],
+   ['Palatalization','habitu[ʒ]ual','t becomes the affricate, then the fricative in many accents']]},
+ {name:'variety',steps:[
+   ['Underlying','var/i/ety','the i of the suffix is short'],
+   ['Prevocalic Tensing','var/i/ety','a short vowel before another vowel tenses'],
+   ['Stressed Tense Vowel Lengthening','var/iː/ety','only the stressed vowel lengthens'],
+   ['Vowel Shift','var/ai/ety','the long vowel shifts'],
+   ['Diphthongization','var[ai]ety','and diphthongizes']]}
+];
+function derivLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig'),out=el('p','res'),ctl=el('div','kctl');
+  box.append(el('p','gl','Words from the chapter: tap one, then step through'),chips,fig,out,ctl);
+  const back=el('button','btn ghost','‹ Back'),fwd=el('button','btn','Next rule ›');
+  ctl.append(back,fwd);
+  let cur=null,i=0;
+  DERS.forEach((d)=>{const b=el('button','chip',d.name);
+    b.onclick=()=>{cur=d;i=0;[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on','done');draw();};
+    chips.append(b);});
+  back.onclick=()=>{if(i>0){i--;draw();}};
+  fwd.onclick=()=>{if(cur&&i<cur.steps.length-1){i++;draw();}};
+  function draw(){
+    fig.innerHTML='';
+    const rows=cur.steps.slice(0,i+1).map((s,k)=>[(k?'→ ':''),s[0],s[1]]);
+    const f=tbl(['','Rule','Representation'],rows);
+    f.trs.forEach((tr,k)=>{if(k===i)tr.classList.add('on');});
+    fig.append(f.el);
+    const s=cur.steps[i];
+    out.className='res';
+    out.innerHTML='<b>'+s[0]+'.</b> '+s[2]+'.';
+    back.disabled=i===0;fwd.disabled=i===cur.steps.length-1;
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+/* ---------- interactive: what a rule order does ---------- */
+const ORDERS=[
+ {name:'A then B: feeding',a:'CiV-Lengthening',b:'s-Voicing',
+  verdict:'Correct for English',ok:true,
+  why:'The first rule creates the long vowel that the second rule needs, so the s voices. This is a feeding order.'},
+ {name:'B then A: counterfeeding',a:'s-Voicing',b:'CiV-Lengthening',
+  verdict:'Wrong for English',ok:false,
+  why:'The second rule would have fed the first if the order were reversed, which is what counterfeeding means: the s never voices.'},
+ {name:'A then B: bleeding',a:'Diphthongization',b:'Vowel Shift',
+  verdict:'Wrong for English',ok:false,
+  why:'The first rule destroys the bimoraic vowel the second rule needs, so Vowel Shift cannot apply at all.'},
+ {name:'B then A: counterbleeding',a:'Vowel Shift',b:'Diphthongization',
+  verdict:'Correct for English',ok:true,
+  why:'Reversing the order prevents the bleeding, so both rules get to apply. This is counterbleeding.'}
+];
+function orderLab(box){
+  const chips=el('div','chips'),fig=el('div','kfig'),out=el('p','res');
+  box.append(el('p','gl','Two rules, two possible orders: tap one'),chips,fig,out);
+  ORDERS.forEach((o)=>{const b=el('button','chip',o.name);
+    b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');draw(o);};
+    chips.append(b);});
+  function draw(o){
+    fig.innerHTML='';
+    const f=tbl(['Step','Rule','Result'],[['1',o.a,'applies first'],['2',o.b,'applies second']]);
+    fig.append(f.el);
+    out.className='res '+(o.ok?'good':'bad');
+    out.innerHTML='<b>'+o.verdict+'.</b> '+o.why;
+  }
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- questions (the four original IDs keep their wording) ---------- */
+const Q1={id:'c18q1',q:'What is a feeding order?',
+ o:['The first rule removes the input of the second','The second rule would feed the first if reversed','The first rule creates input that the second rule needs'],a:2,
+ why:'In a feeding order the first rule creates the environment for the second: CiV-Lengthening feeds s-Voicing.',
+ no:['That is a bleeding order.','That is a counterfeeding order.','']};
+const Q2={id:'c18q2',q:'Why must s-Voicing precede Vowel Shift?',
+ o:['They apply to the same vowels','By transitivity: s-Voicing precedes Velar Softening, which precedes Vowel Shift','Because Vowel Shift is cyclic'],a:1,
+ why:'The two rules never interact directly, but the established orders A before B and B before C force A before C.',
+ no:['They do not share targets; the order comes from a chain.','','Vowel Shift is non-cyclic; the block division comes later.']};
+const P1={id:'c18p1',q:'What does Late Block Rule Assignment say?',
+ o:['Without contrary evidence, a rule goes in the latest possible block','Rules apply in alphabetical order','Cyclic rules always apply last'],a:0,
+ why:'This is why Spirantization is placed in the non-cyclic block, in the absence of evidence either way.',
+ no:['','Order is established by evidence, not by names.','Cyclic rules come first in the model.']};
+const P2={id:'c18p2',q:'In logician, why must Velar Softening precede Palatalization?',
+ o:['Both apply to vowels','Palatalization is cyclic','Velar Softening makes the [s] that Palatalization turns into [ʃ]'],a:2,
+ why:'logi/k/ian becomes logi/s/ian by Velar Softening, and only then can Palatalization produce [ʃ]: a feeding order.',
+ no:['Both rules concern consonants.','Palatalization is non-cyclic (even postlexical).','']};
+const Q3={id:'c18q3',q:'What is a counterfeeding order?',
+ o:['The second rule would feed the first if the order were reversed','The first rule destroys the input of the second','Both rules apply to the same segment'],a:0,
+ why:'s-Voicing before CiV-Lengthening is counterfeeding: at the moment the rule is called the vowel is still short, so it cannot apply.',
+ no:['','That is bleeding.','Sharing a segment is not what makes an order counterfeeding.']};
+const Q4={id:'c18q4',q:'What happens in a bleeding order?',
+ o:['The first rule removes material that the second rule needs','The first rule adds material the second needs','The second rule is cyclic'],a:0,
+ why:'Diphthongization before Vowel Shift bleeds it, because the vowel is no longer bimoraic when Vowel Shift would apply.',
+ no:['','Adding material is feeding.','Cyclicity is a property of a rule, not of the order.']};
+const Q5={id:'c18q5',q:'Why must Vowel Shift precede Diphthongization?',
+ o:['Because Diphthongization destroys the bimoraic vowel that Vowel Shift needs','Because both are cyclic','Because Diphthongization applies to consonants'],a:0,
+ why:'The correct order is the counterbleeding one: Vowel Shift applies first, then Diphthongization takes the second mora.',
+ no:['','Both are non-cyclic.','Diphthongization applies to vowels.']};
+const Q6={id:'c18q6',q:'What do the angled brackets in Velar Softening indicate?',
+ o:['A two-way implication: either both values are present or neither is','An optional rule','A rule that applies twice'],a:0,
+ why:'The book uses angled brackets for a two-way implication, so [−voice] goes with [+continuant, +anterior] and neither goes without the other.',
+ no:['','Optionality is not what they mark.','No rule applies twice here.']};
+const Q7={id:'c18q7',q:'Why does criticize have [s] although the vowel of -ize is low?',
+ o:['Because Velar Softening applies before Vowel Shift, so the vowel was still non-low when the rule applied','Because the rule has an exception for -ize','Because [k] becomes [s] before any vowel'],a:0,
+ why:'This is counterbleeding: the rule applies while the trigger is still non-low, and the vowel shifts afterwards.',
+ no:['','No exception is needed once the order is right.','Velar Softening needs a front non-low vowel.']};
+const Q8={id:'c18q8',q:'Why does Spirantization precede [iu]-Formation?',
+ o:['Because at that point the i of iu is not available, so the stop is followed by u and the rule is blocked','Because [iu]-Formation is cyclic','Because Spirantization applies to vowels'],a:0,
+ why:'In habitual the [i] is either inserted later or not yet licensed, so Spirantization sees only u; the affricate then appears by Palatalization.',
+ no:['','[iu]-Formation is non-cyclic: it applies inside morphemes with no prior change.','Spirantization applies to coronal stops.']};
+const Q9={id:'c18q9',q:'Which rules are in the cyclic block?',
+ o:['Vowel Shortening, CiV-Lengthening and s-Voicing','Velar Softening and Spirantization','Palatalization and [j]-Deletion'],a:0,
+ why:'The dividing line falls just after s-Voicing, so the three rules up to it are cyclic and everything after is not.',
+ no:['','Both are non-cyclic.','Both are non-cyclic, and Palatalization is postlexical as well.']};
+const Q10={id:'c18q10',q:'What does the Stratum Contiguity Hypothesis require?',
+ o:['That the strata a rule is assigned to be contiguous','That every rule belong to exactly one stratum','That cyclic rules come last'],a:0,
+ why:'A rule may belong to more than one stratum, but the strata it belongs to must be adjacent, which is why Palatalization can be both non-cyclic and postlexical.',
+ no:['','Rules may belong to more than one.','Cyclic rules come first.']};
+const Q11={id:'c18q11',q:'Why are Aspiration and Flapping postlexical rather than merely non-cyclic?',
+ o:['They are not structure-preserving, have no exceptions, apply to all word types and are not word-bounded','Because they apply only in derived words','Because they are cyclic'],a:0,
+ why:'Those are exactly the properties the book lists for postlexical rules, and they are why these rules are placed outside the lexical stratum.',
+ no:['','That is the opposite of what is claimed.','Cyclicity is what they lack.']};
+const Q12={id:'c18q12',q:'What is intrinsic ordering?',
+ o:['An order that follows from the rules themselves when they are allowed to apply freely','An order written into the grammar by stipulation','An order that depends on the word class'],a:0,
+ why:'When rule X alone can apply to an input and rule Y cannot, the order X then Y is intrinsic; only the recalcitrant cases need extrinsic ordering.',
+ no:['','That is extrinsic ordering.','Word class is irrelevant to the distinction.']};
+const Q13={id:'c18q13',q:'Why is [j]-Morification ordered between Palatalization and [j]-Deletion?',
+ o:['It turns the j back into a vowel when the following vowel is stressed, so deletion cannot apply','It feeds Palatalization','It bleeds Spirantization'],a:0,
+ why:'In artificiality the j survives as [i] because the next vowel is stressed; in artificial it does not, and deletion applies.',
+ no:['','Palatalization feeds it, not the other way round.','It has nothing to do with Spirantization.']};
+const Q14={id:'c18q14',q:'Why is s-Voicing taken to be cyclic?',
+ o:['Because it fails inside single morphemes and inside non-cyclic suffixes, and both failures follow from Strict Cyclicity','Because it applies to all s sounds','Because it is ordered first'],a:0,
+ why:'A non-cyclic rule would voice the s in basin and in mousy; a cyclic rule cannot, which is what the data show.',
+ no:['','It applies only where its environment is met and the domain allows.','It is not first: Vowel Shortening and CiV-Lengthening precede it.']};
+const Q15={id:'c18q15',q:'What does Vowel Shortening counterfeed?',
+ o:['CiV-Lengthening, which is why Jordanian keeps its long vowel','s-Voicing','Diphthongization'],a:0,
+ why:'The form meets the conditions for both rules, and lengthening wins, so shortening must be ordered first and counterfeed it.',
+ no:['','s-Voicing follows both.','Diphthongization is far later in the order.']};
+const P3={id:'c18p3',q:'Which pair illustrates a counterbleeding order?',
+ o:['Vowel Shift before Diphthongization','Diphthongization before Vowel Shift','s-Voicing before CiV-Lengthening'],a:0,
+ why:'The order that prevents the bleeding, and so lets both rules apply, is the counterbleeding one.',
+ no:['','That is the bleeding order itself.','That is counterfeeding.']};
+const P4={id:'c18p4',q:'Which rule is placed in the non-cyclic block on the strength of Late Block Rule Assignment alone?',
+ o:['Spirantization','Velar Softening','Vowel Shortening'],a:0,
+ why:'There is no clear argument either way for Spirantization, so the principle puts it in the latest possible block.',
+ no:['','Velar Softening is non-cyclic on empirical grounds: recede.','Vowel Shortening is cyclic, with independent evidence.']};
+const P5={id:'c18p5',q:'Why does variety end in a diphthong while various does not?',
+ o:['Only the stressed vowel lengthens, and only variety stresses that vowel','Because variety is longer','Because various has an exception'],a:0,
+ why:'Prevocalic Tensing applies to both, but Stressed Tense Vowel Lengthening applies only where the vowel carries stress, and only then can Vowel Shift and Diphthongization follow.',
+ no:['','Length of the word is not the issue.','No exception is needed.']};
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 18 · Rules and Derivations</b> The stem-final k of <i>logic</i> surfaces as [s] in <i>logician</i>…',
+   'Chapter 18, Rules and Derivations. The k at the end of the stem in logic surfaces as s in logician.',
+   S(R([tl('a','logi','stem',1.6),tl('b','k','stem',1),tl('c','ian','stem',1.4)],'underlying: logi/k/ian'))),
+ st('…and that [s] then becomes [ʃ]. Two changes, applied in order: a derivation.',
+   'And that s then becomes sh. Two changes, applied in order: a derivation.',
+   S(R([tl('a','logi','stem',1.6),tl('b','ʃ','mod',1),tl('c','ian','stem',1.4)],'surface: logi[ʃ]ian'))),
+ st('Each rule is a single change, and the order of the rules decides the result. This chapter works that out on the segmental rules of English.',
+   'Each rule is a single change, and the order of the rules decides the result. This chapter works that out on the segmental rules of English.',
+   S(R([tl('a','rule 1','mod',1.6),tl('b','rule 2','mod',1.6),tl('c','rule 3','mod',1.6)],'a derivation: an ordered sequence')))
+]},
+{title:'Feeding and counterfeeding',steps:[
+ st('CiV-Lengthening lengthens a non-high vowel before consonant plus i plus vowel. The i must be metrically weak, so the vowel before it lengthens rather than attracting stress.',
+   'CiV-Lengthening lengthens a non-high vowel before consonant plus i plus vowel. The i has to be metrically weak, so the vowel before it lengthens instead of attracting stress.',
+   S(R([tl('a','Canad','stem',1.6),tl('b','i','mod',0.8),tl('c','an','aff',0.8)],'Canadian'),R([tl('d','Jord','stem',1.2),tl('e','i','mod',0.8),tl('f','anian','aff',1.6)],'Jordanian'))),
+ st('The bases have short vowels: Canada, Jordan, Mongol, Arab, Babylon, regal, college, courage, felon, colony, comedy, Gregory. The derived words have long ones.',
+   'The bases have short vowels: Canada, Jordan, Mongol, Arab, Babylon, regal, college, courage, felon, colony, comedy and Gregory. The derived words have long ones.',
+   S(R([tl('a','Canada','stem',1.6),tl('b','→','op',0.7),tl('c','Canad[iː]an','mod',2.6)],'short becomes long'))),
+ st('There are exceptions, and some are systematic: the lengthening does not happen before the suffix -ion, so companion, battalion, medallion, rebellion and scullion keep a short vowel.',
+   'There are exceptions, and some are systematic: the lengthening does not happen before the suffix ion, so companion, battalion, medallion, rebellion and scullion keep a short vowel.',
+   S(R([tl('a','companion, battalion','bad',3.4),tl('b','medallion, rebellion','bad',3.4)],'no lengthening before -ion'))),
+ st('Now put the two rules together. s-Voicing needs a long vowel before the s, and Caucasian has none in the lexicon, so s-Voicing cannot apply unless CiV-Lengthening has applied first.',
+   'Now put the two rules together. s-Voicing needs a long vowel before the s, and Caucasian has none in the lexicon, so s-Voicing cannot apply unless CiV-Lengthening has applied first.',
+   S(R([tl('a','Cauc/ɛ s/ian','stem',2.6)],'no long vowel yet'),R([tl('b','Cauc/ɛː z/ian','mod',2.6)],'lengthened, then voiced'))),
+ vis({cap:'A derivation, step by step',
+   say:'The derivation of Caucasian. The underlying form has a short vowel. CiV-Lengthening makes it long. s-Voicing then voices the s. Vowel Shift moves the long vowel, and Diphthongization turns its second mora into a high vowel.',
+   table:{small:true,head:['Step','Form','What happened'],rows:[
+    ['Underlying','Cauc/ɛ s/ian','no long vowel in the lexicon'],
+    ['CiV-Lengthening','Cauc/ɛː s/ian','the vowel lengthens'],
+    ['s-Voicing','Cauc/ɛː z/ian','the s voices'],
+    ['Vowel Shift','Cauc/ei z/ian','the long vowel shifts'],
+    ['Diphthongization','Cauc[ei]sian','the second mora becomes a vowel']]},
+   lines:[
+    {t:'CiV-Lengthening creates the long vowel.',do:{row:[1],hlrow:[1]}},
+    {t:'s-Voicing needs exactly that long vowel, so the first rule feeds the second.',do:{row:[2],offrow:[1],hlrow:[2]}},
+    {t:'Vowel Shift then moves the vowel, and Diphthongization finishes the job.',do:{row:[3,4],offrow:[2],hlrow:[3]}}]}),
+ {type:'widget',cap:'<span class="kt">Step through five derivations</span>',
+  say:'Choose a word and step through its derivation, one rule at a time.',
+  build:derivLab},
+ st('The reverse order is counterfeeding: s-Voicing is called while the vowel is still short, cannot apply, and its turn is gone. The s never voices.',
+   'The reverse order is counterfeeding: s-Voicing is called while the vowel is still short, cannot apply, and its turn is gone. The s never voices.',
+   S(R([tl('a','s-Voicing','bad',1.8),tl('b','then','op',0.7),tl('c','CiV-Lengthening','bad',3.2)],'too late for the s'))),
+ st('The book also names the alternatives to stipulating such orders. An intrinsic order follows from the rules themselves; a universal order follows from a principle such as the Elsewhere Condition. What is left needs extrinsic ordering.',
+   'The book also names the alternatives to stipulating such orders. An intrinsic order follows from the rules themselves. A universal order follows from a principle such as the Elsewhere Condition. What is left needs extrinsic ordering, and that is accepted only as a last resort.',
+   S(R([tl('a','intrinsic','ok',1.8),tl('b','universal','ok',1.8),tl('c','extrinsic','bad',1.8)],'the last resort'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q1,Q3]})
+]},
+{title:'Bleeding and counterbleeding',steps:[
+ st('Vowel Shift applies to long stressed vowels. Diphthongization takes the second mora of a long vowel and gives it to a new high vowel.',
+   'Vowel Shift applies to long stressed vowels. Diphthongization takes the second mora of a long vowel and gives it to a new high vowel.',
+   S(R([tl('a','long vowel','stem',2.2)],'two moras'),R([tl('b','→','op',0.7),tl('c','vowel + high vowel','mod',3.2)],'one mora each'))),
+ st('So if Diphthongization ran first, the vowel would no longer be long, and Vowel Shift could not apply at all. That is bleeding: the first rule removes what the second needs.',
+   'So if Diphthongization ran first, the vowel would no longer be long, and Vowel Shift could not apply at all. That is bleeding: the first rule removes what the second needs.',
+   S(R([tl('a','Diphthongization','bad',2.6),tl('b','→','op',0.7),tl('c','no Vowel Shift','bad',2.6)],'the wrong order'))),
+ st('The correct order is the opposite one, and it is called counterbleeding: by putting Vowel Shift first, the bleeding is prevented and both rules apply.',
+   'The correct order is the opposite one, and it is called counterbleeding: by putting Vowel Shift first, the bleeding is prevented and both rules apply.',
+   S(R([tl('a','Vowel Shift','ok',2),tl('b','then','op',0.7),tl('c','Diphthongization','ok',2.8)],'both rules apply'))),
+ {type:'widget',cap:'<span class="kt">Try the two orders yourself</span>',
+  say:'Tap an order to see what it does to the form, and whether the result is the English one.',
+  build:orderLab},
+ st('All four relations are attested in the world\'s languages, usually within one language. So feeding and counterbleeding are not automatically right: the order of any two rules has to be established from the data.',
+   'All four relations are attested in the world\'s languages, usually within one language. So feeding and counterbleeding are not automatically right: the order of any two rules has to be established from the data.',
+   S(R([tl('a','feeding','stem',1.8),tl('b','bleeding','stem',1.8)],'relations'),R([tl('c','counterfeeding','mod',2.6),tl('d','counterbleeding','mod',2.8)],'their opposites'))),
+ st('Some pairs never interact. s-Voicing and Vowel Shift give the same result in either order, because each rule\'s environment is met whatever the other has done.',
+   'Some pairs never interact. s-Voicing and Vowel Shift give the same result in either order, because each rule\'s environment is met whatever the other has done.',
+   S(R([tl('a','s-Voicing','stem',1.8),tl('b','⇄','op',0.8),tl('c','Vowel Shift','stem',1.8)],'non-interacting'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q4,Q5,P3]})
+]},
+{title:'Transitivity',steps:[
+ st('Two rules that never touch can still be ordered, if each is ordered with respect to a third. If A precedes B and B precedes C, then A precedes C: transitivity.',
+   'Two rules that never touch can still be ordered, if each is ordered with respect to a third. If A precedes B and B precedes C, then A precedes C: transitivity.',
+   S(R([tl('a','A','stem',0.8),tl('b','→','op',0.6),tl('c','B','stem',0.8),tl('d','→','op',0.6),tl('e','C','stem',0.8)],'therefore A before C'))),
+ vis({cap:'Establishing the order',graph:CHAIN,
+   say:'CiV-Lengthening feeds s-Voicing, so it comes first. s-Voicing precedes Velar Softening. Velar Softening precedes Vowel Shift, and Vowel Shift precedes Diphthongization. By transitivity, s-Voicing precedes Vowel Shift.',
+   lines:[
+    {t:'CiV-Lengthening feeds s-Voicing, so it comes first.',do:{show:['n1','n2'],edge:['o1'],hl:['n1','n2']}},
+    {t:'s-Voicing precedes Velar Softening.',do:{show:['n3'],edge:['o2'],off:['n1'],hl:['n3']}},
+    {t:'Velar Softening precedes Vowel Shift, then Diphthongization.',do:{show:['n4','n5'],edge:['o3','o4'],off:['n2','n3']}},
+    {t:'By transitivity, s-Voicing precedes Vowel Shift.',do:{hl:['n2','n4']}}]}),
+ st('Velar Softening turns k and g into [s] and [dʒ] before a front non-low vowel: critical and criticism, pedagogue and pedagogic, regal and regicide, fungus and fungivorous.',
+   'Velar Softening turns k and g into s and dzh before a front non-low vowel: critical and criticism, pedagogue and pedagogic, regal and regicide, fungus and fungivorous.',
+   S(R([tl('a','criti','stem',1.2),tl('b','k','bad',0.8),tl('c','al','aff',0.6)],'critical'),R([tl('d','criti','stem',1.2),tl('e','s','mod',0.8),tl('f','ism','aff',0.9)],'criticism'))),
+ st('Two sets look wrong. Criticize has [s] although the vowel of -ize is low, and medicate keeps [k] although the vowel of -ate is not low. Ordering Velar Softening before Vowel Shift fixes both.',
+   'Two sets look wrong. Criticize has s although the vowel of the suffix is low, and medicate keeps k although the vowel of the suffix is not low. Ordering Velar Softening before Vowel Shift fixes both.',
+   S(R([tl('a','criticize: counterbleeding','ok',3.6)],''),R([tl('b','medicate: counterfeeding','ok',3.4)],''))),
+ st('Now the second ordering. Recede has [s] and resist has [z]. If Velar Softening turned the k of recede into s before s-Voicing applied, the s would then voice, and recede would come out wrong.',
+   'Now the second ordering. Recede has s and resist has z. If Velar Softening turned the k of recede into s before s-Voicing applied, the s would then voice, and recede would come out wrong.',
+   S(R([tl('a','re/k/ede','stem',1.6),tl('b','→','op',0.6),tl('c','re[s]ede','mod',1.6)],'the k softens to s, and stays voiceless'))),
+ vis({cap:'The pairings and the overall order',
+   say:'Four paired orderings are established from the data, and transitivity gives the overall order: CiV-Lengthening, s-Voicing, Velar Softening, Vowel Shift, Diphthongization.',
+   table:{small:true,head:['Order','Evidence'],rows:[
+    ['CiV-Lengthening before s-Voicing','Caucasian against hessian'],
+    ['s-Voicing before Velar Softening','recede against resist'],
+    ['Velar Softening before Vowel Shift','criticize against critical'],
+    ['Vowel Shift before Diphthongization','Caucasian against the wrong order']]},
+   lines:[
+    {t:'Each pairing rests on a pair of words that disagree.',do:{row:[0],hlrow:[0]}},
+    {t:'No pairing is assumed; each is an argument from the data.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'Two of them give s-Voicing before Velar Softening before Vowel Shift.',do:{row:[1,2],offrow:[1],hlrow:[2]}},
+    {t:'So s-Voicing precedes Vowel Shift, though the two never interact.',do:{row:[3],offrow:[2],hlrow:[3]}}]}),
+ Kit.quiz({cap:'Three quick checks',qs:[Q2,Q6,Q7]})
+]},
+{title:'Palatalization',steps:[
+ st('Palatalization is productive in English. Before i plus a vowel, s becomes [ʃ], z becomes [ʒ], t becomes [tʃ] and d becomes [dʒ].',
+   'Palatalization is productive in English. Before i plus a vowel, s becomes sh, z becomes zh, t becomes ch and d becomes j.',
+   S(R([tl('a','impress','stem',1.6),tl('b','→','op',0.6),tl('c','impression','mod',2)],'s to sh'),R([tl('d','diffuse','stem',1.4),tl('e','→','op',0.6),tl('f','diffusion','mod',1.6)],'z to zh'))),
+ st('The spelling shows an i after the segment, but the pronunciation does not: impression has no vowel between the sh and the on. The i is there in the lexicon and is lost in the process.',
+   'The spelling shows an i after the segment, but the pronunciation does not: impression has no vowel between the sh and the on. The i is there in the lexicon, and is lost in the process.',
+   S(R([tl('a','impress','stem',1.4),tl('b','i','mod',0.6),tl('c','on','aff',0.8)],'the i triggers the rule'),R([tl('d','impress','stem',1.4),tl('e','ʃ','mod',0.8),tl('f','on','aff',0.8)],'and is then absorbed'))),
+ vis({cap:'A derivation: logician',graph:LOGI,
+   say:'The derivation of logician. The underlying form has a k. Velar Softening turns it into s. Palatalization turns the s into sh. The reverse order would fail, because Palatalization needs the s first.',
+   lines:[
+    {t:'Underlying form: logi/k/ian, as in logic.',do:{show:['u']}},
+    {t:'Velar Softening turns /k/ into /s/.',do:{show:['r1'],edge:['f1'],hl:['r1']}},
+    {t:'Palatalization turns /s/ into [ʃ].',do:{show:['m','r2'],edge:['f2','f3'],off:['r1'],hl:['r2']}},
+    {t:'The reverse order would fail: Palatalization needs the [s] first.',do:{show:['s'],edge:['f4'],off:['r2']}}]}),
+ st('After Palatalization the j is absorbed into the palatal, which the book states as [j]-Deletion: the non-moraic high front segment disappears after the new palatal.',
+   'After Palatalization the j is absorbed into the palatal, which the book states as a rule of j-deletion: the non-moraic high front segment disappears after the new palatal.',
+   S(R([tl('a','regre','stem',1.2),tl('b','s','bad',0.6),tl('g','j','bad',0.6),tl('d','on','aff',0.6)],'before'),R([tl('e','regre','stem',1.2),tl('f','ʃ','ok',0.8),tl('g','on','aff',0.6)],'after'))),
+ st('But the j survives when the following vowel is stressed, as in artificiality against artificial. That is [j]-Morification, which must sit between Palatalization and Deletion.',
+   'But the j survives when the following vowel is stressed, as in artificiality against artificial. That is j-morification, which must sit between Palatalization and Deletion.',
+   S(R([tl('a','artifiʃ','stem',2.4),tl('b','i','ok',0.6),tl('c','ality','aff',1.2)],'the j is a vowel again'),R([tl('d','artifiʃ','stem',2.4),tl('e','al','aff',0.9)],'deleted'))),
+ st('So the order branches after Velar Softening: one branch runs Vowel Shift then Diphthongization, the other runs Palatalization then Morification then Deletion.',
+   'So the order branches after Velar Softening: one branch runs Vowel Shift then Diphthongization, the other runs Palatalization, then Morification, then Deletion.',
+   S(R([tl('a','Velar Softening','stem',2.6)],''),R([tl('b','Vowel Shift → Diphthongization','mod',4.4)],'one branch'),R([tl('c','Palatalization → [j]-rules','mod',4.2)],'the other'))),
+ Kit.quiz({cap:'Two quick checks',qs:[P2,Q13]})
+]},
+{title:'Spirantization',steps:[
+ st('Egyptian, exemption, deletion and extinction have fricatives where their bases have stops. Egypt has [dʒ], but Egyptian has [ʃ].',
+   'Egyptian, exemption, deletion and extinction have fricatives where their bases have stops. Egypt ends in a j sound, but Egyptian has sh.',
+   S(R([tl('a','Egypt','stem',1.4),tl('b','ian','aff',1)],'a j sound'),R([tl('c','Egypt','stem',1.4),tl('d','ʃ','mod',0.8),tl('e','ian','aff',1)],'sh, not ch'))),
+ st('Applying Palatalization straight to the stop would give the affricate, as in question, digestion and Christian. So a rule must turn the coronal stop into a fricative first: Spirantization.',
+   'Applying Palatalization straight to the stop would give the affricate, as in question, digestion and Christian. So a rule must turn the coronal stop into a fricative first: Spirantization.',
+   S(R([tl('a','t','bad',0.6),tl('b','→','op',0.6),tl('c','tʃ','bad',0.8)],'the affricate, as in question'),R([tl('d','t','stem',0.6),tl('e','→','op',0.6),tl('f','s','mod',0.6),tl('g','→','op',0.6),tl('h','ʃ','ok',0.8)],'the fricative route'))),
+ st('The rule has a condition: the high front vowel must be attached directly to the syllable node, or outside metrical structure as in the suffix -y of presidency. Otherwise the stop stays.',
+   'The rule has a condition: the high front vowel must be attached directly to the syllable node, or outside metrical structure as in the suffix y of presidency. Otherwise the stop stays a stop.',
+   S(R([tl('a','condition:','stem',1.4),tl('b','i directly under the syllable','mod',4)],'or outside metrical structure'))),
+ st('The forms in -ual and -uous keep the affricate: conceptual, eventual, habitual, virtuous, gradual, residual, individual, deciduous. That looks like a contradiction.',
+   'The forms in ual and uous keep the affricate: conceptual, eventual, habitual, virtuous, gradual, residual, individual, deciduous. That looks like a contradiction.',
+   S(R([tl('a','conceptual, eventual','bad',3.2),tl('b','habitual, virtuous','bad',3)],'affricates where a fricative was expected'))),
+ st('The solution is the cluster i plus u. At the point where Spirantization applies, the i is either not there yet or not yet licensed by the syllable, so the rule sees only the u and cannot apply.',
+   'The solution is the cluster i plus u. At the point where Spirantization applies, the i is either not there yet or not yet licensed by the syllable, so the rule sees only the u and cannot apply.',
+   S(R([tl('a','at Spirantization:','stem',2.4),tl('b','only u is visible','mod',2.8)],'so the rule is blocked'))),
+ st('Later the i becomes available as j and Palatalization applies to the stop. So the order is Spirantization, then [iu]-Formation, then Palatalization.',
+   'Later the i becomes available as j and Palatalization applies to the stop. So the order is Spirantization, then the formation of the i u cluster, then Palatalization.',
+   S(R([tl('a','Spirantization','mod',2.2),tl('b','→','op',0.6),tl('c','[iu]-Formation','mod',2.4),tl('d','→','op',0.6),tl('e','Palatalization','mod',2.4)],'a chain of three'))),
+ vis({cap:'Which route a coronal stop takes',
+   say:'A coronal stop before i plus a vowel takes one of two routes. If the i is directly licensed, Spirantization applies first and Palatalization gives a fricative, as in Egyptian. If the i is part of an i u cluster and not yet available, the stop goes straight to an affricate, as in habitual.',
+   table:{small:true,head:['Form','Route','Outcome'],rows:[
+    ['Egyptian','Spirantization, then Palatalization','[ʃ]'],
+    ['decision, exclusion','Spirantization, then Palatalization','[ʒ]'],
+    ['question, digestion','Palatalization only','[tʃ]'],
+    ['habitual, virtuous','[iu]-Formation first, then Palatalization','[tʃ]'],
+    ['gradual, individual','[iu]-Formation first, then Palatalization','[dʒ]']]},
+   lines:[
+    {t:'Two rules in sequence give a fricative.',do:{row:[0,1],hlrow:[0]}},
+    {t:'One rule alone gives an affricate.',do:{row:[2],offrow:[0,1],hlrow:[2]}},
+    {t:'And the i u forms behave like the affricates, because the i is not there in time.',do:{row:[3,4],offrow:[2],hlrow:[3]}},
+    {t:'So the order of the three rules decides the shape of the word.',do:{offrow:[3,4]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q8]})
+]},
+{title:'Vowel length and tensing',steps:[
+ st('Chapter 15 explained the shortening in depth against deep and divinity against divine: a foot may have at most two moras, so a long vowel shortens before a consonant.',
+   'Chapter 15 explained the shortening in depth against deep and divinity against divine: a foot may have at most two moras, so a long vowel shortens before a consonant.',
+   S(R([tl('a','deep','stem',1.2),tl('b','→','op',0.6),tl('c','depθ','mod',1.2)],'the vowel shortens'),R([tl('d','divine','stem',1.4),tl('e','→','op',0.6),tl('f','divinity','mod',1.8)],'so does this one'))),
+ st('Jordanian meets the conditions for both rules: it can lengthen by CiV-Lengthening and it has a trimoraic foot to shorten. Lengthening wins, so Vowel Shortening is ordered first and counterfeeds it.',
+   'Jordanian meets the conditions for both rules: it can lengthen by CiV-Lengthening, and it has a foot long enough to trigger shortening. Lengthening wins, so Vowel Shortening is ordered first and counterfeeds it.',
+   S(R([tl('a','Vowel Shortening','mod',2.4),tl('b','then','op',0.7),tl('c','CiV-Lengthening','mod',2.6)],'the long vowel survives'))),
+ st('English long non-low vowels are tense. A redundancy rule makes them so, and its complement makes short vowels lax. But a short vowel before another vowel tenses, as in menial, various and graduate.',
+   'English long non-low vowels are tense. A redundancy rule makes them so, and its complement makes short vowels lax. But a short vowel before another vowel tenses, as in menial, various and graduate.',
+   S(R([tl('a','[ ] → [+ATR]','plain',2.2)],'long non-low vowels'),R([tl('b','[ ] → [−ATR]','plain',2.2)],'short vowels'),R([tl('c','Prevocalic Tensing','mod',2.6)],'the exception'))),
+ st('Prevocalic Tensing makes the i of both various and variety tense. But only variety lengthens it, because only variety stresses it: Stressed Tense Vowel Lengthening needs stress.',
+   'Prevocalic Tensing makes the i of both various and variety tense. But only variety lengthens it, because only variety stresses it: Stressed Tense Vowel Lengthening needs stress.',
+   S(R([tl('a','various','stem',1.6),tl('b','i','mod',0.6),tl('c','unstressed','bad',1.8)],'no lengthening'),R([tl('d','variety','stem',1.6),tl('e','iː','mod',0.8),tl('f','stressed','ok',1.4)],'lengthens'))),
+ vis({cap:'variety, rule by rule',
+   say:'The derivation of variety. Stress falls on the i. Prevocalic Tensing makes it tense. Stressed Tense Vowel Lengthening makes it long. Vowel Shift then moves it, and Diphthongization finishes the diphthong.',
+   table:{small:true,head:['Step','Form'],rows:[
+    ['Underlying','var/i/ety'],
+    ['Stress','vár/i/ety'],
+    ['Prevocalic Tensing','var/i/ety, tense'],
+    ['Stressed Tense Vowel Lengthening','var/iː/ety'],
+    ['Vowel Shift','var/ai/ety'],
+    ['Diphthongization','var[ai]ety']]},
+   lines:[
+    {t:'Stress comes first, and it is what makes the difference.',do:{row:[1],hlrow:[1]}},
+    {t:'Tensing alone would not be enough: Vowel Shift needs length.',do:{row:[2],offrow:[1],hlrow:[2]}},
+    {t:'Lengthening supplies it, and the two last rules follow.',do:{row:[3,4,5],offrow:[2],hlrow:[4]}},
+    {t:'In various the same vowel is tensed but never lengthened.',do:{offrow:[3,4,5]}}]}),
+ st('Word-final non-low vowels tense too: buffalo, mosquito, window, jujitsu, tofu, Kikuyu. The book leaves the ordering of tensing and lengthening there to the reader, as an exercise.',
+   'Word-final non-low vowels tense too: buffalo, mosquito, window, jujitsu, tofu, Kikuyu. The book leaves the ordering of tensing and lengthening there to the reader, as an exercise.',
+   S(R([tl('a','buffalo','stem',1.8),tl('b','mosquito','stem',1.8)],'final vowels tense'),R([tl('c','pity, jelly, hockey','mod',3.4)],'the front high vowel often stays short'))),
+ Kit.quiz({cap:'Two quick checks',qs:[P5,Q15]})
+]},
+{title:'The cyclic block',steps:[
+ st('Rules affecting words are organized in blocks, and the first question about any rule is whether it is cyclic. Cyclic rules obey Strict Cyclicity: they change structure only in derived environments.',
+   'Rules affecting words are organized in blocks, and the first question about any rule is whether it is cyclic. Cyclic rules obey Strict Cyclicity: they change structure only in derived environments.',
+   S(R([tl('a','cyclic','mod',1.6),tl('b','non-cyclic','mod',2.2),tl('c','postlexical','mod',2.4)],'the blocks, in order'))),
+ st('s-Voicing is cyclic. It fails in dozens of single morphemes, which a non-cyclic rule could not do, and it fails inside non-cyclic suffixes, which is exactly what Strict Cyclicity predicts.',
+   's-Voicing is cyclic. It fails in dozens of single morphemes, which a non-cyclic rule could not do, and it fails inside non-cyclic suffixes, which is exactly what Strict Cyclicity predicts.',
+   S(R([tl('a','basin, mason','bad',2.4)],'inside one morpheme'),R([tl('b','mousy, pricy','bad',2.2)],'inside a non-cyclic suffix'))),
+ st('One set resists: resist, resign, design, reside. The stem is not a word, and cyclic rules only apply within word domains. Leaving the s unspecified in those stems makes the rule apply without breaking Strict Cyclicity.',
+   'One set resists: resist, resign, design, reside. The stem is not a word, and cyclic rules only apply within word domains. Leaving the s unspecified in those stems makes the rule apply without breaking Strict Cyclicity.',
+   S(R([tl('a','re','aff',0.8),tl('b','sist','stem',1.2)],'not a word'),R([tl('c','re','aff',0.8),tl('d','sist','stem',1.2)],'so the s must be blank'))),
+ st('If s-Voicing is cyclic, everything ordered before it must be cyclic too, because the blocks are coherent. That makes CiV-Lengthening cyclic, and Vowel Shortening before it.',
+   'If s-Voicing is cyclic, everything ordered before it must be cyclic too, because the blocks are coherent. That makes CiV-Lengthening cyclic, and Vowel Shortening before it.',
+   S(R([tl('a','Vowel Shortening','mod',2.4),tl('b','CiV-Lengthening','mod',2.4),tl('c','s-Voicing','mod',1.8)],'all three cyclic'))),
+ st('Vowel Shortening has independent evidence of its own: it applies in divinity but not in a possible word like divinish, which is what a cyclic rule restricted to derived domains does.',
+   'Vowel Shortening has independent evidence of its own: it applies in divinity but not in a possible word like divinish, which is what a cyclic rule restricted to derived domains does.',
+   S(R([tl('a','divinity','ok',1.6)],'shortened'),R([tl('b','divinish','bad',1.6)],'not shortened'))),
+ vis({cap:'The cyclic block',
+   say:'Three rules make up the cyclic block, in this order: Vowel Shortening, CiV-Lengthening and s-Voicing. Everything after s-Voicing is non-cyclic.',
+   table:{small:true,head:['Order','Rule','Evidence'],rows:[
+    ['1','Vowel Shortening','divinity, not divinish'],
+    ['2','CiV-Lengthening','feeds s-Voicing, so it must precede it'],
+    ['3','s-Voicing','fails inside morphemes and inside non-cyclic suffixes']]},
+   lines:[
+    {t:'Vowel Shortening comes first.',do:{row:[0],hlrow:[0]}},
+    {t:'CiV-Lengthening follows, because it feeds s-Voicing.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'s-Voicing closes the block, and the line falls just after it.',do:{row:[2],offrow:[1],hlrow:[2]}}]}),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q14]})
+]},
+{title:'Non-cyclic and postlexical',steps:[
+ st('Velar Softening cannot be cyclic. In recede there has been no prior change in the cycle, so a cyclic rule could not apply, and yet the k softens. So it is non-cyclic.',
+   'Velar Softening cannot be cyclic. In recede there has been no prior change in the cycle, so a cyclic rule could not apply, and yet the k softens. So it is non-cyclic.',
+   S(R([tl('a','re/k/ede','stem',1.6)],'no derived environment'),R([tl('b','→','op',0.6),tl('c','re[s]ede','mod',1.6)],'and yet the rule applies'))),
+ st('Spirantization is harder. It must follow s-Voicing, because vacation has [ʃ] and not [ʒ], and it must precede [iu]-Formation, which it counterfeeds. Either block would fit.',
+   'Spirantization is harder. It must follow s-Voicing, because vacation has sh and not zh, and it must precede the formation of the i u cluster, which it counterfeeds. Either block would fit.',
+   S(R([tl('a','s-Voicing','mod',1.8),tl('b','?','op',0.8),tl('c','Spirantization','mod',2.2),tl('d','?','op',0.8),tl('e','[iu]-Formation','mod',2.4)],'the gap'))),
+ st('With no decisive argument, the book uses Late Block Rule Assignment: a rule goes in the latest possible block unless there is evidence otherwise. So Spirantization is non-cyclic.',
+   'With no decisive argument, the book uses Late Block Rule Assignment: a rule goes in the latest possible block unless there is evidence otherwise. So Spirantization is non-cyclic.',
+   S(R([tl('a','Late Block Rule Assignment','stem',4)],'the tie-breaker'))),
+ st('Everything after those two rules is non-cyclic as well: Prevocalic Tensing, Stressed Tense Vowel Lengthening, Vowel Shift, Diphthongization, Palatalization and the two j-rules.',
+   'Everything after those two rules is non-cyclic as well: Prevocalic Tensing, Stressed Tense Vowel Lengthening, Vowel Shift, Diphthongization, Palatalization and the two j-rules.',
+   S(R([tl('a','non-cyclic block','mod',2.6),tl('b','7 rules','stem',1.6)],'the rest of the segmental system'))),
+ st('Some rules go further. Aspiration, Flapping, Glottalization, Sonorant Devoicing and l-velarization are postlexical: not structure-preserving, no exceptions, all word types, not word-bounded.',
+   'Some rules go further. Aspiration, Flapping, Glottalization, Sonorant Devoicing and l-velarization are postlexical: not structure-preserving, no exceptions, all word types, not word-bounded.',
+   S(R([tl('a','postlexical','mod',2)],'aspiration, flapping, glottalization'),R([tl('b','across words','stem',2.4)],'did you, got you, miss you'))),
+ st('Palatalization belongs to both the non-cyclic block and the postlexical one, since it applies across words. Multiple membership is allowed, provided the strata are contiguous.',
+   'Palatalization belongs to both the non-cyclic block and the postlexical one, since it applies across words. Multiple membership is allowed, provided the strata are contiguous.',
+   S(R([tl('a','non-cyclic','mod',2),tl('b','+','op',0.7),tl('c','postlexical','mod',2.2)],'contiguous strata only'))),
+ vis({cap:'The three blocks',
+   say:'The cyclic block holds Vowel Shortening, CiV-Lengthening and s-Voicing. The non-cyclic block holds Velar Softening, Spirantization, Prevocalic Tensing, Stressed Tense Vowel Lengthening, Vowel Shift, Diphthongization, Palatalization and the j-rules. The postlexical rules, aspiration and flapping among them, apply beyond the word.',
+   table:{small:true,head:['Block','Rules','Properties'],rows:[
+    ['cyclic','Vowel Shortening, CiV-Lengthening, s-Voicing','obey Strict Cyclicity'],
+    ['non-cyclic','Velar Softening, Spirantization, Tensing, Lengthening, Vowel Shift, Diphthongization, Palatalization, j-rules','may apply in underived words'],
+    ['postlexical','Aspiration, Flapping, Glottalization, Sonorant Devoicing, l-velarization','no exceptions, not word-bounded']]},
+   lines:[
+    {t:'Cyclic rules come first and are the most restricted.',do:{row:[0],hlrow:[0]}},
+    {t:'Non-cyclic rules apply more freely but still inside words.',do:{row:[1],offrow:[0],hlrow:[1]}},
+    {t:'Postlexical rules apply across word boundaries.',do:{row:[2],offrow:[1],hlrow:[2]}}]}),
+ Kit.quiz({cap:'Three quick checks',qs:[P1,Q10,Q11]})
+]},
+{title:'Practice',steps:[
+ pts('Four things to remember',[
+   'Two rules can feed, bleed, counterfeed or counterbleed each other, and all four relations occur.',
+   'Transitivity orders rules that never interact, as with s-Voicing and Vowel Shift.',
+   'The cyclic block ends just after s-Voicing; everything after it is non-cyclic, and some rules are postlexical too.',
+   'Late Block Rule Assignment decides the doubtful cases, and the Stratum Contiguity Hypothesis limits multiple membership.']),
+ st('Serbo-Croatian is left to you: work out how main stress is assigned, then two stem alternations, and say how each rule interacts with the others.',
+   'Serbo-Croatian is left to you: work out how main stress is assigned, then two stem alternations, and say how each rule interacts with the others.',
+   S(R([tl('a','mlad, mlada, mlado','stem',3.4)],'young'),R([tl('b','debeo, debela','stem',2.6)],'fat'),R([tl('c','dobar, dobra','stem',2.4)],'good'))),
+ st('Tangale asks for the underlying forms of ten nouns, two voicing rules and a rule for the possessive suffixes, and then how the rules interact.',
+   'Tangale asks for the underlying forms of ten nouns, two voicing rules and a rule for the possessive suffixes, and then how the rules interact.',
+   S(R([tl('a','bugat, bugad-no','stem',3)],'window'),R([tl('b','tugat, tugad-go','stem',3)],'berry'))),
+ st('Western Finnish and Lardil are Elsewhere Condition exercises: two rules compete, and the more specific one has to win. Write the rules, then say whether the condition alone can order them.',
+   'Western Finnish and Lardil are Elsewhere Condition exercises: two rules compete, and the more specific one has to win. Write the rules, then say whether the condition alone can order them.',
+   S(R([tl('a','menek pois → menep pois','stem',3.6)],'assimilation'),R([tl('b','menek → mene','stem',2.4)],'deletion'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2]})
+]},
+];
+
+window.__SECTIONS=SECTIONS;
+Kit.run({n:18,title:'Rules and Derivations',sections:SECTIONS});
+if(window.__voiceMount)window.__voiceMount();
+</script>
+</body>
+</html>

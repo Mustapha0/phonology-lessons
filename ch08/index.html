@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Chapter 8 · A Course in Phonology</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+.vch .lab{font:700 21px var(--serif);fill:var(--ink);text-anchor:middle}
+.vch .lab.mut{fill:var(--muted)}
+.vch .arc{fill:none;stroke:var(--mod);stroke-width:3;stroke-dasharray:7 5}
+.vch .gl{stroke:var(--line);stroke-width:1.4}
+.vch .wl{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+.wt{width:100%;border-collapse:collapse;margin:8px 0 0}
+.wt td,.wt th{padding:5px 6px;border-bottom:1px solid var(--line);font:600 15px var(--serif);text-align:left}
+.wt th{font:700 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.wt td.a{font:700 12px var(--ui);color:var(--muted);white-space:nowrap;width:38%}
+.wt td.v{font-size:18px}
+.wt tr.on{background:color-mix(in srgb,var(--aff) 24%,transparent)}
+.note{font:500 14px/1.45 var(--ui);color:var(--muted);margin:8px 0 0}
+.xd .xb{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.xd .xt{font:700 20px var(--serif);fill:var(--ink);text-anchor:middle}
+.xd .mb{fill:var(--stem);stroke:var(--stem);stroke-width:2}
+.xd .mt{font:700 20px var(--serif);fill:#fff;text-anchor:middle}
+.xd .ms{font:600 11px var(--ui);fill:#fff;text-anchor:middle;opacity:.9}
+.xd .al{stroke:var(--ink);stroke-width:2;fill:none}
+.xd .cap{font:700 12px var(--ui);fill:var(--muted);text-anchor:middle}
+</style>
+</head>
+<body>
+<script src="../assets/lesson.js"></script>
+<script>
+/* Recorded narration lives at ../audio/chNN/NNN.mp3, numbered in play order.
+   The framework asks for s{section}_t{step}.mp3; we remap that to the running number.
+   Requests carrying a quiz suffix (_q0, _q0_f1) stay on speech synthesis. */
+(function(){
+  var SECS=null;
+  if(window.Lesson&&Lesson.start){
+    var os0=Lesson.start;
+    Lesson.start=function(cfg){SECS=cfg&&cfg.sections||null;os0(cfg);};
+  }
+  function stepNo(){
+    if(!SECS||!window.Lesson||!Lesson.app)return null;
+    var a=Lesson.app,n=0;
+    for(var i=0;i<a.sec;i++)n+=SECS[i].steps.length;
+    return n+a.step+1;
+  }
+  function pad3(n){return ('000'+n).slice(-3);}
+  function chKey(){var m=location.pathname.match(/(ch\d+)\//);return m?m[1]:null;}
+  try{
+    var RealAudio=window.Audio;
+    window.Audio=function(src){
+      var u=String(src||'');
+      if(/\/audio\//.test(u)){
+        var m=/s\d+_t\d+\.mp3$/.exec(u);
+        if(m){
+          var k=chKey(),n=stepNo();
+          if(k&&n)return new RealAudio('../audio/'+k+'/'+pad3(n)+'.mp3');
+        }
+        return {playbackRate:1,play:function(){return Promise.reject(new Error('no clip'));},pause:function(){},addEventListener:function(){}};
+      }
+      return new RealAudio(src);
+    };
+  }catch(e){}
+})();
+</script>
+<script src="../assets/kit.js"></script>
+<script>
+const {S,R,tl,el}=Lesson;
+const st=(cap,say,spec)=>({type:'stage',cap,say,spec});
+const Q=(id,q,o,a,why,no)=>({id,q,o,a,why,no});
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+
+/* ---------- timing tier diagram ---------- */
+function xd(o){
+  const W=o.W||520,H=o.H||252;
+  const n=o.slots.length,sp=n>1?Math.min(130,(W-140)/(n-1)):0;
+  const cx=i=>W/2+(i-(n-1)/2)*sp;
+  const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'kg xd',role:'img','aria-label':o.alt||'Timing tier diagram'});
+  const X=[];
+  o.slots.forEach((s,i)=>{const x=cx(i);
+    sv('rect',{x:x-24,y:34,width:48,height:44,rx:8,class:'xb'},svg);
+    const t=sv('text',{x,y:64,class:'xt'},svg);t.textContent=s;X.push(x);});
+  const m=o.mel.length,msp=m>1?Math.min(150,(W-140)/(m-1)):0;
+  o.mel.forEach((M,i)=>{
+    const x=W/2+(i-(m-1)/2)*msp;
+    const w=Math.max(58,(M.t.length*16)+30),h=M.sub?64:48;
+    sv('rect',{x:x-w/2,y:142,width:w,height:h,rx:10,class:'mb'},svg);
+    const t=sv('text',{x,y:M.sub?172:174,class:'mt'},svg);t.textContent=M.t;
+    if(M.sub)sv('text',{x,y:192,class:'ms'},svg).textContent=M.sub;
+    (M.to||[]).forEach(k=>{if(X[k]!=null)sv('path',{d:'M'+X[k]+' 78L'+x+' 142',class:'al'},svg);});
+  });
+  if(o.cap)sv('text',{x:W/2,y:H-12,class:'cap'},svg).textContent=o.cap;
+  return svg;
+}
+const xfig=(o,say)=>({type:'widget',cap:o.capText||'',say:say,build:b=>{const f=el('div','kfig');f.append(xd(o));b.append(f);}});
+
+/* ---------- tables ---------- */
+const GVS={small:true,head:['Stage','divine','serene','meat','sane'],rows:[
+ ['0 Middle English','i\u02d0','e\u02d0','\u025b\u02d0','a\u02d0'],
+ ['1 the second slot dissimilates','i\u026a','e\u02d0','\u025b\u02d0','a\u02d0'],
+ ['2 the first phase lowers','e\u026a','e\u02d0','\u025b\u02d0','a\u02d0'],
+ ['3 [e\u02d0] raises to [i\u02d0]','e\u026a','i\u02d0','\u025b\u02d0','a\u02d0'],
+ ['4 [\u025b\u02d0] raises to [e\u02d0]','e\u026a','i\u02d0','e\u02d0','a\u02d0'],
+ ['5 [a\u02d0] raises to [\u025b\u02d0]','e\u026a','i\u02d0','e\u02d0','\u025b\u02d0'],
+ ['6 [e\u026a] lowers to [a\u026a]','a\u026a','i\u02d0','e\u02d0','\u025b\u02d0'],
+ ['7 [e\u02d0] raises to [i\u02d0]','a\u026a','i\u02d0','i\u02d0','\u025b\u02d0'],
+ ['8 [\u025b\u02d0] raises to [e\u02d0]','a\u026a','i\u02d0','i\u02d0','e\u02d0'],
+ ['9 [e\u02d0] diphthongizes','a\u026a','i\u02d0','i\u02d0','e\u026a']]};
+const PAIRS={small:true,head:['Adjective','Noun in -ity','Middle English'],rows:[
+ ['divine','divinity','long [i\u02d0] against short [i]'],
+ ['serene','serenity','long [e\u02d0] against short [e]'],
+ ['sane','sanity','long [a\u02d0] against short [a]'],
+ ['severe','severity','the same pattern, in the hundreds'],
+ ['fertile','fertility',''],
+ ['wise','wisdom','the suffix need not be -ity']]};
+
+/* ---------- lab: build a configuration ---------- */
+const CONFIGS=[
+ {name:'short vowel',slots:['X'],mel:[{t:'i',to:[0],sub:'melody'}],cap:'bit: one X, one melody',
+  note:'A short vowel has one timing slot and one melody. Its length and its quality are separate statements.'},
+ {name:'long vowel',slots:['X','X'],mel:[{t:'i',to:[0,1],sub:'one melody'}],cap:'beat: two Xs, one melody',
+  note:'A long vowel spreads one melody over two slots. Nothing about the melody has changed.'},
+ {name:'affricate',slots:['X'],mel:[{t:'t',to:[0]},{t:'\u0283',to:[0]}],cap:'church: one X, two melodies',
+  note:'An affricate is the mirror image: one slot, two melodies. It is one segment in time and two in quality.'},
+ {name:'long affricate',slots:['X','X'],mel:[{t:'t',to:[0]}, {t:'\u0283',to:[0,1]}],cap:'two slots, two melodies',
+  note:'The schema allows two slots with two melodies as well, which is what a long affricate would be.'}];
+function configLab(box){
+  const chips=el('div','chips'),host=el('div','kfig'),note=el('p','note');
+  box.append(el('p','gl','Pick a configuration'),chips,host,note);
+  CONFIGS.forEach(c=>{const b=el('button','chip',c.name);
+    b.onclick=()=>{[...chips.children].forEach(x=>x.classList.remove('on'));b.classList.add('on','done');
+      host.innerHTML='';host.append(xd({slots:c.slots,mel:c.mel,cap:c.cap,alt:c.cap}));note.textContent=c.note;};
+    chips.append(b);});
+  requestAnimationFrame(()=>{chips.children[0].click();});
+}
+
+/* ---------- questions ---------- */
+const Q1=Q('c8q1','Why are affricates a puzzle for the phonologist?',
+ ['Some facts treat them as one segment, others as two','They do not occur in English','They cannot be transcribed in the IPA'],0,
+ 'English allows church word-initially although it bans two-obstruent onsets, yet it forbids s + affricate and affricate + liquid clusters. Each fact points the other way.',
+ ['','Church and judge are English words.','The IPA writes them as [t\u0283] and [d\u0292], which is exactly why the question arises.']);
+const Q2=Q('c8q2','Which fact supports the monosegmental analysis of affricates?',
+ ['English speakers keep [t\u0283] at the start of church but simplify the [ts] of tsar','English has no affricate + liquid clusters','The plural of match is match[iz]'],0,
+ 'Two obstruents may not begin an English word, and speakers simplify tsar, psychology and pterodactyl; since church is fine, the affricate must count as one segment.',
+ ['','That gap supports the bisegmental analysis.','That allomorph supports the bisegmental analysis.']);
+const Q3=Q('c8q3','Which fact supports the bisegmental analysis?',
+ ['There are no s + affricate clusters and no affricate + liquid clusters','Affricates are voiced and voiceless','Affricates occur in French'],0,
+ 'English allows s + stop and stop + liquid, yet never s + affricate or affricate + liquid. Both gaps follow if the affricate is two segments.',
+ ['','Voicing is not what the argument turns on.','French has affricates too, but that is not the evidence here.']);
+const Q4=Q('c8q4','How does the timing tier settle the affricate question?',
+ ['By giving the affricate one timing slot and two melodies','By giving it two timing slots and one melody','By treating it as a single feature'],0,
+ 'One X with two melodies makes the affricate monosegmental in time and bisegmental in quality, so both sets of facts are satisfied at once.',
+ ['','Two slots and one melody is a long vowel.','A single feature cannot express two successive articulations.']);
+const Q5=Q('c8q5','What do the Xs of the timing tier stand for?',
+ ['Actual measured durations in milliseconds','Abstract units of phonological timing','The number of syllables in the word'],1,
+ 'The book is explicit that the Xs are units of competence, not of performance: real delivery is affected by non-linguistic factors.',
+ ['The book warns against exactly this reading.','','Syllables are a later layer of structure, not the Xs.']);
+const Q6=Q('c8q6','In the pair beat and bit, what does the timing tier distinguish?',
+ ['Two Xs against one X','Two melodies against one melody','A long melody against a short melody'],0,
+ 'Both words have one melody; the long vowel has two timing slots and the short one has a single slot.',
+ ['','Both have one melody; the difference is quantity.','Melody is quality, and quality is not what separates this pair.']);
+const Q7=Q('c8q7','In a Yorkshire accent with no [\u00e6] against [a] contrast, what does the timing tier still show?',
+ ['The length contrast, with the melody held constant','Nothing, because the vowels merge','A contrast in tenseness only'],0,
+ 'Cart and cat differ in Yorkshire only by length, so the same melody sits under two Xs in one word and one X in the other.',
+ ['','The words are still distinct, and the tier represents the difference.','Tenseness is carried by the melody, and here the melody is the same.']);
+const Q8=Q('c8q8','Which analysis of divine ~ divinity does the book adopt, and why?',
+ ['A lexical long vowel shortened before -ity, because the reverse rule would lengthen trim, pin and acid','A lexical short vowel lengthened word-finally, because that rule is simpler','Two separate lexical entries'],0,
+ 'Lengthening word-finally would turn trim into *tr[i:]m, pin into *p[i:]n and acid into *ac[i:]d, which needs thousands of exceptions.',
+ ['','That is the rejected option, and the book shows what it costs.','The whole point is that one form is derived from the other.']);
+const Q9=Q('c8q9','What environment triggers the shortening rule?',
+ ['A following word boundary','A vowel followed by at least two other vowels, as in -ity','A following nasal'],1,
+ 'The long vowel shortens when at least two other vowels follow it, which is the case in divinity, serenity and sanity.',
+ ['A word boundary is not the trigger: divine keeps its long vowel in the lexical entry.','','A nasal is not the trigger; trim and pin keep their short vowels untouched.']);
+const Q10=Q('c8q10','What did the alternation in divine ~ divinity consist of in the fifteenth century?',
+ ['A difference in vowel quality only','A difference in length only','A difference in stress only'],1,
+ 'At that stage the vowels differed only in length, which is why the spelling stayed the same while the qualities later diverged.',
+ ['The quality difference is the modern result, not the original state.','','Stress is the same in both words.']);
+const Q11=Q('c8q11','What was the first step of the Great Vowel Shift?',
+ ['The second timing slot of [i\u02d0] dissimilated in tenseness, giving [i\u026a]','[i\u02d0] lowered straight to [a\u026a]','[e\u02d0] raised to [i\u02d0]'],0,
+ 'The shift began by breaking the long vowel: the second slot lost its tenseness, and only then did the first phase lower to [e].',
+ ['','The lowering came in a later step, and it affected the first phase only.','That raising came later, and it was a consequence of the first change.']);
+const Q12=Q('c8q12','What is a drag chain?',
+ ['A vowel pulls a consonant along with it','The lowering of [i] leaves a gap, and each remaining long vowel raises one degree','Each vowel moves down one degree in turn'],1,
+ 'The first element of the new diphthong could not rise, so it lowered; the vacuum it left drew every remaining long vowel up one degree.',
+ ['Consonants play no part in the chain.','','The movement is upward for the vowels that stayed long.']);
+const Q13=Q('c8q13','Why do the modern alternations look arbitrary?',
+ ['Because the chain is compressed into its output, so only the length alternation is still systematic','Because English spelling is irregular','Because the vowels were borrowed from French'],0,
+ 'Each step of the shift was phonetically natural, but the end state hides the chain: the length alternation remains, and the qualities look unrelated.',
+ ['','Spelling is the symptom, not the cause.','French is behind the vocabulary, not behind the vowel changes.']);
+const Q14=Q('c8q14','Which two words end up with the same vowel, and why?',
+ ['meat and serene: [\u025b\u02d0] raised to [e\u02d0] and then to [i\u02d0], where [e\u02d0] had already gone','divine and sane: both end in a diphthong','serene and sane: both keep a long [e\u02d0]'],0,
+ 'Meat started from [\u025b\u02d0] and climbed twice, arriving at the [i\u02d0] that serene had reached earlier, so the two words merged.',
+ ['','Divine ends in [a\u026a] and sane in [e\u026a], which are different.','Sane ends as [e\u026a], not as a long [e\u02d0].']);
+const Q15=Q('c8q15','What do the Greek letter variables do in the SPE vowel shift rule?',
+ ['They let one rule cover both directions, by tying the input and output values together','They mark the stressed syllable','They count the number of timing slots'],0,
+ 'If \u03b1 is read as plus, the rule turns [+high] into [-high]; if it is read as minus, it turns [-high] into [+high]. One statement, two changes.',
+ ['','Stress is not part of this rule.','The timing tier carries the slots, not the variables.']);
+const Q16=Q('c8q16','Why does SPE write the two branches as a single rule in braces?',
+ ['Because the two changes apply in strict succession with no other rule between them','Because they apply to the same vowel at the same time','Because braces are decorative'],0,
+ 'The braces mark participation in one rule, and the justification is that the two processes follow one another immediately, with nothing intervening.',
+ ['','They apply one after the other, and the first feeds the second.','The book is explicit that the motivation goes beyond notation.']);
+const Q17=Q('c8q17','What does the vowel-primitive approach do with [e], and how does the book judge it?',
+ ['[e] is <i> dominating <a>, but the approach does not make the shift clearer','[e] is a single primitive, and the approach explains the shift elegantly','[e] is <a> dominating <u>, and it fails'],0,
+ 'The book finds the loss of <a> appealing for one step, but the other steps need insertion, demotion and brute substitution, so no unified pattern emerges.',
+ ['','The book concludes the opposite.','The representation of [e] is <i> over <a>, and the verdict is still negative.']);
+const Q18=Q('c8q18','Why are mouse ~ mice and find ~ found surprising, and how are they explained?',
+ ['They alternate on the weak part of a diphthong; historically the suffix fronted or backed the stem vowel, and the shift did the rest','They are irregular forms with no explanation','They come from different roots'],0,
+ 'In Old English the plural -i fronted [u\u02d0] to [y\u02d0], which unrounded and then shifted to [a\u026a]; the past suffix -on spread [+back] and [+round], giving [a\u028a].',
+ ['','The book explains both, and calls the explanation a strong argument for the two-tier model.','The roots are the same in each pair.']);
+const Q19=Q('c8q19','What is the skeleton?',
+ ['The timing tier, the baseline from which the rest of the structure hangs','The set of all melodies in a word','The syllable template'],0,
+ 'The timing tier is the baseline of the structure, so it is called the skeleton, and its units are skeletal slots.',
+ ['','Melodies are the flesh, not the skeleton.','Syllable structure is a later layer, described in chapters 9 and 10.']);
+
+const P1=Q('c8p1','Which pair of Middle English vowels underlies divine ~ divinity?',
+ ['Long [i\u02d0] against short [i]','Long [e\u02d0] against short [e]','Long [a\u02d0] against short [a]'],0,
+ 'Divine had a long [i\u02d0] and divinity a short [i]; the shift then turned the long vowel into [a\u026a] while the short one merely laxed.',
+ ['','That is the pair behind serene ~ serenity.','That is the pair behind sane ~ sanity.']);
+const P2=Q('c8p2','Which word would the rejected lengthening rule wrongly change?',
+ ['trim','divine','sanity'],0,
+ 'A word-final lengthening rule would give *tr[i:]m, and the same for pin and acid, which is why the book adopts shortening instead.',
+ ['','Divine is exactly the form that rule was designed to produce.','Sanity has a short vowel already, and the rule would not reach it.']);
+const P3=Q('c8p3','Where does the [a\u028a] of found come from?',
+ ['[+back] and [+round] spreading from the old past suffix -on, then the vowel shift','A borrowing from French','A shortening of [u\u02d0] before a nasal'],0,
+ 'The suffix -on spread backness and rounding to the stem vowel, giving [u\u02d0]; the shift then turned that into [a\u028a].',
+ ['','The form is native, not borrowed.','The change is a shift in quality, not a shortening.']);
+const P4=Q('c8p4','Why are meat and meet homophones today?',
+ ['They started from different long vowels, [\u025b\u02d0] and [e\u02d0], and both ended at [i\u02d0]','They are the same word historically','Both kept a long [e\u02d0]'],0,
+ 'Meet had [e\u02d0], which raised to [i\u02d0]; meat had [\u025b\u02d0], which raised twice and landed on the same vowel.',
+ ['','Different sources, same destination.','A long [e\u02d0] is what sane ended with, not meat.']);
+const P5=Q('c8p5','What does marked mean, and how does the book use it?',
+ ['Less expected or more complex; the present is unmarked, so the past is derived with a floating [+back]','Longer; the past tense is longer than the present','Stressed; the past tense is stressed'],0,
+ 'Markedness pairs morphological and semantic markedness: the present has the wider scope, so the past is analysed as the derived form.',
+ ['','Length is not what the term means.','Stress plays no part in this argument.']);
+const P6=Q('c8p6','Which configuration is a long vowel?',
+ ['Two timing slots with one melody','One timing slot with two melodies','Two timing slots with two melodies'],0,
+ 'Two Xs under a single melody is the long vowel; one X over two melodies is the affricate.',
+ ['','That is the affricate.','That would be a long affricate, not a long vowel.']);
+
+
+/* ---------- keep long tile text inside its tile ---------- */
+(function(){
+  const set=Lesson.Stage.prototype.set;
+  Lesson.Stage.prototype.set=function(spec){
+    set.call(this,spec);
+    this.host.querySelectorAll('.tile').forEach(t=>{
+      const sp=t.firstChild;if(!sp)return;
+      let fs=parseFloat(getComputedStyle(t).fontSize)||16,guard=0;
+      while(sp.scrollWidth>t.clientWidth-8&&fs>7.5&&guard++<24){fs-=0.8;t.style.fontSize=fs.toFixed(1)+'px';}
+    });
+  };
+})();
+/* ---------- content ---------- */
+const SECTIONS=[
+{title:'Start',steps:[
+ st('<b>Chapter 8 · The Timing Tier and the Great Vowel Shift</b> The vowel of <i>divine</i> is [a\u026a].',
+    'Chapter 8, the timing tier and the Great Vowel Shift. Here is a puzzle. The adjective divine has a diphthong: divine.',
+    S(R([tl('a','div','stem',1.3),tl('b','a\u026a','mod',1.3),tl('c','n','stem',1)],'divine: [d\u026ava\u026an]'))),
+ st('In <i>divinity</i> the same spelled vowel is a short [\u026a]. The pair looks random, and hundreds like it exist.',
+    'Now the noun divinity, built from the same stem with the suffix ity. The same letter, but a short lax vowel. There are hundreds of pairs like this one, and they look arbitrary. This chapter explains them.',
+    S(R([tl('a','div','stem',1.3),tl('b','\u026a','mod',1.3),tl('c','n','stem',1),tl('d','ity','aff',1.4,{enter:'right'})],'divinity: [d\u026av\u026an\u026ati]')))
+]},
+{title:'A puzzle with affricates',steps:[
+ Kit.pts('One segment or two?',[
+  'An affricate is a stop with a fricative release: church, judge.',
+  'The IPA symbol could stand for one segment or for two.',
+  'The phonological evidence is equivocal too.',
+  'The timing tier will settle the question.']),
+ st('English cannot begin a word with two obstruents, yet <i>church</i> is fine. Speakers even simplify <i>tsar</i> and <i>psychology</i>.',
+    'Start with the evidence for one segment. English words may not begin with two obstruents, apart from s plus obstruent. Speakers simplify tsar, psychology and pterodactyl without noticing. Church begins with an affricate and causes no trouble at all, which suggests the affricate counts as a single segment.',
+    S(R([tl('a','ts','bad',1.2),tl('b','ar','stem',1.2)],'*[ts\u0251\u02d0]: simplified'),R([tl('c','ch','stem',1.2),tl('d','urch','stem',1.4)],'[t\u0283\u025c\u02d0t\u0283]: no problem'))),
+ st('But there are no s + affricate clusters and no affricate + liquid clusters. Plural and past allomorphs pattern with [t] and [d].',
+    'Now the other side. English allows s plus stop, and stop plus liquid, but never s plus affricate, and never affricate plus liquid. And the plural of match takes the same allomorph as bush, while pat and pad take a different one. Both facts follow if the affricate is really two segments, a stop plus a fricative.',
+    S(R([tl('a','match','stem',1.3),tl('b','[iz]','mod',1.2)],'match[iz], like bush[iz]'),R([tl('c','pat','stem',1.2),tl('d','[id]','mod',1.2)],'pat[id], a different allomorph'))),
+ xfig({slots:['X'],mel:[{t:'t',to:[0]},{t:'\u0283',to:[0]}],cap:'one slot, two melodies',alt:'An affricate as one timing slot with two melodies',capText:'The shape that satisfies both sides'},
+  'The timing tier gives the affricate one timing slot and two melodies. That makes it a single segment in time, which explains church, and two segments in quality, which explains the missing clusters and the allomorphs.'),
+ Kit.quiz({cap:'Three quick checks',qs:[Q1,Q2,Q3]})
+]},
+{title:'The timing tier',steps:[
+ st('Length needs its own representation. The length mark [\u02d0] suggests that [a] and [a\u02d0] differ only in length, but a diacritic makes them look as different as [a] and [i].',
+    'Length needs a representation of its own. Writing a length mark next to a symbol suggests the two vowels differ only in length, but the notation treats them as different sounds, as different as a and i. Autosegmental theory already knows how to separate one aspect of a sound from another.',
+    S(R([tl('a','a','stem',1.2),tl('b','a\u02d0','mod',1.2)],'the same quality, two lengths'),R([tl('c','a','stem',1.2),tl('d','i','stem',1.2)],'different qualities'))),
+ st('So the book adds a tier of timing units, written X. A long vowel has two Xs under one melody; a short vowel has one.',
+    'The book adds a tier of abstract timing units, written X. A long vowel is one melody associated with two slots; a short vowel is the same melody with one. The melody carries quality, the tier carries quantity, and the two are now independent.',
+    S(R([tl('a','X','op',1),tl('b','X','op',1),tl('c','i','mod',1.4)],'long: two Xs, one melody'),R([tl('d','X','op',1),tl('e','i','mod',1.4)],'short: one X, one melody'))),
+ xfig({slots:['X','X'],mel:[{t:'i',to:[0,1],sub:'one melody'}],cap:'beat',alt:'A long vowel: two timing slots, one melody',capText:'A long vowel'},
+  'Here is beat on the timing tier: two slots, one melody. The vowel is long, and its quality is a single statement.'),
+ xfig({slots:['X'],mel:[{t:'\u026a',to:[0],sub:'one melody'}],cap:'bit',alt:'A short vowel: one timing slot, one melody',capText:'A short vowel'},
+  'And here is bit: one slot, one melody. Beat and bit differ on the timing tier alone, which is exactly the claim.'),
+ st('The Xs are units of competence, not of performance. Real durations vary with speed, emotion and health, and the phonology abstracts away from that.',
+    'The Xs are not milliseconds. Real speech is faster when we are excited, slower when we are tired, and the phonology abstracts away from all of that. Chomsky drew the distinction between performance and competence, and the Xs belong to competence.',
+    S(R([tl('a','competence','mod',2),tl('b','abstract timing','stem',2.4)],'what the grammar knows'),R([tl('c','performance','mod',2),tl('d','measured time','stem',2.2)],'what the body does'))),
+ Kit.quiz({cap:'Four quick checks',qs:[Q4,Q5,Q6,Q7]})
+]},
+{title:'A strange set of alternations',steps:[
+ st('Three adjectives and their nouns: <i>divine</i> and <i>divinity</i>, <i>serene</i> and <i>serenity</i>, <i>sane</i> and <i>sanity</i>.',
+    'Now the puzzle of the chapter. Three adjectives and their nouns: divine and divinity, serene and serenity, sane and sanity. The stressed vowel is spelled the same in each pair, and pronounced differently.',
+    S(R([tl('a','divine','stem',1.5),tl('b','divinity','mod',1.9)],'the first pair'),R([tl('c','sane','stem',1.2),tl('d','sanity','mod',1.5)],'the third pair'))),
+ st('The long member of each pair is a diphthong, [a\u026a] or [i\u02d0] or [e\u026a]; the short member is a lax vowel, [\u026a], [e] or [\u00e6].',
+    'The long member of each pair is a diphthong or a long vowel, and the short member is a lax vowel. Length is uniform within each column, but quality varies wildly, and the variation follows no pattern known from other languages.',
+    S(R([tl('a','[a\u026a]','mod',1.2),tl('b','[i\u02d0]','mod',1.2),tl('c','[e\u026a]','mod',1.2)],'long column'),R([tl('d','[\u026a]','stem',1),tl('e','[e]','stem',1),tl('f','[\u00e6]','stem',1)],'short column'))),
+ st('These are not marginal exceptions. <i>Severe, fertile, deprave, vain, wise, invite, inspire, profane, impede, incline</i> and their nouns all follow the pattern.',
+    'This is not a handful of odd words. Severe and severity, fertile and fertility, deprave and depravity, vain and vanity, wise and wisdom, invite and invitation, profane and profanity. The pairs run into the hundreds, so the phonologist has to assume a principle behind them.',
+    S(R([tl('a','fertile','stem',1.4),tl('b','fertility','mod',1.6)],'the pattern repeats'),R([tl('c','wise','stem',1.1),tl('d','wisdom','mod',1.4)],'even without -ity'))),
+ Kit.vis({cap:'The pairs, and what Middle English had',table:PAIRS,
+  lines:[
+   {t:'Each adjective has a long vowel in Middle English.',do:{row:[0,1,2],hlrow:[0,1,2]}},
+   {t:'Each noun has the same vowel, short.',do:{row:[3],offrow:[0,1,2],hlrow:[3]}},
+   {t:'The suffix need not be -ity: wisdom shows the same shortening.',do:{row:[5],offrow:[3],hlrow:[5]}},
+   {t:'So the alternation is one of length, and the spelling is a fossil.',do:{row:[4],offrow:[5],hlrow:[4]}}]}),
+ Kit.quiz({cap:'Quick check',qs:[Q8]})
+]},
+{title:'Short and long vowels',steps:[
+ st('In the fifteenth century the alternation really was one of length only: <i>div[i\u02d0]n(e)</i> against <i>div[i]nity</i>.',
+    'In the fifteenth century the alternation really was one of length alone. Divine had a long high front vowel, divinity had the same vowel, short. Nothing else differed, which is why the spelling never had to change.',
+    S(R([tl('a','div','stem',1.1),tl('b','i\u02d0','mod',1.2),tl('c','n(e)','plain',1.2)],'Middle English divine'),R([tl('d','div','stem',1.1),tl('e','i','mod',1.2),tl('f','nity','stem',1.6)],'Middle English divinity'))),
+ st('Two analyses are possible: a short vowel lengthens word-finally, or a long vowel shortens before the suffix. Only one of them survives the data.',
+    'Two analyses are available. Either the short vowel lengthens at the end of the word, or the long vowel shortens before the suffix. Both derive the alternating forms correctly, so the data must decide between them.',
+    S(R([tl('a','a. short becomes long','plain',3)],'lengthening word-finally'),R([tl('b','b. long becomes short','plain',3)],'shortening before the suffix'))),
+ st('Lengthening would also produce *tr[i\u02d0]m, *p[i\u02d0]n and *ac[i\u02d0]d. Marking all of those as exceptions would border on the perverse.',
+    'Lengthening is fatal. It would turn trim into triim, pin into piin and acid into aciid, and the language has thousands of such words. Rules do have exceptions, but exceptions by the thousand border on the perverse.',
+    S(R([tl('a','trim','stem',1.2),tl('b','\u2192 *tr[i\u02d0]m','bad',1.8)],'wrong'),R([tl('c','pin','stem',1.2),tl('d','\u2192 *p[i\u02d0]n','bad',1.6)],'wrong'))),
+ st('Shortening survives: the long vowel shortens when at least two other vowels follow it, as in -ity. Trim, pin and acid never meet that environment.',
+    'Shortening survives. The long vowel is in the lexical entry, and it shortens when at least two other vowels follow it, which is what the suffix ity provides. Trim, pin and acid never meet that environment, so they keep their short vowels without any exception.',
+    S(R([tl('a','div','stem',1.1),tl('b','i\u02d0','mod',1.1),tl('c','nity','stem',1.4)],'div[i\u02d0]nity'),R([tl('d','\u2192 div[i]nity','ok',2.4)],'two vowels follow: shorten'))),
+ Kit.quiz({cap:'Two quick checks',qs:[Q9,Q10]})
+]}
+,{title:'The Great Vowel Shift',steps:[
+ st('The Middle English long vowels were [i\u02d0], [e\u02d0], [\u025b\u02d0] and [a\u02d0]: divine, serene, meat, sane.',
+    'The changes that produced the modern vowels are known as the Great Vowel Shift. Start from the Middle English system: a long high front vowel in divine, a long mid front vowel in serene, a long lower mid vowel in meat, and a long low vowel in sane.',
+    S(R([tl('a','i\u02d0','mod',1.2)],'divine'),R([tl('b','e\u02d0','mod',1.2)],'serene'),R([tl('c','\u025b\u02d0','mod',1.2)],'meat'),R([tl('d','a\u02d0','mod',1.2)],'sane'))),
+ st('Step one breaks [i\u02d0]: the second slot loses its tenseness, giving [i\u026a]. The number of slots does not change.',
+    'The first stage is the diphthongization of the long high vowel. The second timing slot dissimilates in tenseness from the first, giving a high front vowel followed by a lax one. Notice that the number of timing slots is unchanged: this is a change in the melody only.',
+    S(R([tl('a','i','mod',1),tl('b','i','mod',1)],'[i\u02d0]'),R([tl('c','i','stem',1),tl('d','\u026a','mod',1)],'[i\u026a]: the second slot is lax'))),
+ st('Step two lowers the first phase by one degree, giving [e\u026a]. The highest vowel has left the system.',
+    'In the second step the melody of the first slot lowers by one degree, and the diphthong becomes e plus i. The system no longer has a long high front vowel, and that gap is what drives everything that follows.',
+    S(R([tl('a','i','stem',1),tl('b','\u026a','mod',1)],'[i\u026a]'),R([tl('c','e','mod',1),tl('d','\u026a','mod',1)],'[e\u026a]'))),
+ st('A gap invites a move. [e\u02d0] raises to [i\u02d0], then [\u025b\u02d0] raises to [e\u02d0], then [a\u02d0] raises to [\u025b\u02d0].',
+    'Now the chain. The long mid vowel raises to fill the empty high slot. That leaves a gap in the mid slot, which the lower mid vowel fills by raising, and that in turn leaves a gap which the low vowel fills. Each vowel climbs one degree, in strict order.',
+    S(R([tl('a','e\u02d0','stem',1),tl('b','\u2192','op',.8),tl('c','i\u02d0','mod',1.2)],'serene: [e\u02d0] to [i\u02d0]'),R([tl('d','\u025b\u02d0','stem',1),tl('e','\u2192','op',.8),tl('f','e\u02d0','mod',1.2)],'meat'),R([tl('g','a\u02d0','stem',1),tl('h','\u2192','op',.8),tl('i','\u025b\u02d0','mod',1.2)],'sane'))),
+ st('This is a drag chain: the lowering of the highest vowel left a vacuum, and the vacuum dragged every remaining long vowel up one degree.',
+    'The book calls this a drag chain, or pull chain. It is as if the vacuum left by the high vowel had a suction effect. The change in one vowel is the reason for the change in the next, and so on down the series.',
+    S(R([tl('a','vacuum at the top','mod',2.6),tl('b','\u2192','op',.9),tl('c','each vowel up one step','stem',3)],'the chain'))),
+ st('Later [e\u026a] centres and lowers to [a\u026a], while [\u025b\u02d0] climbs twice and merges with [i\u02d0]. Sane ends at [e\u026a].',
+    'The last stages finish the job. The diphthong e-i centralizes and lowers to a-i, which is the modern vowel of divine. The vowel of meat, left at a long mid vowel, climbs to merge with serene. And the vowel of sane, left at a long lower mid vowel, raises and then diphthongizes to e-i.',
+    S(R([tl('a','e\u026a','stem',1),tl('b','\u2192','op',.8),tl('c','a\u026a','mod',1.2)],'divine'),R([tl('d','\u025b\u02d0','stem',1),tl('e','\u2192','op',.8),tl('f','i\u02d0','mod',1.2)],'meat merges with serene'),R([tl('g','e\u02d0','stem',1),tl('h','\u2192','op',.8),tl('i','e\u026a','mod',1.2)],'sane'))),
+ Kit.vis({cap:'Every stage of the shift',table:GVS,
+  lines:[
+   {t:'Stage 0: the Middle English long vowels.',do:{row:[0],hlrow:[0]}},
+   {t:'Stages 1 and 2: divine breaks and lowers.',do:{row:[1,2],offrow:[0],hlrow:[1,2]}},
+   {t:'Stages 3 to 5: the chain of raisings, one degree each.',do:{row:[3,4,5],offrow:[1,2],hlrow:[3,4,5]}},
+   {t:'Stage 6: the diphthong lowers to [a\u026a].',do:{row:[6],offrow:[3,4,5],hlrow:[6]}},
+   {t:'Stages 7 to 9: meat reaches [i\u02d0], and sane reaches [e\u026a].',do:{row:[7,8,9],offrow:[6],hlrow:[7,8,9]}}]}),
+ Kit.quiz({cap:'Four quick checks',qs:[Q11,Q12,Q13,Q14]})
+]},
+{title:'The shift today',steps:[
+ st('If the lexical forms never changed, three simultaneous rules describe the modern alternations: raise a non-low vowel, lower a non-high vowel, and so on.',
+    'To describe the modern alternations we assume that the lexical representations have not changed since Middle English. Three rules then do the work, provided they apply simultaneously: raising a high vowel to a low one, lowering a low vowel, and turning a high vowel into a low one.',
+    S(R([tl('a','[+high] \u2192 [\u2212high]','plain',3.4)],'serene'),R([tl('b','[\u2212high] \u2192 [+low]','plain',3)],'sane'),R([tl('c','[+high] \u2192 [+low]','plain',2.8)],'divine'))),
+ st('The book is not satisfied: the three rules state the same structural change in a piecemeal way, and the autosegmental version does not improve matters.',
+    'The problem is that the three rules state one structural change three times, in a piecemeal fashion. Rewriting them autosegmentally does not help either. So the book looks for a better formalism.',
+    S(R([tl('a','three rules','stem',1.8),tl('b','one pattern','mod',1.8)],'piecemeal'))),
+ st('One proposal replaces features with the three quantum vowels <i>a</i>, <i>i</i> and <i>u</i>, combined by dominance: [e] is <i>i</i> over <i>a</i>.',
+    'One proposal of interest replaces features with the three basic vowel sounds, a, i and u, written in angled brackets, and builds every other vowel by combining them, with one dominating the other. So the mid vowel e is i dominating a, and the lower mid vowel is a dominating i.',
+    S(R([tl('a','<i>','mod',1.4),tl('b','over','op',1),tl('c','<a>','stem',1.4)],'[e]'),R([tl('d','<a>','mod',1.4),tl('e','over','op',1),tl('f','<i>','stem',1.4)],'[\u025b]'))),
+ st('It does not work. Losing <i>a</i> explains [e] to [i], but the other steps need insertion, demotion and brute substitution, so no unified pattern emerges.',
+    'The approach explains one step well: the mid vowel raises by losing the element a. But the other steps do not follow. Raising the low vowel forces the insertion of i and the demotion of a, and turning the high vowel into a low one is a brute substitution. The book concludes that no unified pattern emerges.',
+    S(R([tl('a','e to i: lose <a>','ok',2.6)],'works'),R([tl('b','a to e: insert and demote','bad',3.4)],'strained'),R([tl('c','i to a: substitute','bad',2.6)],'brute force'))),
+ st('Chomsky and Halle, in SPE, split the shift into two rules. [\u03b1high] inverts in non-low vowels, [\u03b2low] inverts in non-high vowels, and the two are one rule in braces.',
+    'The SPE account is more successful. Chomsky and Halle invert the value of high in non-low vowels, and the value of low in non-high vowels. Two rules, each with a Greek letter variable, which can be read as plus or as minus, so one statement covers both directions. The two are then factored into a single rule with braces, because the two changes apply in strict succession.',
+    S(R([tl('a','[\u03b1high] \u2192 [\u2212\u03b1high]','plain',4)],'non-low vowels'),R([tl('b','[\u03b2low] \u2192 [\u2212\u03b2low]','plain',4)],'non-high vowels'))),
+ Kit.quiz({cap:'Three quick checks',qs:[Q15,Q16,Q17]})
+]},
+{title:'Repercussions',steps:[
+ st('<i>Mouse</i> and <i>mice</i>: the plural changes the weak part of the diphthong, which is odd until history is taken into account.',
+    'The shift turns up in unexpected places. Mouse and mice alternate, and so do louse and lice. What alternates is the weak element of the diphthong, which is strange from a purely phonetic point of view. History makes it ordinary.',
+    S(R([tl('a','mouse','stem',1.3),tl('b','[a\u028a]','mod',1.2)],'singular'),R([tl('c','mice','stem',1.3),tl('d','[a\u026a]','mod',1.2)],'plural'))),
+ st('In Old English the plural suffix fronted [u\u02d0] to [y\u02d0]; the suffix was then lost, [y\u02d0] unrounded, and the shift produced [a\u026a].',
+    'The source of a-i was a long high front vowel, and the source of a-u was a long high back vowel. So in Old English the plural suffix fronted the back vowel to a rounded front vowel, the same process as goose and geese. Then the suffix disappeared, the front vowel unrounded, and the shift carried both vowels to their modern values.',
+    S(R([tl('a','m\u016bsi','stem',1.2),tl('b','\u2192','op',.8),tl('c','m\u00ffsi','mod',1.2)],'the suffix fronts the stem'),R([tl('d','\u2192','op',.8),tl('e','m\u012bs','mod',1.2),tl('f','\u2192','op',.8),tl('g','m[a\u026a]s','mod',1.4)],'unrounding, then the shift'))),
+ st('Strong verbs go the other way: <i>find</i> and <i>found</i>. The old past suffix -on spread [+back] and [+round] onto the stem.',
+    'Strong verbs look like a reversal of direction. Find has a front diphthong and found a back one. The old past suffix on spread backness and rounding onto the stem vowel, giving a long back vowel, and the shift then turned it into the diphthong of found.',
+    S(R([tl('a','find','stem',1.2),tl('b','[a\u026a]','mod',1.2)],'present'),R([tl('c','found','stem',1.2),tl('d','[a\u028a]','mod',1.2)],'past, from [+back] and [+round]'))),
+ st('Deriving the present from the past feels wrong, but markedness supports it: the present is semantically unmarked, so it should be morphologically basic.',
+    'That analysis derives the present from the past, which feels backwards. But Jakobson argued that morphological and semantic markedness go hand in hand. The present has the wider scope, so it is semantically unmarked, and therefore it should be the underived form, with the past marked by a floating feature.',
+    S(R([tl('a','present: unmarked, underived','ok',3)],'the base'),R([tl('b','past: floating [+back]','mod',2.8)],'the derived form'))),
+ Kit.quiz({cap:'Quick check',qs:[Q18]})
+]},
+{title:'The skeleton',steps:[
+ st('Four configurations exhaust the possibilities: one slot or two, one melody or two.',
+    'Step back from the data. The timing tier and the melody tier can mismatch in two ways, and match in two ways. One slot with one melody is a plain segment. One slot with two melodies is an affricate. Two slots with one melody is a long vowel. Two slots with two melodies is a long affricate.',
+    S(R([tl('a','1 X, 1 melody','plain',2.6),tl('b','1 X, 2 melodies','mod',2.8)],'single slot'),R([tl('c','2 X, 1 melody','mod',2.6),tl('d','2 X, 2 melodies','plain',2.8)],'two slots'))),
+ {type:'widget',cap:'Build the four configurations',
+  say:'A lab. Pick a configuration and see how the timing tier represents it: short vowel, long vowel, affricate, or long affricate.',
+  build:configLab},
+ st('The timing tier is the baseline of the whole structure, which is why it is also called the skeleton. Its units are skeletal slots.',
+    'The timing tier runs along the bottom of the structure, and everything else hangs from it. That is why it is called the skeleton, and its units are skeletal slots. The book compares the resulting structures to a mobile hanging over a cot, or to the pull-outs in a children\'s book.',
+    S(R([tl('a','X','op',1),tl('b','X','op',1),tl('c','X','op',1)],'the skeleton'),R([tl('d','melody tiers','mod',2.4)],'the flesh'))),
+ st('The full versions of these diagrams carry the features as well: an affricate has one [+consonantal] node with [+continuant] and [\u2212continuant] branching from it.',
+    'The diagrams in this chapter are shorthand. Written out in full, an affricate has one consonantal node, from which the continuant and non-continuant phases branch, together with the place features. The structure is three-dimensional, and the book asks for a special effort of imagination to read it.',
+    S(R([tl('a','[+cons]','mod',1.6),tl('b','[+cont]','stem',1.6),tl('c','[\u2212cont]','stem',1.8)],'one node, two phases'))),
+ Kit.quiz({cap:'Quick check',qs:[Q19]})
+]},
+{title:'Practice',steps:[
+ st('The book leaves one exercise with its data. In Turkish, formal <i>kahya</i> corresponds to casual <i>kahya</i> with a fricative: the same alternation in several words.',
+    'The book leaves an exercise with its data. In Turkish, formal speech has a voiceless stop in words like kahya, steward, and casual speech has the matching fricative. The same alternation turns up in fihrist, tahsil and mahsus. The question is whether the change affects the timing tier or a feature tier, and what its autosegmental form is.',
+    S(R([tl('a','formal','stem',1.4),tl('b','stop','mod',1.2)],'kahya, fihrist'),R([tl('c','casual','stem',1.4),tl('d','fricative','mod',1.6)],'kahya, fihrist'))),
+ st('That one is yours, as the book leaves it. The chapter\'s own conclusion is narrower: the timing tier makes length independent of quality, and that is what the whole chapter rests on.',
+    'That exercise is left to you, as the book leaves it. What the chapter has established is narrower and firmer: length belongs to the timing tier, quality to the melody, and the two can change independently. That is what makes the affricate, the shortening and the shift describable at all.',
+    S(R([tl('a','timing tier','mod',2.2)],'quantity'),R([tl('b','melody tiers','stem',2.2)],'quality'))),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P1,P2,P3]}),
+ Kit.quiz({cap:'Chapter practice',label:'Practice',qs:[P4,P5,P6]}),
+ Kit.summary([
+  'Length is represented on the timing tier: two Xs for a long vowel, one for a short one.',
+  'An affricate is one X with two melodies, which satisfies both the monosegmental and the bisegmental evidence.',
+  'The Great Vowel Shift was a drag chain, and its stages explain the modern length alternations.']),
+ Kit.finish({n:8,title:'The Timing Tier and the Great Vowel Shift',
+  ids:['c8q1','c8q2','c8q3','c8q4','c8q5','c8q6','c8q7','c8q8','c8q9','c8q10','c8q11','c8q12','c8q13','c8q14','c8q15','c8q16','c8q17','c8q18','c8q19','c8p1','c8p2','c8p3','c8p4','c8p5','c8p6'],
+  next:'../ch09/index.html'})
+]}
+];
+
+Kit.run({n:8,title:'The Timing Tier and the Great Vowel Shift',sections:SECTIONS});
+
+/* ---------- narration voice: use the best installed English voice, not the browser default ---------- */
+(function(){
+  const synth=window.speechSynthesis;if(!synth)return;
+  /* documented preference order: the network voices that sound human come first,
+     then any named commercial voice, then any English voice, then the browser default. */
+  const PREF=[/google uk english female/i,/google us english/i,/google uk english male/i,/google uk english/i,
+    /microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)[^)]*natural/i,/microsoft (aria|jenny|libby|sonia|guy|ryan|natasha)/i,
+    /microsoft/i,/samsung/i,/siri/i,/natural/i];
+  const KEY='phono-voice';
+  let voices=[],chosen=null,pinned=null;   /* pinned: null = auto, 'none' = browser default, else a voice name */
+  const isEN=v=>/^en([-_]|$)/i.test(v.lang||'');
+  const score=v=>{const n=v.name||'';for(let i=0;i<PREF.length;i++)if(PREF[i].test(n))return 100-i*5+(v.localService?0:2);return 40;};
+  function refresh(){
+    voices=(synth.getVoices()||[]).filter(isEN);
+    let saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
+    if(pinned==='none')chosen=null;
+    else if(pinned&&voices.some(v=>v.name===pinned))chosen=voices.find(v=>v.name===pinned);
+    else if(saved&&voices.some(v=>v.name===saved))chosen=voices.find(v=>v.name===saved);
+    else chosen=voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+    const b=document.getElementById('voicePick');
+    if(b)b.title='Narration voice: '+(chosen?chosen.name:'browser default');
+  }
+  const orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+    if(!voices.length)refresh();
+    if(chosen){try{u.voice=chosen;}catch(e){}}
+    u.pitch=1;
+    u.rate=Math.max(.7,Math.min(u.rate||1,1.05));   /* natural pace; the speed button can still slow it down */
+    return orig(u);
+  };
+  if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+  refresh();setTimeout(refresh,300);setTimeout(refresh,1200);
+  window.PHONO_VOICE=()=>({chosen:chosen&&chosen.name,voices:voices.map(v=>v.name)});
+  function sheet(){
+    const sh=el('div','sheet'),inner=el('div');sh.append(inner);
+    inner.append(el('h2','','Narration voice'));
+    if(!voices.length)inner.append(el('p','gl','This browser reports no English voices yet; it will use its default.'));
+    voices.forEach(v=>{
+      const b=el('button','mi'+(chosen&&chosen.name===v.name?' cur':''),'<span>'+v.name+'</span><em>'+(v.localService?'on device':'network')+'</em>');
+      b.onclick=()=>{pinned=v.name;chosen=v;try{localStorage.setItem(KEY,v.name)}catch(e){}sh.remove();refresh();};
+      inner.append(b);});
+    const d=el('button','mi','<span>Browser default</span><em>no preference</em>');
+    d.onclick=()=>{pinned='none';chosen=null;try{localStorage.removeItem(KEY)}catch(e){}sh.remove();refresh();};
+    inner.append(d);
+    sh.onclick=e=>{if(e.target===sh)sh.remove();};
+    document.body.append(sh);
+  }
+  const foot=document.querySelector('footer');
+  if(foot){
+    const b=el('button','cb','\ud83d\udde3');b.id='voicePick';b.setAttribute('aria-label','Narration voice');
+    b.onclick=sheet;foot.append(b);
+  }
+})();
+</script>
+</body>
+</html>
